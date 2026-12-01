@@ -118,6 +118,8 @@ Um módulo (ou submódulo) pode ser dono de **várias** tabelas quando formam um
 
 Privados com prefixo de intenção: `assert*` valida e lança, `compute*` calcula puro.
 
+Pedido repetido não vira dois registros: chave natural com `@@unique` primeiro; `Idempotency-Key` (rascunho IETF) só quando não há chave natural e repetir custa.
+
 ## Erros
 
 - O **service** lança a `HttpException` certa com a mensagem do **conceito de domínio**, sem id, nome de campo ou detalhe técnico. Contexto técnico vai para o log.
@@ -226,6 +228,7 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 - Look-before: o estilo LBYL (o oposto do EAFP do glossário do Python) e *Clean Code*, cap. 7, sobre `null`. **Diferença:** o Prisma oferece `findUniqueOrThrow`; a skill prefere o `null` convertido na hora, porque só o service sabe a frase do conceito. O filtro global continua como rede de segurança.
 - Status: RFC 9110 (409, 422; o 404 no lugar do 403 está no §15.5.4). Mensagem sem detalhe técnico: OWASP, *Error Handling Cheat Sheet*.
 - Nome que revela intenção e ordem vertical: *Clean Code*, cap. 2 e cap. 5. **Decisão própria:** os prefixos `assert*` e `compute*`.
+- Pedido repetido: rascunho IETF *The Idempotency-Key HTTP Header Field* (ainda não é RFC); o cabeçalho nasceu na prática de APIs de pagamento. **Decisão própria:** só onde falta chave natural, porque a `@@unique` resolve de graça.
 
 **Schema**
 - Nomes, `@@map`, junção explícita e ações referenciais: documentação do Prisma (*Naming conventions*, *Many-to-many relations*, *Referential actions*). **Diferença:** o Prisma oferece N:N implícita; a skill exige a explícita, que aceita colunas próprias e tem nome de domínio.

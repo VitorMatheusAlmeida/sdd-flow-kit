@@ -26,6 +26,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Erros e `null` — `modulos-backend` + `clean-code`
 
+- [ ] Pedido repetido não duplica: chave natural com `@@unique`, ou `Idempotency-Key` onde não há chave natural e repetir custa? → `vocabulario-e-ordem.md`
 - [ ] O service lança a `HttpException` certa (404/409/422/403); o repositório não captura erro do ORM? → `vocabulario-e-ordem.md`
 - [ ] `null` só no retorno de leitura do repositório, convertido em exceção na linha seguinte? → `tratamento-erros.md`
 - [ ] Mensagem em pt-BR, com o conceito de domínio, sem id, nome de campo, constraint ou detalhe do ORM; contexto técnico no log? → `tratamento-erros.md`
