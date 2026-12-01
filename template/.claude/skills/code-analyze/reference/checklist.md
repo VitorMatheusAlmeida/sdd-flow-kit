@@ -16,9 +16,11 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 ## Escrita entre módulos (backend) — `modulos-backend`
 
 - [ ] Cada transação grava as tabelas de um dono só; nenhum `tx`, tipo do ORM ou contexto de transação em service, porta ou adapter? → `escrita-entre-modulos.md`
+- [ ] Agregado pequeno (só a invariante); transação com mais de um agregado tem a invariante escrita no método e na spec? → `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`
 - [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida? → `escrita-entre-modulos.md`
 - [ ] Passo que pode ser recusado por regra de negócio virou etapa própria? → `escrita-entre-modulos.md`
-- [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente? → `escrita-entre-modulos.md`
+- [ ] Passo externo irreversível é o pivô: compensáveis com compensação escrita antes, só repetíveis depois? → `escrita-entre-modulos.md`
+- [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente; a que não pode se perder vai pelo outbox na mesma transação, não por fila chamada depois? → `escrita-entre-modulos.md`, `cache-e-filas.md`
 - [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `escrita-entre-modulos.md`, `propriedade-de-tabelas.md`
 
 ## Erros e `null` — `modulos-backend` + `clean-code`
@@ -40,7 +42,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Listagem paginada no banco, `orderBy` determinístico, teto de `pageSize`, `total` com os mesmos filtros? → `consultas.md`
 - [ ] Nenhuma chamada externa dentro de `$transaction`? → `consultas.md`
 - [ ] Cache só com dor medida, no repositório do dono, com chave, prazo e invalidação; nenhuma rota autenticada cacheada por URL? → `cache-e-filas.md`
-- [ ] Job com payload só de ids, `jobId` determinístico, seguro de rodar duas vezes, enfileirado depois do commit? → `cache-e-filas.md`
+- [ ] Job com payload só de ids, `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`), seguro de rodar duas vezes, enfileirado depois do commit? → `cache-e-filas.md`
 
 ## Código — `clean-code`
 
@@ -70,6 +72,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `seguranca.md`
 - [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `seguranca.md`
 - [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `seguranca.md`
+- [ ] Fluxo sensível (cadastro público, compra, convite) protegido como fluxo, além do throttler? → `seguranca.md`
 - [ ] Resposta autenticada sai com `no-store`; ação sensível auditada?
 
 ## Estrutura e dados (front) — `frontend-modules`
