@@ -1,6 +1,6 @@
 ---
 name: code-analyze
-description: Use quando o pedido for analisar, revisar ou avaliar código — revisão de PR ou de branch, relatório de review, comentário de review, "revisa este código", "analisa este módulo", "tem bug aqui?". Caça bugs, problemas de fluxo e inconsistências reais (código × spec, contrato × front, regra × mensagem), e mede o código pela régua das skills clean-code e modulos-backend (estrutura, camadas, dono de tabela, nomes, funções, erros, consultas, cache, dependências, testes) e por boas práticas de segurança, desempenho e front.
+description: Use quando o pedido for analisar, revisar ou avaliar código — revisão de PR ou de branch, relatório de review, comentário de review, "revisa este código", "analisa este módulo", "tem bug aqui?". Caça bugs, problemas de fluxo e inconsistências reais (código × spec, contrato × front, regra × mensagem), e mede o código pela régua das skills clean-code, modulos-backend e frontend-modules, item a item dos checklists delas (estrutura, camadas, dono de tabela, escrita entre módulos, URL, dados e estado, nomes, funções, erros, consultas, cache, segurança, dependências, testes) — inclusive o que a régua manda evitar mesmo quando não há bug.
 ---
 
 # Análise de código — bugs, fluxo, inconsistência e régua
@@ -8,6 +8,8 @@ description: Use quando o pedido for analisar, revisar ou avaliar código — re
 Uma análise diz **o que está errado, onde, por quê, quanto pesa e o que fazer** — e separa o que bloqueia do que é preferência. O foco, nesta ordem: **bug**, **problema de fluxo**, **inconsistência**, **quebra da régua**. Só entra o que é **válido**: confirmado lendo o código, rodando ou vendo o teste — ou marcado como "vale testar" quando não deu para confirmar. Ruído especulativo não entra.
 
 A régua é a das skills, nunca o código ao redor: divergência do vizinho é achado, não modelo.
+
+**A régua inteira entra, não só o que quebra.** Código que funciona, mas contraria uma prática que as skills pedem, é achado. Exemplos: lista de ids na query string (`GET /companies?ids=1,2,3`); transação que atravessa módulo; rota sem autorização pelo recurso; token legível por JavaScript. Bug é o que salta ao ler; a quebra da régua só aparece a quem confere o checklist. Por isso a medição passa **item a item** pelo checklist (seção 4) de cada peça das skills que o diff toca, e não só pelo resumo em [`reference/checklist.md`](reference/checklist.md), que é o índice.
 
 ## Escolha a saída
 
@@ -23,7 +25,13 @@ A régua é a das skills, nunca o código ao redor: divergência do vizinho é a
 2. **Leia os arquivos inteiros, não só o diff.** Estado, ciclo de vida, efeito colateral, caminho de erro e fronteira entre camadas só aparecem no arquivo completo — e no chamador.
 3. **Leia a intenção:** spec, contrato, roteiro e fluxograma do fluxo, issue, mensagens de commit e descrição do PR. Cada um é uma promessa; o código precisa cumpri-la.
 4. **Caçe bugs** (seção 2), **problemas de fluxo** (seção 3) e **inconsistências** (seção 4), nessa ordem.
-5. **Meça pela régua** do que mudou: backend → `modulos-backend`; qualquer código → `clean-code`; tela → os pontos de tela da `flow-walkthrough`. Checklist em [`reference/checklist.md`](reference/checklist.md).
+5. **Meça pela régua** do que mudou, abrindo as peças e passando pelo checklist (seção 4) de cada uma que o diff toca:
+   - backend → `modulos-backend`, sempre com `escrita-entre-modulos.md` e `seguranca.md`, mais as peças do que mudou;
+   - frontend → `frontend-modules`, sempre com `boundaries.md`, `contract.md`, `urls-and-routes.md` e `security.md`, mais as peças do que mudou;
+   - qualquer código → `clean-code`;
+   - tela → os pontos de tela da `flow-walkthrough`, e a `frontend-design:frontend-design` na intenção visual.
+
+   Cada item que falha vira ponto, citando a peça. O índice por eixo está em [`reference/checklist.md`](reference/checklist.md). Se uma prática da régua não está em nenhum checklist, o achado vale do mesmo jeito: anote a peça e a lacuna do checklist.
 6. **Confirme antes de afirmar.** Siga o dado: de onde vem, por onde passa, onde é gravado. Comportamento de biblioteca se confere na documentação ou no código dela (`node_modules`). Rode o teste quando puder. Sem confirmar, escreva "vale testar", nunca "está quebrado".
 7. **Novo ou pré-existente?** Problema que já existia é citado, mas só bloqueia se o PR o piora ou depende dele.
 8. **Classifique** (seção 5) e diga explicitamente o que bloqueia o merge.
@@ -67,7 +75,8 @@ Diferença de estilo sem efeito não é inconsistência: é nit, se tanto.
 | Prioridade | Quando | Bloqueia o merge? |
 |---|---|---|
 | **Alta** | bug no fluxo principal, perda de dado, falha de segurança (dado alheio visível, rota sem guarda, segredo exposto), beco sem saída no fluxo principal | Sim |
-| **Média** | comportamento errado em caso real, problema de fluxo fora do caminho principal, inconsistência que muda comportamento, quebra da régua estrutural (service tocando o banco, tabela de outro dono, pasta por camada), regra só na tela, migration faltando | Normalmente sim |
+| **Média** | comportamento errado em caso real, problema de fluxo fora do caminho principal, inconsistência que muda comportamento, quebra da régua estrutural (service tocando o banco, tabela de outro dono, transação atravessando módulo, pasta por camada, no front: `feature` importando `feature`, `data-access` cruzando escopo, tipo da API escrito à mão), prática de segurança da régua não seguida sem exploração confirmada, regra só na tela, migration faltando | Normalmente sim |
+| **Baixa (régua)** | prática da régua sem efeito de segurança nem de estrutura: lista de ids na URL, estado transitório na URL, chave de cache fora da fábrica, sufixo histórico no nome | Não, mas entra no relatório |
 | **Baixa** | robustez, desempenho sem dor medida, caso de borda raro, higiene de tipos e de testes, dependência sem motivo escrito | Não |
 | **Nit** | estilo, nome, texto, ordem | Não |
 

@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const KIT = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = path.join(KIT, 'template');
-const USER_SKILLS = ['clean-code', 'modulos-backend', 'code-analyze', 'flow-walkthrough'];
+const USER_SKILLS = ['clean-code', 'modulos-backend', 'frontend-modules', 'code-analyze', 'flow-walkthrough'];
 
 function parse(argv) {
   const out = { _: [] };

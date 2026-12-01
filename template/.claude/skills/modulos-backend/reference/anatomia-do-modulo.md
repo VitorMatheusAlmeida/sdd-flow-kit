@@ -247,6 +247,7 @@ O `ExceptionFilter` global normaliza **o formato** de toda resposta de erro e tr
 - [ ] O service não importa o client do banco nem tipos `Prisma.*`?
 - [ ] O repositório está sem regra, sem mensagem e sem `try/catch` de erro do ORM?
 - [ ] Toda transação está dentro do repositório, com nome de propósito, sem `tx` vazando?
+- [ ] Nenhuma transação grava tabela de outro dono, e requisição que encadeia donos segue a regra 2 de `escrita-entre-modulos.md`?
 - [ ] Recorte usado uma única vez está inline; recorte reusado é constante com `satisfies`?
 - [ ] O módulo exporta token de porta para outro domínio, e service só para o próprio pai?
 - [ ] `.tokens.ts` existe só se o módulo declara porta, e cada porta está em `ports/`?

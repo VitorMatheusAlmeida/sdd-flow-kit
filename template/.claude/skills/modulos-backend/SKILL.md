@@ -69,7 +69,9 @@ Detalhe em `reference/submodulos.md`.
 
 ## Dado de outro módulo: porta declarada por quem consome
 
-O grafo de módulos é **acíclico**: o módulo **consumidor** importa o módulo **provedor**, nunca o contrário.
+O grafo de módulos é **acíclico**: o módulo **consumidor** importa o módulo **provedor**, nunca o contrário. A seta aponta para o mais **estável**: o módulo genérico, usado por mais módulos, é provedor da capacidade específica, nunca o inverso. Leitura que precisaria ir contra a seta:
+- a tela só exibe o dado → o cliente compõe as duas rotas;
+- precisa filtrar, ordenar ou paginar por ele → read model.
 
 Quando o consumidor precisa de dado de outro domínio, ele **declara a interface** do que precisa, e o dono **implementa e registra**:
 
@@ -85,6 +87,24 @@ consumidor/<consumidor>.module.ts        imports: [<Provedor>Module]
 O provedor conhece **só as duas folhas** do consumidor — a porta e o token —, e nada mais dele. O consumidor conhece só o token e a interface: nunca a classe do adapter. A porta responde à pergunta do consumidor, com o mínimo, sem devolver `null` nem a linha da tabela.
 
 Detalhe em `reference/propriedade-de-tabelas.md`.
+
+## Escrita: uma transação, um dono
+
+A transação **nunca atravessa módulo**: cada uma grava as tabelas de um dono só, dentro do repositório dele. Entre módulos passam só três coisas:
+- **pergunta**: leitura pela porta;
+- **comando inteiro** ao dono da tabela, quando o dono da regra é outro. Este valida e delega;
+- **consequência** depois do commit, idempotente.
+
+Requisição que encadeia transações de donos diferentes:
+- verifica **toda recusa de negócio antes da primeira escrita**;
+- deixa um estado válido a cada passo;
+- retoma ao ser repetida.
+
+Passo que pode ser recusado por regra de negócio vira **etapa** própria.
+
+Um caso de uso que parece exigir dois donos gravando juntos **redesenha a fronteira**. As saídas: as tabelas vão para o mesmo agregado, o fluxo se divide em etapas inteiras, ou o fato do outro lado vira consequência. Contexto de transação, `tx` na porta e *unit of work* entre módulos não são saída. Tabela que só nasce junto com a raiz fica no pai, não em submódulo.
+
+Detalhe em `reference/escrita-entre-modulos.md`.
 
 ## Propriedade de tabela
 
@@ -124,6 +144,21 @@ Só com dor medida, e na ordem: **medir** → recorte (`select`) e **lote** pela
 
 Detalhe em `reference/consultas.md` e `reference/cache-e-filas.md`.
 
+## Segurança
+
+A API é a última palavra; o front pode ser contornado.
+- **Autenticação** global, com rota pública só por marca explícita.
+- **Autorização pelo recurso** (BOLA): "esta pessoa pode mexer **neste** registro?", no service do dono. A listagem filtra no `where`.
+- **Entrada:** `ValidationPipe` com `whitelist` e `forbidNonWhitelisted`, DTO sem campo que só a regra muda, e limites em texto, lista e número.
+- **Consulta:** nenhum `$queryRawUnsafe`. Ordenação e filtro do cliente por lista fechada.
+- **Resposta:** sem detalhe técnico; 404 quando o 403 revelaria existência; `select` de saída sem hash nem token.
+- **Segredo e senha:** segredo só no ambiente; senha com bcrypt/argon2; token de uso único gravado como hash, com validade.
+- **Cookie, CORS e CSRF:** cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem.
+- **Proteção da superfície:** throttler nas rotas sensíveis, `helmet()`, chamada para fora só para hosts de lista fechada (SSRF), upload conferido pelo conteúdo.
+- **Rastro:** ação sensível auditada; log sem dado pessoal.
+
+Detalhe em `reference/seguranca.md`.
+
 ## Quando NÃO seguir ao pé da letra
 
 - **Não crie submódulo por antecipação.** Subdomínio nasce quando existem gatilho, rotas e tabela próprios — não porque "vai crescer".
@@ -140,6 +175,8 @@ Detalhe em `reference/consultas.md` e `reference/cache-e-filas.md`.
 | O conjunto de arquivos, o que vai em cada um, pastas de apoio | `reference/anatomia-do-modulo.md` |
 | Quando dividir, submódulo vs cliente vs irmão, direção da dependência, onde mora a rota | `reference/submodulos.md` |
 | Dono de tabela, ports e adapters, o que atravessa fronteira | `reference/propriedade-de-tabelas.md` |
+| Escrita que envolve mais de um módulo, transação, etapas, consequência, direção do grafo | `reference/escrita-entre-modulos.md` |
+| Autenticação, autorização por recurso, entrada, segredo, token, CORS, CSRF, limite, SSRF, upload | `reference/seguranca.md` |
 | Nomes de operação, look-before, erros, DTO, ordem, testes | `reference/vocabulario-e-ordem.md` |
 | Convenções de schema Prisma | `reference/modelagem-prisma.md` |
 | Medir, recorte, lote, paginação, índice, read model | `reference/consultas.md` |

@@ -1,6 +1,8 @@
 # Checklist de análise — por eixo, com a peça da régua
 
-Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (`../SKILL.md`, seção 2) e cita a peça que define a regra.
+Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (`../SKILL.md`, seção 5) e cita a peça que define a regra.
+
+**Isto é um índice, não a régua.** Para cada eixo tocado, abra a peça citada e passe pelo checklist (seção 4) dela, item a item. A peça tem mais do que o resumo daqui, e o que ela pede para evitar é achado mesmo sem bug.
 
 ## Estrutura e camadas (backend) — `modulos-backend`
 
@@ -10,6 +12,14 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Filho não importa o pai; nenhum `forwardRef`; fluxo que cruza é coordenado pelo pai, com o dado por argumento? → `submodulos.md`
 - [ ] Nomes de operação do vocabulário (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) ou de propósito; privados `assert*`/`compute*`? → `vocabulario-e-ordem.md`
 - [ ] Fila e agendamento entram por `<modulo>.jobs.ts`, que só delega? → `cache-e-filas.md`
+
+## Escrita entre módulos (backend) — `modulos-backend`
+
+- [ ] Cada transação grava as tabelas de um dono só; nenhum `tx`, tipo do ORM ou contexto de transação em service, porta ou adapter? → `escrita-entre-modulos.md`
+- [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida? → `escrita-entre-modulos.md`
+- [ ] Passo que pode ser recusado por regra de negócio virou etapa própria? → `escrita-entre-modulos.md`
+- [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente? → `escrita-entre-modulos.md`
+- [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `escrita-entre-modulos.md`, `propriedade-de-tabelas.md`
 
 ## Erros e `null` — `modulos-backend` + `clean-code`
 
@@ -49,23 +59,52 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Teste legível, um conceito por `it`, sem relógio real nem rede? → `testes-limpos.md`
 - [ ] Permissão e guarda por rota cobertas no teste de contrato ou no e2e?
 
-## Segurança e acesso
+## Segurança (backend) — `modulos-backend`
 
-- [ ] Toda rota tem guarda, e a permissão (departamento, dono do dado) é conferida no servidor, não só na tela?
-- [ ] Dado de outra pessoa ou empresa é tratado como inexistente (o mesmo 404), testado com duas contas?
-- [ ] Nenhum segredo, token ou dado pessoal real em código, log, payload de fila ou mensagem de erro?
-- [ ] Entrada externa passa por DTO com validação; nada de SQL montado com texto do usuário?
-- [ ] Rota sensível (login, recuperação de senha, envio de e-mail) tem limite de requisições?
-- [ ] Resposta autenticada sai com `no-store`?
+- [ ] Autenticação global, rota pública só por marca explícita? → `seguranca.md`
+- [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono; dado alheio tratado como inexistente (404), testado com duas contas? → `seguranca.md`
+- [ ] `ValidationPipe` com `whitelist` + `forbidNonWhitelisted`; DTO sem campo que só a regra muda; limites em texto, lista e número? → `seguranca.md`
+- [ ] Nenhum `$queryRawUnsafe`; ordenação e filtro do cliente por lista fechada? → `seguranca.md`
+- [ ] `select` de saída sem hash, token ou campo interno; erro sem detalhe técnico; "esqueci a senha" com resposta igual? → `seguranca.md`
+- [ ] Segredo só no ambiente; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
+- [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `seguranca.md`
+- [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `seguranca.md`
+- [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `seguranca.md`
+- [ ] Resposta autenticada sai com `no-store`; ação sensível auditada?
+
+## Estrutura e dados (front) — `frontend-modules`
+
+- [ ] Todo arquivo em `src/<escopo>/<tipo>/` (`feature-*`, `ui`, `data-access`, `util`), em `src/shared/<tipo>/` ou em `src/app/` (casca); jornada inteira numa `feature-*`, mesmo com várias rotas; sem barril? → `module-anatomy.md`
+- [ ] `feature` nunca importa outra `feature`; `ui` não importa `data-access`; `data-access` só do próprio escopo e de `shared`; `shared` não importa escopo; sem ciclo; regras no lint como `error`? → `boundaries.md`
+- [ ] Composição de dois recursos numa `feature`, só juntando para exibir; bloco reusado desceu para `ui` + `data-access`? → `boundaries.md`
+- [ ] Tipos e cliente da API gerados do OpenAPI, importados só pelo `data-access`; CI barra quebra de contrato? → `contract.md`
+- [ ] Permissão e estado de ação (`canX`, etapa) lidos da API, nunca deduzidos de outros campos? → `frontend-modules` (SKILL.md, "The frontend follows the backend")
+- [ ] Página nasce Server Component, `"use client"` só na folha interativa; dado do servidor no cliente só pelo TanStack Query, com fábrica de chaves; invalidação no hook de mutação? → `data-and-state.md`
+- [ ] Nenhum dado do servidor copiado para `useState` ou store global; store global só para estado de interface? → `data-and-state.md`
+
+## URL (front e contrato) — `frontend-modules`
+
+- [ ] Caminho para identidade, searchParams só para filtro, busca, ordenação, página e aba, lidos por schema com padrão? → `urls-and-routes.md`
+- [ ] Nada de dado sensível, estado transitório, derivado ou **lista de ids** na URL da tela? → `urls-and-routes.md`
+- [ ] Nenhuma lista de ids em query string na chamada à API (`?ids=1,2,3`); rótulo de outro dono pela própria rota, por rota de opções (catálogo limitado) ou por lote no corpo? → `urls-and-routes.md`
+
+## Segurança (front) — `frontend-modules`
+
+- [ ] Token só em cookie `httpOnly`, nunca em storage ou URL; nenhum segredo em `NEXT_PUBLIC_*`; módulo de servidor com `server-only`? → `security.md`
+- [ ] Permissão lida da sessão, nunca decidida no front; tela protegida confere a sessão no servidor? → `security.md`
+- [ ] `href` e redirecionamento vindos de parâmetro validados; link externo com `rel="noopener noreferrer"`? → `security.md`
+- [ ] CSP e cabeçalhos num lugar só; `npm audit` sem alta aberta? → `security.md`
 
 ## Front (Next/React)
 
-- [ ] O front segue o back: nenhuma regra de negócio recriada na tela; lacuna da rota vira pedido ao back?
+- [ ] O front segue o back: nenhuma regra de negócio recriada na tela; lacuna da rota vira pedido ao back? → `frontend-modules` (SKILL.md)
 - [ ] Estados cobertos: vazio, carregando, erro com nova tentativa, sem permissão, sessão vencida; falha de carga não vira lista vazia? → `flow-walkthrough`
 - [ ] Quem não pode ver o dado vê "Página não encontrada"? → `flow-walkthrough`
 - [ ] Efeito que depende de ref lista tudo o que decide se a ref existe; nada criado fora do React sem recriar ao remontar?
 - [ ] Biblioteca pesada ou só de cliente carregada com `import()` dinâmico, com carregamento, erro e alternativa?
-- [ ] `dangerouslySetInnerHTML` só com origem conhecida e conteúdo sanitizado?
+- [ ] `dangerouslySetInnerHTML` só com origem conhecida e conteúdo sanitizado, num componente único? → `frontend-modules/security.md`
+- [ ] Mensagem de erro da API filtrada num helper só; três estados por leitura; mutação sem duplo envio? → `frontend-modules/errors-and-feedback.md`
+- [ ] Componente de uma coisa só, estilo por variante e token, acessível pelo teclado? → `frontend-modules/components.md`
 - [ ] 390 px sem rolagem horizontal, alvos de toque ≥ 40 px, rótulo ligado ao campo? → `flow-walkthrough`
 
 ## Contrato entre back e front
@@ -86,6 +125,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Peças citadas
 
-- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `gabarito.md`.
+- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
+- `frontend-modules`: `../../frontend-modules/reference/` — `module-anatomy.md`, `boundaries.md`, `contract.md`, `data-and-state.md`, `urls-and-routes.md`, `errors-and-feedback.md`, `components.md`, `security.md`, `worked-example.md`.
 - `clean-code`: `../../clean-code/reference/` — `nomes.md`, `funcoes.md`, `comentarios.md`, `tratamento-erros.md`, `fronteiras.md`, `testes-limpos.md`, `padroes-de-projeto.md`, `complexidade-e-dependencias.md`, `refatoracao.md`.
 - `flow-walkthrough`: `../../flow-walkthrough/SKILL.md` e `../../flow-walkthrough/reference/points.md`.

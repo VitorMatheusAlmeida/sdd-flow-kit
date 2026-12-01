@@ -7,6 +7,10 @@
 //   node flows-drawio.mjs text     <fluxos.drawio>
 //   node flows-drawio.mjs diff     <fluxos.drawio> [<git-ref> | <before.drawio>]   default: the last commit (HEAD)
 //   node flows-drawio.mjs validate <fluxos.drawio> <roteiros-dir>
+//   node flows-drawio.mjs extract  <fluxos.drawio> <source.json>      process map back to its source, to edit and regenerate
+//   node flows-drawio.mjs overlaps <fluxos.drawio>                    shapes or captions on top of each other
+//   node flows-drawio.mjs spec-diff <fluxos.drawio> <feature-dir>     spec, plan, data model and contracts changed since the flow last absorbed them
+//   node flows-drawio.mjs spec-mark <fluxos.drawio> <feature-dir>     record that the flow absorbed the current spec (the base of spec-diff)
 //
 // Conventions (kinds, ids, lanes): .claude/skills/speckit-flows/reference/drawio.md
 
@@ -100,7 +104,10 @@ function generate(sourceFile, outputFile) {
   // to read one journey at a time. The full map stays the first page.
   const expanded = source.pages.flatMap((page) => (page.layout === 'horizontal' && page.flowPages ? [page, ...flowPages(page)] : [page]));
   const pages = expanded.map(renderPage).join('\n');
-  fs.writeFileSync(outputFile, `<mxfile host="speckit-flows" agent="flows-drawio.mjs" version="24.0.0">\n${pages}\n</mxfile>\n`);
+  // Regenerating keeps the spec base (spec-mark) of the file it replaces: absorbing the spec is a separate step.
+  const previousSpec = fs.existsSync(outputFile) ? readSpecBase(fs.readFileSync(outputFile, 'utf8')) : '';
+  const specAttribute = previousSpec ? ` spec="${escapeXml(previousSpec)}"` : '';
+  fs.writeFileSync(outputFile, `<mxfile host="speckit-flows" agent="flows-drawio.mjs" version="24.0.0"${specAttribute}>\n${pages}\n</mxfile>\n`);
   console.log(`generated ${outputFile} (${expanded.length} page(s))`);
 }
 
@@ -845,13 +852,188 @@ function validate(file, scriptsDir) {
   process.exit(1);
 }
 
+// ───────────── extract: process map back to its source ─────────────
+
+// Inverse of renderHorizontalPage for the first page (the full map, `flowPages: true`): ids, kinds, actors, titles,
+// captions, grid position and edges. Hanging branches get their row and column from the grid; `generate` places them
+// again by the same rules. Check the round trip before editing: generate the extracted source and `diff` it against
+// the file — "no changes" means the source is faithful.
+const htmlKeepingSpaces = (html) =>
+  unescapeXml(unescapeXml(html).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ''));
+
+function extract(file, outputFile) {
+  const xml = fs.readFileSync(file, 'utf8');
+  const diagrams = [...xml.matchAll(/<diagram\b([^>]*)>([\s\S]*?)<\/diagram>/g)].map((d) => ({ ...parseAttributes(d[1]), body: d[2] }));
+  if (diagrams.length === 0) fail(`${file}: no pages`);
+  const main = diagrams[0];
+  if (!/background="#0d1117"/.test(main.body)) fail(`${file}: the first page is not a horizontal process map; extract only reads that layout`);
+  const objects = [...main.body.matchAll(/<object\b([^>]*)>\s*<mxCell\b([^>]*?)>\s*<mxGeometry\b([^>]*?)\/?>/g)].map((m) => ({
+    o: parseAttributes(m[1]), c: parseAttributes(m[2]), g: parseAttributes(m[3]),
+  }));
+  const decor = new Map(objects.filter((x) => x.o.role === 'decor').map((x) => [x.o.id, htmlKeepingSpaces(x.o.label ?? '')]));
+  const captions = new Map(objects.filter((x) => x.o.role === 'caption').map((x) => [x.o.of, x]));
+  const nodes = [];
+  for (const x of objects) {
+    if (x.o.role) continue;
+    const g = { x: +x.g.x, y: +x.g.y, height: +x.g.height };
+    const kind = x.o.kind;
+    let title = htmlKeepingSpaces(x.o.label ?? '');
+    if (kind !== 'note' && x.o.actor) title = title.split('\n').slice(1).join('\n');
+    const node = { id: x.o.id, kind, ...(x.o.actor ? { actor: unescapeXml(x.o.actor) } : {}), title };
+    const caption = captions.get(x.o.id);
+    if (caption) {
+      node.caption = htmlKeepingSpaces(caption.o.label ?? '').split('\n').filter((line) => line !== '').join('\n');
+      if (+caption.g.y < g.y) node.captionSide = 'above';
+    }
+    const rowTop = node.captionSide === 'above' ? g.y + 40 + g.height - H.rowHeight : g.y - 50 + g.height / 2;
+    node._row = (rowTop - H.originY) / H.rowHeight;
+    node.col = Math.round(((g.x - H.originX) / H.columnWidth) * 100) / 100;
+    nodes.push(node);
+  }
+  const first = nodes.find((node) => node.id.endsWith('-INI')) ?? nodes[0];
+  const shift = Math.round(first._row);
+  for (const node of nodes) {
+    node.row = Math.round((node._row - shift) * 100) / 100;
+    if (Math.abs(node.row - Math.round(node.row)) < 0.02) node.row = Math.round(node.row);
+    delete node._row;
+  }
+  const edges = [];
+  for (const m of main.body.matchAll(/<mxCell id="[^"]*-L\d+"([^>]*?)>\s*<mxGeometry([^>]*?)(?:\/>|>([\s\S]*?)<\/mxGeometry>)/g)) {
+    const a = parseAttributes(m[1]);
+    const edge = { from: unescapeXml(a.source), to: unescapeXml(a.target) };
+    const label = labelToText(a.value ?? '');
+    if (label) edge.label = label;
+    const color = (a.style?.match(/strokeColor=(#[0-9a-f]+)/i) ?? [])[1];
+    const sameFlow = flowOf(edge.from) === flowOf(edge.to);
+    const points = m[3] ? [...m[3].matchAll(/<mxPoint x="([-\d.]+)" y="([-\d.]+)"/g)] : [];
+    if (points.length === 2) {
+      const under = /exitY=1;entryX=0.5;entryY=1/.test(a.style ?? '');
+      const channel = Math.round(((+points[0][2] - H.originY) / H.rowHeight - shift) * 100) / 100;
+      edge.route = { channel, ...(under ? {} : { side: 'over' }) };
+    } else if (color === EDGE.ret.color && sameFlow) edge.kind = 'ret';
+    if (color === EDGE.link.color && sameFlow) edge.kind = 'link';
+    edges.push(edge);
+  }
+  const flowTitles = diagrams.slice(1).map((page) => {
+    const name = unescapeXml(page.name ?? '');
+    const subtitle = [...page.body.matchAll(/<object id="[^"]+-subtitulo" label="([^"]*)"/g)][0];
+    return { id: page.id, title: (name.split(' — ')[1] ?? '').trim(), ...(subtitle ? { subtitle: htmlKeepingSpaces(subtitle[1]) } : {}) };
+  });
+  const page = {
+    id: main.id, name: unescapeXml(main.name ?? main.id), layout: 'horizontal', flowPages: diagrams.length > 1,
+    title: decor.get(`${main.id}-titulo`), ...(decor.get(`${main.id}-subtitulo`) ? { subtitle: decor.get(`${main.id}-subtitulo`) } : {}),
+    flowTitles, nodes, edges,
+  };
+  fs.writeFileSync(outputFile, JSON.stringify({ pages: [page] }, null, 1));
+  console.log(`extracted ${outputFile} (${nodes.length} nodes, ${edges.length} edges); check: generate it to a temporary file and diff`);
+}
+
+// ───────────── overlaps ─────────────
+
+function overlaps(file) {
+  const xml = fs.readFileSync(file, 'utf8');
+  let total = 0;
+  for (const [, attributes, body] of xml.matchAll(/<diagram\b([^>]*)>([\s\S]*?)<\/diagram>/g)) {
+    const name = unescapeXml(parseAttributes(attributes).name ?? '?');
+    const boxes = [...body.matchAll(/<object id="([^"]+)"([^>]*)>\s*<mxCell\b[^>]*?>\s*<mxGeometry x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/g)]
+      .filter((m) => !/role="decor"/.test(m[2]))
+      .map((m) => ({ id: m[1], x: +m[3], y: +m[4], w: +m[5], h: +m[6] }));
+    const hits = [];
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [a, b] = [boxes[i], boxes[j]];
+        if (a.id === `${b.id}-legenda` || b.id === `${a.id}-legenda`) continue;
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) hits.push(`${a.id} × ${b.id}`);
+      }
+    }
+    if (hits.length) console.log(`## ${name}: ${hits.length}\n${hits.map((hit) => `- ${hit}`).join('\n')}`);
+    total += hits.length;
+  }
+  if (total === 0) {
+    console.log('ok: no shape or caption overlaps another');
+    return;
+  }
+  process.exit(1);
+}
+
+// ───────────── spec-diff / spec-mark: the spec the flow absorbed ─────────────
+
+// The flow comes from the spec. Rules change in spec, plan, data model and contracts after the flow is drawn; the
+// draw.io must absorb them too, not only the owner's edits. The base is recorded in the file itself (`<mxfile spec>`),
+// as git blob ids of those files, so git can show exactly what changed since — no history file.
+const SPEC_SOURCES = ['spec.md', 'plan.md', 'data-model.md'];
+function specSourceFiles(featureDir) {
+  const files = SPEC_SOURCES.filter((name) => fs.existsSync(path.join(featureDir, name)));
+  const contracts = path.join(featureDir, 'contracts');
+  if (fs.existsSync(contracts)) {
+    for (const name of fs.readdirSync(contracts).sort()) if (/\.(md|ya?ml|json)$/.test(name)) files.push(`contracts/${name}`);
+  }
+  return files;
+}
+function readSpecBase(xml) {
+  const tag = xml.match(/<mxfile\b([^>]*)>/);
+  return tag ? unescapeXml(parseAttributes(tag[1]).spec ?? '') : '';
+}
+const parseSpecBase = (value) => new Map(value.split(';').filter(Boolean).map((pair) => pair.split('=')));
+const gitIn = (folder) => (args) =>
+  execFileSync('git', args, { encoding: 'utf8', cwd: folder, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+const blobsOf = (featureDir) => {
+  const git = gitIn(featureDir);
+  // -w stores the blob, so a later spec-diff can show the content it had even if it was never committed.
+  return new Map(specSourceFiles(featureDir).map((name) => [name, git(['hash-object', '-w', '--', name]).trim()]));
+};
+
+function specDiff(file, featureDir) {
+  const base = readSpecBase(fs.readFileSync(file, 'utf8'));
+  const current = blobsOf(featureDir);
+  if (!base) {
+    console.log(`no spec base in ${path.basename(file)}: check every story, scenario, FR and route against the flow, then run spec-mark`);
+    console.log(`files: ${[...current.keys()].join(', ')}`);
+    return;
+  }
+  const previous = parseSpecBase(base);
+  const git = gitIn(featureDir);
+  const lines = [];
+  for (const [name, blob] of current) {
+    const before = previous.get(name);
+    if (!before) lines.push(`\n## ${name} (new since the base)`);
+    else if (before !== blob) {
+      lines.push(`\n## ${name}`);
+      try {
+        lines.push(git(['diff', '--no-color', '--word-diff=plain', '-U0', before, blob]).split('\n').filter((line) => !/^(diff --git|index |--- |\+\+\+ )/.test(line)).join('\n'));
+      } catch {
+        lines.push(`(the base blob ${before} is not in this repository; compare by hand)`);
+      }
+    }
+  }
+  for (const name of previous.keys()) if (!current.has(name)) lines.push(`\n## ${name} (removed since the base)`);
+  if (lines.length === 0) console.log('no spec changes since the flow last absorbed it');
+  else console.log(`Spec changes the flow has not absorbed yet:${lines.join('\n')}`);
+}
+
+function specMark(file, featureDir) {
+  const value = [...blobsOf(featureDir)].map(([name, blob]) => `${name}=${blob}`).join(';');
+  const xml = fs.readFileSync(file, 'utf8');
+  const tag = xml.match(/<mxfile\b[^>]*>/);
+  if (!tag) fail(`${file}: no <mxfile> root`);
+  const withoutSpec = tag[0].replace(/\s+spec="[^"]*"/, '');
+  const marked = withoutSpec.replace(/>$/, ` spec="${escapeXml(value)}">`);
+  fs.writeFileSync(file, xml.replace(tag[0], marked));
+  console.log(`spec base recorded in ${path.basename(file)} (${value.split(';').length} files); commit it with the absorbed changes`);
+}
+
 // ───────────── entry ─────────────
 
 const [command, ...args] = process.argv.slice(2);
 const usage =
-  'usage: flows-drawio.mjs generate <source.json> <output.drawio> | text <drawio> | diff <drawio> [<git-ref> | <before.drawio>] | validate <drawio> <roteiros-dir>';
+  'usage: flows-drawio.mjs generate <source.json> <output.drawio> | text <drawio> | diff <drawio> [<git-ref> | <before.drawio>] | validate <drawio> <roteiros-dir>' +
+  ' | extract <drawio> <source.json> | overlaps <drawio> | spec-diff <drawio> <feature-dir> | spec-mark <drawio> <feature-dir>';
 if (command === 'generate' && args.length === 2) generate(args[0], args[1]);
 else if (command === 'text' && args.length === 1) printText(args[0]);
 else if (command === 'diff' && (args.length === 1 || args.length === 2)) diff(args[0], args[1]);
 else if (command === 'validate' && args.length === 2) validate(args[0], args[1]);
+else if (command === 'extract' && args.length === 2) extract(args[0], args[1]);
+else if (command === 'overlaps' && args.length === 1) overlaps(args[0]);
+else if (command === 'spec-diff' && args.length === 2) specDiff(args[0], args[1]);
+else if (command === 'spec-mark' && args.length === 2) specMark(args[0], args[1]);
 else fail(usage);
