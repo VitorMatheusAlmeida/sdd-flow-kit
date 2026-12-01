@@ -100,7 +100,7 @@ Requisição que encadeia transações de donos diferentes:
 - deixa um estado válido a cada passo;
 - retoma ao ser repetida.
 
-Passo que pode ser recusado por regra de negócio vira **etapa** própria.
+Passo que pode ser recusado por regra de negócio vira **etapa** própria. Passo externo e irreversível (cobrança) é o **pivô** da saga: antes dele só passos compensáveis, com a compensação escrita; depois, só repetíveis.
 
 Um caso de uso que parece exigir dois donos gravando juntos **redesenha a fronteira**. As saídas: as tabelas vão para o mesmo agregado, o fluxo se divide em etapas inteiras, ou o fato do outro lado vira consequência. Contexto de transação, `tx` na porta e *unit of work* entre módulos não são saída. Tabela que só nasce junto com a raiz fica no pai, não em submódulo.
 

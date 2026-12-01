@@ -15,6 +15,13 @@ As sete regras:
    - um passo posterior só falha por infraestrutura ou corrida, e repetir a requisição retoma do ponto em que parou (idempotente).
 
    Se um passo posterior pode ser recusado por regra de negócio (um e-mail que já está em uso, uma vaga que acabou), ele não fica na mesma requisição: vira **etapa** própria (regra 5).
+
+   Passo **externo e irreversível** (cobrança, emissão de nota, chamada a outro sistema que não se desfaz) é o **pivô**, e a ordem é a da saga:
+   - antes do pivô, só passos **compensáveis**, cada um com a sua compensação escrita (desfazer a reserva);
+   - o pivô, uma vez;
+   - depois do pivô, só passos **repetíveis**: idempotentes, que acabam dando certo e nunca são recusados.
+
+   Se o pivô falha, as compensações rodam na ordem inversa. Depois dele, nada mais desfaz: o que falha é repetido.
 3. **Dono da regra × dono da tabela.** Quando quem conhece a regra não é quem guarda a tabela, o dono da regra valida (lendo pela porta) e envia o **comando inteiro** ao dono da tabela, pela porta que declarou. O dono da tabela grava numa transação dele.
 4. **Consequência depois do commit.** Aviso, e-mail, link, convite e recálculo acontecem depois que a escrita confirmou, de forma idempotente. Se a consequência se perder sem caminho de recuperação (reenvio, nova tentativa pelo usuário), ela vai para uma fila ou outbox gravado na mesma transação (`cache-e-filas.md`).
 5. **Dois donos gravando juntos é sinal de fronteira errada.** As saídas, nesta ordem:
@@ -35,6 +42,8 @@ Uma transação compartilhada faz dois módulos confirmarem e desfazerem juntos:
 A regra de agregado (Vernon, *Effective Aggregate Design*) é a mesma, vista do modelo: uma transação altera um agregado, e fora dele a consistência é eventual. A exceção para mais de um agregado no mesmo módulo é a que o próprio Vernon admite (*Implementing Domain-Driven Design*, cap. 10, "Reasons to break the rules"), e por isso exige o motivo escrito. A pergunta que decide é **de quem é a regra que precisa valer na hora**. Se ela exige duas tabelas de donos diferentes ao mesmo tempo, as tabelas são do mesmo agregado, ou a regra está descrita do jeito errado.
 
 A regra 2 é o que separa um encadeamento sadio de um disfarçado. Se nenhum passo posterior pode ser recusado por regra de negócio, a requisição tem um resultado só (aceita ou recusada antes de gravar), e a falha rara de infraestrutura deixa um estado válido que a repetição completa. Se um passo posterior pode ser recusado, a requisição teria dois resultados ("a empresa foi gravada, os funcionários não"). Esse é o sinal de que são duas etapas, e o produto fica mais claro quando elas aparecem como tal.
+
+A ordem do passo externo é a da **saga** (Garcia-Molina e Salem, *Sagas*, 1987; Richardson, *Saga*): passos compensáveis, o pivô e passos repetíveis. Ela estende a regra 2 para o caso em que algo irreversível acontece no meio: em vez de prometer que nada falha depois, ela garante que o que vem antes se desfaz e o que vem depois se completa.
 
 A direção pelo mais estável (*Stable Dependencies Principle*) evita que o módulo genérico, de que todos dependem, passe a depender de uma capacidade específica. Isso fecharia um ciclo, e a próxima capacidade específica repetiria o problema.
 
@@ -85,6 +94,19 @@ A criação da aula não tem recusa de negócio. Se falhar por infraestrutura, o
 
 "Criar o curso já com todas as aulas, num envio só", em que cada aula pode ser recusada (posição repetida, duração inválida para o tipo de curso), faria a requisição ter dois resultados. A saída é o fluxo em etapas, que o gabarito já tem: o curso nasce em rascunho, as aulas entram pelo submódulo, e `publish` confere a contagem perguntando ao dono das aulas. Cada etapa é inteira. O estado intermediário ("curso sem aulas, não publicado") é visível e não trava nada.
 
+### Passo externo: compensáveis, pivô, repetíveis
+
+Se a matrícula num curso pago cobrasse o cartão:
+
+```text
+compensável                 pivô                         repetíveis
+reservar a vaga  ────────►  cobrar o cartão  ────────►  confirmar a matrícula, e-mail
+  ↑ compensação: liberar      sem volta                   repetidos até dar certo
+    a vaga se a cobrança falhar
+```
+
+Toda recusa de negócio (curso aberto, aluno ainda não matriculado) é conferida antes da reserva. A cobrança recusada pelo banco é falha do pivô: a vaga é liberada e a matrícula não existe. Cobrança aceita: a confirmação vem depois, com a chave da cobrança, e repetir não cobra de novo.
+
 ### Tabela que só nasce com a raiz
 
 Se cada curso tivesse configurações 1:1 (`CourseSettings`), gravadas sempre junto com o curso e sem rota própria, elas seriam do agregado de `courses`, escritas pelo `courses.repository`. Não ganhariam submódulo `settings/` só porque têm tabela.
@@ -104,6 +126,7 @@ Se cada curso tivesse configurações 1:1 (`CourseSettings`), gravadas sempre ju
 - [ ] Não há contexto de transação nem *unit of work* que atravesse módulo?
 - [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida?
 - [ ] Passo que pode ser recusado por regra de negócio virou etapa própria, e não ficou no fim de uma requisição que já gravou algo?
+- [ ] Passo externo irreversível é o pivô: antes dele só compensáveis com a compensação escrita, depois só repetíveis?
 - [ ] Quando o dono da regra não é o dono da tabela, ele valida pela porta e envia o comando inteiro?
 - [ ] Toda consequência (aviso, e-mail, link, convite, recálculo) sai depois do commit e é idempotente?
 - [ ] Consequência sem caminho de recuperação está numa fila ou outbox gravado na mesma transação?
