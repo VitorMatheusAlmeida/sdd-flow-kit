@@ -43,6 +43,8 @@ private assertCanManage(course: { authorId: number }, caller: RequestUser) {
 
 A regra de quem pode é do **dono do recurso**. Outro módulo pergunta pela porta (`canManage(courseId, userId)`), nunca refaz a conta. Listagem filtra no `where` do repositório pelo que a pessoa pode ver; não traz tudo para filtrar depois.
 
+Produto com várias organizações filtra pela organização no `where` de **toda** consulta do repositório, e o teste roda com duas organizações. A política de linha do Postgres (RLS) como rede de segurança atrás desse filtro é a evolução registrada para dado sensível de várias organizações: exige uma transação por consulta com `set_config` e um papel de banco sem privilégio de dono, e só entra com essa necessidade.
+
 ### Só entra o que o DTO declara
 
 ```ts
@@ -115,6 +117,7 @@ Ação sensível (decisão, troca de senha, alteração de conta bancária) grav
 - [ ] O guard de autenticação é global, e toda rota pública tem marca explícita?
 - [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono?
 - [ ] Listagem filtra no `where` pelo que a pessoa pode ver?
+- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas?
 - [ ] `ValidationPipe` com `whitelist` e `forbidNonWhitelisted`, e o DTO de atualização sem campo que só a regra muda?
 - [ ] Texto, lista e número com limite no DTO; paginação com teto?
 - [ ] Nenhum `$queryRawUnsafe`, e ordenação/filtro do cliente por lista fechada?

@@ -72,6 +72,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Segurança (backend) — `modulos-backend`
 
+- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas? → `seguranca.md`
 - [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)? → `seguranca.md`
 - [ ] Integração externa: tempo limite, resposta validada por schema, nova tentativa só em leitura, falha traduzida para 503? → `seguranca.md`
 - [ ] Autenticação global, rota pública só por marca explícita? → `seguranca.md`
