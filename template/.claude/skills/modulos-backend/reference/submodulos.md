@@ -24,6 +24,10 @@ Antes de criar a pasta filha, pergunte: **algum caso de uso do pai chama este m�
 - **Não, e é o módulo quem precisa de dado do pai** → módulo **cliente**. Fica **ao lado** do pai, não dentro dele: importa o módulo do pai, declara a porta de que precisa, o pai provê e exporta o token, e o módulo tem o próprio controller. É `enrollments/`: `courses` nunca chama matrícula, mas a matrícula precisa saber se o curso está aberto.
 - **Cheiro que denuncia**: `forwardRef` entre pasta-pai e pasta-filha, ou um "filho" que só existe para ler dado do pai.
 - **Volta a ser submódulo** se o fluxo passar a alterar estado do pai na mesma transação — aí o dono da regra é o pai.
+- **Cada um grava só as próprias tabelas, cada um na sua transação.** O filho nunca grava tabela do pai, e o pai nunca grava a do filho. Tabela 1:1 ou dependente, gravada só junto com a raiz, é do agregado do pai e não vira submódulo. Quando o caso de uso envolve os dois (o primeiro registro do filho nasce com a raiz, ou a decisão do filho tem consequência no pai), o pai orquestra:
+  - toda recusa de negócio é verificada antes da primeira escrita;
+  - o pai grava, ou chama o filho, um de cada vez;
+  - cada passo deixa estado válido e a repetição retoma (`escrita-entre-modulos.md`, regra 2).
 
 A pasta reflete o grafo de imports, não a proximidade de assunto. O Nest não lê pasta; uma pasta aninhada promete hierarquia, e se o grafo aponta ao contrário a promessa é falsa.
 

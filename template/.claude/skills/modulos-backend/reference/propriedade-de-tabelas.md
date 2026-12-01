@@ -181,6 +181,18 @@ Consulta de leitura que só se resolve com junção entre domínios — um relat
 
 Exceção silenciosa não existe. A diferença entre "exceção justificada" e "regra furada" é só o registro.
 
+Antes da exceção, uma pergunta: a listagem só **exibe** o dado alheio, ou precisa **filtrar, ordenar ou paginar** por ele? Se só exibe e o dado está contra a seta do grafo (o dono não pode perguntar sem criar ciclo), o cliente compõe as duas rotas, cada uma do seu dono, e não há exceção. O read model é para quando o banco precisa do dado para montar a página (`escrita-entre-modulos.md`, regra 6).
+
+### Comando pela porta
+
+A porta também leva **comando**, além de pergunta: quando quem conhece a regra não é o dono da tabela, ele valida e envia a escrita inteira ao dono (`registerMembers(groupId, members)`), que grava numa transação dele. O comando:
+- tem nome de propósito;
+- recebe o necessário em tipos primitivos;
+- é idempotente quando pode ser repetido;
+- nunca recebe `tx`.
+
+Se quem envia também grava algo seu na mesma requisição, toda recusa de negócio é verificada antes da primeira escrita. Se o comando pode ser recusado por regra do dono (um e-mail em uso, por exemplo), ele vira etapa própria (`escrita-entre-modulos.md`, regra 2).
+
 ### Quem pode tocar o banco
 
 Dentro de um módulo, apenas `*.repository.ts` e `adapters/**` importam o client e os tipos `Prisma.*`. O adapter é a segunda porta de entrada legítima porque ele **é** a implementação de persistência que o dono expõe — e mantê-lo fora do repositório evita que o repositório cresça com métodos que só existem para servir terceiros.
@@ -202,6 +214,8 @@ Um módulo (ou submódulo) é dono de várias tabelas quando elas formam um agre
 - [ ] Nenhum módulo cacheia dado de outro dono (quem cacheia e invalida é o dono, atrás da porta)?
 - [ ] FK entre domínios existe no schema, mas nenhuma consulta navega por ela?
 - [ ] Toda junção entre domínios está registrada com motivo e localizada num read model?
+- [ ] Listagem que só exibe dado contra a seta é composta no cliente, e não virou exceção?
+- [ ] Comando pela porta tem nome de propósito, tipos primitivos e nenhum `tx`? Comando que pode ser recusado pelo dono é etapa própria?
 - [ ] Só `*.repository.ts` e `adapters/**` importam o client e os tipos do Prisma?
 
 ## 5. Cross-links
