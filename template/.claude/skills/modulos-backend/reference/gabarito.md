@@ -311,6 +311,7 @@ export class CoursesController {
   @ApiOperation({ summary: 'Alterar curso' })
   @ApiResponse({ status: 200, description: 'Curso alterado.' })
   @ApiResponse({ status: 404, description: 'Curso não encontrado.' })
+  @ApiResponse({ status: 409, description: 'O curso foi alterado por outra pessoa desde a leitura.' })
   async update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCourseDto) {
     return this.service.update(id, dto);
   }
@@ -365,9 +366,11 @@ export class CoursesService {
     return this.repository.create(dto);
   }
 
-  async update(id: number, dto: UpdateCourseDto) {
+  async update(id: number, { expectedUpdatedAt, ...changes }: UpdateCourseDto) {
     await this.findById(id);
-    return this.repository.update(id, dto);
+    const course = await this.repository.updateIfUnchanged(id, expectedUpdatedAt, changes);
+    if (!course) throw new ConflictException('Este curso foi alterado por outra pessoa. Recarregue para ver a versão atual');
+    return course;
   }
 
   async publish(id: number) {
@@ -446,6 +449,17 @@ export class CoursesRepository {
     const course = await this.db.course.update({ where: { id }, data: changes, select: COURSE_SUMMARY });
     await this.cache.invalidate(courseCacheKey(id));
     return course;
+  }
+
+  // updatedAt é a versão: só grava se ninguém gravou desde a leitura. Funciona porque a precisão é 3, a do Date.
+  async updateIfUnchanged(id: number, expectedUpdatedAt: Date, changes: CourseChanges) {
+    const { count } = await this.db.course.updateMany({
+      where: { id, updatedAt: expectedUpdatedAt },
+      data: { ...changes, updatedAt: new Date() },
+    });
+    if (count === 0) return null; // alguém gravou antes: o service responde 409
+    await this.cache.invalidate(courseCacheKey(id));
+    return this.db.course.findUnique({ where: { id }, select: COURSE_SUMMARY });
   }
 }
 ```
@@ -847,7 +861,12 @@ export class CreateEnrollmentDto {
 
 ```ts
 // courses/dto/update-course.dto.ts
-export class UpdateCourseDto extends PartialType(CreateCourseDto, { skipNullProperties: false }) {}
+export class UpdateCourseDto extends PartialType(CreateCourseDto, { skipNullProperties: false }) {
+  @ApiProperty({ description: 'O updatedAt que a tela leu; a alteração só vale se ninguém mudou o curso desde então' })
+  @Type(() => Date)
+  @IsDate({ message: 'Recarregue o curso antes de alterar' })
+  expectedUpdatedAt: Date;
+}
 ```
 
 `isPublished` não entra no DTO: publicar é a operação `publish`, com regra própria, e não um campo que o cliente edita.

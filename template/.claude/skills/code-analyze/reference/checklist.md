@@ -22,6 +22,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Passo externo irreversível é o pivô: compensáveis com compensação escrita antes, só repetíveis depois? → `escrita-entre-modulos.md`
 - [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente; a que não pode se perder vai pelo outbox na mesma transação, não por fila chamada depois? → `escrita-entre-modulos.md`, `cache-e-filas.md`
 - [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `escrita-entre-modulos.md`, `propriedade-de-tabelas.md`
+- [ ] Entidade editada por tela grava só se o `updatedAt` lido não mudou (409 se mudou); contador por update atômico? → `modelagem-prisma.md`
 
 ## Erros e `null` — `modulos-backend` + `clean-code`
 

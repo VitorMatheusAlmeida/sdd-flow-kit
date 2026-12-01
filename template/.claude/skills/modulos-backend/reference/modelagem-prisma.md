@@ -101,6 +101,19 @@ Estado com conjunto fechado é enum, não `String`: o banco recusa valor fora da
 
 Coluna de estado **não** deve ser anulável quando a linha só existe se houver o que avaliar: `status` nulo e linha ausente significando a mesma coisa é ambiguidade que se paga em cada `where`.
 
+### Edição concorrente: `updatedAt` como versão
+
+Duas pessoas abrem o mesmo curso; a que grava por último apaga a mudança da outra sem saber. Entidade editada por tela trata isso com **controle otimista**: a tela devolve o `updatedAt` que leu, e o repositório só grava se ele não mudou (`updateMany` com o `updatedAt` no `where`, `count` 0 vira `null` e o service responde 409). Trecho completo no gabarito (`CoursesRepository.updateIfUnchanged`).
+
+```text
+Ana lê (12:00:00.120) ─────────── grava where updatedAt = 12:00:00.120 → count 1 ✓ (vira 12:03:10.455)
+Bia lê (12:00:00.120) ── grava where updatedAt = 12:00:00.120 → count 0 → 409 "recarregue" ✓
+```
+
+- Funciona porque a precisão é **3** (`Timestamptz(3)`), a mesma do `Date` do JS: o valor que a tela leu volta igual. Com precisão 6, o `where` nunca casaria e toda edição viraria 409.
+- O `updatedAt` é posto pela aplicação: as instâncias precisam de relógio sincronizado, e dois saves no mesmo milissegundo passariam (raro).
+- Contador e estoque não usam versão: update atômico (`increment`) ou trava curta (`SELECT … FOR UPDATE`) numa transação.
+
 ### Onde a invariante é garantida
 
 | Lugar | Garante | Custo |

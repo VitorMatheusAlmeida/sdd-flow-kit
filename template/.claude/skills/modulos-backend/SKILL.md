@@ -137,6 +137,8 @@ Detalhe em `reference/vocabulario-e-ordem.md`.
 
 Model em `PascalCase` singular e tabela `snake_case` no plural via `@@map`, campos `camelCase`; PK `Int @id @default(autoincrement())`; todo instante em `@db.Timestamptz(3)`; entidade editável com `createdAt` **e** `updatedAt`; junção e registro append-only sem `updatedAt`; chave natural com `@unique`; N:N sempre por **tabela de junção explícita** com `@@id([a, b])` composto; `onDelete` escolhido pela semântica, e `Cascade` nunca atravessa fronteira de domínio.
 
+Entidade editada por tela usa `updatedAt` como versão (controle otimista): a tela devolve o que leu, e alteração sobre versão velha vira 409. Contador usa update atômico.
+
 Detalhe em `reference/modelagem-prisma.md`.
 
 ## Dados pessoais e auditoria
@@ -229,6 +231,7 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 - Nomes, `@@map`, junção explícita e ações referenciais: documentação do Prisma (*Naming conventions*, *Many-to-many relations*, *Referential actions*). **Diferença:** o Prisma oferece N:N implícita; a skill exige a explícita, que aceita colunas próprias e tem nome de domínio.
 - Instante com fuso: PostgreSQL Wiki, *Don't Do This*. **Decisão própria:** precisão 3, a do `Date` do JS; com 6, o valor relido volta truncado e a comparação falha.
 - Mudança compatível: expandir → migrar → contrair (documentação do Prisma; Fowler e Danilo Sato, *ParallelChange*).
+- Edição concorrente: controle otimista (documentação do Prisma, *Transactions*, "optimistic concurrency control"). **Diferença:** a documentação usa uma coluna `version`; a skill usa o `updatedAt` que já existe, o que só funciona com a precisão 3.
 
 **Desempenho, cache e fila**
 - Medir antes: Knuth (1974). Índice: Winand, *Use The Index, Luke*. Recorte, N+1, paginação e transação curta (o limite de 5 s): documentação do Prisma.
