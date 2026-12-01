@@ -108,6 +108,8 @@ A listagem acima filtra por `courseId` e ordena por `createdAt`. O `@@unique([co
 
 `$transaction` segura uma conexão do pool até terminar. Dentro dela só entram as escritas do banco: nada de e-mail, chamada HTTP ou espera por fila. Trabalho externo vem **depois** do commit — ou vai para a fila.
 
+O Prisma cancela a transação interativa em **5 s** por padrão (`timeout`) e desfaz tudo. Subir o limite é sintoma, não solução: a transação que precisa de mais tempo está fazendo trabalho que não é do banco, ou gravando um agregado grande demais.
+
 ```ts
 // ✅ enrollments.service.ts — grava, e só então enfileira o e-mail
 const enrollment = await this.repository.create(dto);

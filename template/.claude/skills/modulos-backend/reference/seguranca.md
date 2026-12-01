@@ -77,6 +77,14 @@ Cookie `httpOnly`, `Secure`, `SameSite=Lax` (ou `Strict`). Se a API aceita outra
 
 `@nestjs/throttler` global, mais estrito em login, "esqueci a senha", envio de e-mail e rota pública com corpo; com mais de uma instância, o contador fica no Redis (`cache-e-filas.md`). `helmet()` no `main.ts`.
 
+### Fluxo de negócio sensível
+
+Limite de requisições conta pedidos por IP ou por conta; ele não vê cem cadastros falsos vindos de cem IPs. Fluxo que vale dinheiro ou abre acesso (cadastro público, compra, convite, resgate) é protegido **como fluxo** (OWASP API6:2023, *Unrestricted Access to Sensitive Business Flows*), com medidas decididas na spec:
+- limite **por fluxo** e pelo dado de negócio (por documento, por e-mail, por curso), não só por IP;
+- verificação humana em rota pública que cria algo;
+- confirmação por e-mail antes de o pedido valer;
+- revisão manual quando o volume foge do padrão.
+
 ### Chamada para fora e arquivo
 
 - URL de saída montada com dado do cliente é **SSRF**: a API chama só hosts de uma lista fechada, com tempo limite. Integração mora num adapter.
@@ -108,6 +116,7 @@ Ação sensível (decisão, troca de senha, alteração de conta bancária) grav
 - [ ] Upload com tipo pelo conteúdo, tamanho máximo, nome do servidor e fora da pasta pública?
 - [ ] Ação sensível auditada em registro só de inserção?
 - [ ] `npm audit` sem vulnerabilidade alta aberta?
+- [ ] Fluxo sensível (cadastro público, compra, convite) tem proteção de fluxo decidida na spec, além do limite de requisições?
 
 ## 5. Cross-links
 
