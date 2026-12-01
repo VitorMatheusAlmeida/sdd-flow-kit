@@ -68,6 +68,7 @@ Prisma parametriza. `$queryRaw` só com *tagged template* (`` $queryRaw`… ${va
 - Segredo só no ambiente (`.env` fora do git), lido por um config tipado em `core/` e **validado ao subir**: faltou variável ou o valor é inválido, a API não sobe e diz qual. Log nunca imprime segredo nem token.
 - Senha com bcrypt (ou argon2), custo configurado. Token de uso único (convite, link, redefinição): aleatório de 32 bytes, gravado como **hash** (SHA-256), com validade e invalidado ao usar ou reemitir.
 - JWT com segredo forte, validade curta e propósito no payload (sessão × redefinição); o de redefinição morre ao trocar a senha.
+- **Sessão revogável:** a pessoa tem `sessionVersion`, que vai no token e é conferida a cada requisição (leitura enxuta, cacheável no dono). Trocar a senha, sair de todos os dispositivos ou desativar a pessoa soma 1, e todo token antigo é recusado na hora. *Refresh token* rotativo, gravado como hash e invalidado em família ao ser reusado, entra quando houver app móvel ou sessão longa. Segundo fator em ato de autoridade é decisão da spec.
 
 ### Sessão por cookie
 
@@ -119,6 +120,7 @@ Ação sensível (decisão, troca de senha, alteração de conta bancária) grav
 - [ ] Nenhum `$queryRawUnsafe`, e ordenação/filtro do cliente por lista fechada?
 - [ ] Erro sem detalhe técnico; 404 quando o 403 revelaria existência; "esqueci a senha" com resposta igual?
 - [ ] Nenhum `select` de saída com hash, token ou campo interno?
+- [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)?
 - [ ] Segredo só no ambiente, com o config validado ao subir; log sem segredo, token ou dado pessoal?
 - [ ] Senha com bcrypt/argon2; token de uso único gravado como hash, com validade e invalidação?
 - [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem?
