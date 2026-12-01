@@ -131,6 +131,7 @@ Pedido repetido não vira dois registros: chave natural com `@@unique` primeiro;
 - Ausência é tratada no padrão *look-before*: o repositório devolve `T | null` na leitura por id, e o service converte em 404 na linha seguinte. `null` não circula dali para fora.
 - O repositório **não** captura erro do ORM. Violação de restrição do banco (unicidade, FK, linha que sumiu) vai para o **filtro global** de `core/`, que responde com status e mensagem **genéricos**.
 - Quando a frase precisa nomear o conceito ("Este aluno já está matriculado neste curso"), o service confere antes; a restrição do banco continua como garantia contra a corrida.
+- **Formato:** o padrão do Nest, `{ statusCode, message, error }`, normalizado pelo filtro global. Backend em outra linguagem, fora desta skill, usa o RFC 9457 (`application/problem+json`).
 - **As duas camadas convivem sempre:** o tratamento do service não sai porque o filtro existe, e o filtro não sai porque o service confere.
 
 Detalhe em `reference/vocabulario-e-ordem.md`.
@@ -227,7 +228,7 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 **Vocabulário e erros**
 - `findAll`, `findOne`, `create`, `update`: os nomes que o `nest g resource` gera. **Diferença:** o gerador usa `remove`; a skill usa `delete`, que é o verbo HTTP e o nome do método do Prisma.
 - Look-before: o estilo LBYL (o oposto do EAFP do glossário do Python) e *Clean Code*, cap. 7, sobre `null`. **Diferença:** o Prisma oferece `findUniqueOrThrow`; a skill prefere o `null` convertido na hora, porque só o service sabe a frase do conceito. O filtro global continua como rede de segurança.
-- Status: RFC 9110 (409, 422; o 404 no lugar do 403 está no §15.5.4). Mensagem sem detalhe técnico: OWASP, *Error Handling Cheat Sheet*.
+- Status: RFC 9110 (409, 422; o 404 no lugar do 403 está no §15.5.4). Mensagem sem detalhe técnico: OWASP, *Error Handling Cheat Sheet*. **Diferença:** o padrão da IETF para corpo de erro é o RFC 9457; a skill mantém o formato do Nest, que o ecossistema e o front já leem, e reserva o RFC 9457 para backend que não é Nest.
 - Nome que revela intenção e ordem vertical: *Clean Code*, cap. 2 e cap. 5. **Decisão própria:** os prefixos `assert*` e `compute*`.
 - Pedido repetido: rascunho IETF *The Idempotency-Key HTTP Header Field* (ainda não é RFC); o cabeçalho nasceu na prática de APIs de pagamento. **Decisão própria:** só onde falta chave natural, porque a `@@unique` resolve de graça.
 

@@ -234,7 +234,7 @@ export const COURSE_CATALOG_PROVIDER = Symbol('ICourseCatalogProvider');
 
 Infraestrutura transversal mora em `core/`, agrupada por tipo e exposta por barris (`index.ts`): `database/`, `guards/`, `filters/`, `pipes/`, `validators/`, e, quando o projeto os usa, `cache/` (a interface `CacheStore` sobre o Redis), `queue/` (a conexão da fila), `mail/` (a interface `Mailer`), `crypto/` (a interface `FieldCipher`) e `integrations/<serviço>/` (o cliente de serviço externo, que implementa a porta do consumidor). Validador reusável e pipe de transformação são de `core/`, não do módulo que os usou primeiro.
 
-O `ExceptionFilter` global normaliza **o formato** de toda resposta de erro e traduz a violação de restrição do banco para um status e uma mensagem **genéricos** e amigáveis (registro repetido → 409, registro em uso → 409, registro que sumiu → 404), sem nome de constraint, coluna ou `detail` do Postgres. Ele não substitui lançar a exceção certa no service: o filtro nunca decide regra de negócio.
+O `ExceptionFilter` global normaliza **o formato** de toda resposta de erro, o padrão do Nest (`{ statusCode, message, error }`), que é o que o front lê, e traduz a violação de restrição do banco para um status e uma mensagem **genéricos** e amigáveis (registro repetido → 409, registro em uso → 409, registro que sumiu → 404), sem nome de constraint, coluna ou `detail` do Postgres. Ele não substitui lançar a exceção certa no service: o filtro nunca decide regra de negócio.
 
 ## 4. Checklist
 
