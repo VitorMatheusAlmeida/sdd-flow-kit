@@ -1,6 +1,6 @@
 ---
 name: 'speckit-flows'
-description: 'Creates and maintains the feature flowchart (fluxos.drawio, editable by the owner) and the walkthrough scripts (roteiros/R##-*.md) from spec and plan; reads what the owner changed in the draw.io since the last commit, judges whether each change is valid and turns the valid ones into impact on scripts, spec and tasks; ensures one walkthrough task per script. Optional but recommended, like /speckit-clarify: run /speckit-flows after /speckit-plan, after /speckit-tasks and before /speckit-converge (the spec-kit hooks suggest it at those points; it runs only when invoked).'
+description: 'Creates and maintains the feature flowchart (fluxos.drawio, editable by the owner) and the walkthrough scripts (roteiros/R##-*.md) from spec and plan; reads what the owner changed in the draw.io since the last commit, judges whether each change is valid and turns the valid ones into impact on scripts, spec and tasks; absorbs into the draw.io and the scripts what changed in spec, plan, data model and contracts since the flow last absorbed them; ensures one walkthrough task per script. Optional but recommended, like /speckit-clarify: run /speckit-flows after /speckit-plan, after /speckit-clarify, after /speckit-tasks and before /speckit-converge (the spec-kit hooks suggest it at those points; it runs only when invoked).'
 compatibility: 'Requires spec-kit project structure (.specify/), node and git'
 metadata:
   author: 'sdd-flow-kit'
@@ -15,7 +15,7 @@ disable-model-invocation: true
 $ARGUMENTS
 ```
 
-Explicit mode, if given: `create`, `sync`, `tasks` or `validate`. With no argument, run **auto** (Step 1). Any other user text is context and MUST be considered.
+Explicit mode, if given: `create`, `sync`, `spec`, `tasks` or `validate`. With no argument, run **auto** (Step 1). Any other user text is context and MUST be considered.
 
 ## Language
 
@@ -35,12 +35,13 @@ specs/<feature>/
 
 - **The draw.io is the source of the flow** once created. The script is its executable summary: the ASCII drawing summarizes; the draw.io carries every **input**, every **action** (by the user and by the system), every **decision** with labeled exits, every **error** with the exact message, and every **external effect** (e-mail, another role).
 - **The spec is the source of intent.** When the draw.io diverges from the spec, the divergence is the **owner's decision**: point it out and ask; never rewrite `spec.md` or `plan.md` on your own.
+- **Intent flows both ways.** The owner's edits in the draw.io reach the spec through **sync**; rules that change in spec, plan, data model or contracts after the flow was drawn (a clarification, an analyze review, a decision in the conversation) reach the draw.io and the scripts through **spec**. Neither is done from memory: the script lists what changed since the last absorption.
 - **Walkthrough** (passagem) is the execution of the script by the `flow-walkthrough` skill (18 points, matrix, second round). The script is born in the plan with everything ⏳; the walkthrough fills in the status. The `R##` of a script is the flow id of the walkthrough (`<FEATURE_DIR>/<walkthrough.outputDir>/flows.json`).
 - **Generate complete, not provisional.** A spec is usually born and not modified: the flow is generated in full from it, not detailed in waves or left waiting for changes. A change of direction comes as a new spec, or as an explicit edit by the owner.
-- **History lives in git.** There are no copies, logs or snapshots of the flow: the base for "what changed" is the last commit of `fluxos.drawio`, and each absorbed change is committed (by the owner, or with the owner's permission).
+- **History lives in git.** There are no copies, logs or snapshots of the flow: the base for "what the owner changed" is the last commit of `fluxos.drawio`; the base for "what the spec changed" is the `spec` attribute of `<mxfile>` in the draw.io itself (git blob ids of the spec files, written by `spec-mark`). Each absorbed change is committed together with its base (by the owner, or with the owner's permission).
 
 draw.io conventions (kinds, colors, ids, the single-page process map, source format): [`reference/drawio.md`](reference/drawio.md).
-Script: `node .specify/scripts/node/flows-drawio.mjs` (`generate`, `text`, `diff`, `validate`). **The script only reads and lists.** Understanding a change and deciding whether it is valid is your job — never apply a change because the script listed it.
+Script: `node .specify/scripts/node/flows-drawio.mjs` — `generate`, `text`, `diff`, `validate`, `extract` (process map back to a source, to edit and regenerate), `overlaps` (shapes or captions on top of each other), `spec-diff` and `spec-mark` (what changed in the spec since the flow absorbed it; record the new base). **The script only reads and lists** (`spec-mark` only writes the base). Understanding a change and deciding whether it is valid is your job — never apply a change because the script listed it.
 
 ## Step 1 — Context and mode
 
@@ -49,8 +50,9 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` (`generate`, `text`, `diff
 3. Auto mode, in this order (each step runs if its condition holds; several can run in one call):
    1. `DRAWIO` does not exist → **create**.
    2. `DRAWIO` exists, is committed, and `git status` shows it modified → **sync**.
-   3. Always → **validate**.
-   4. `TASKS` exists → **tasks**.
+   3. `DRAWIO` exists and `spec-diff` lists changes or finds no base → **spec**. After sync, so the owner's edits are judged before the spec is laid over them.
+   4. Always → **validate**.
+   5. `TASKS` exists → **tasks**.
 
 ## Mode create
 
@@ -69,11 +71,11 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` (`generate`, `text`, `diff
    - rules that do not fit a shape (`note`), placed next to what they explain, starting with "Regra:";
    - captions outside the shapes, short lines broken at phrase boundaries, labelled ("Campos:", "Mensagem:", "Botões:", "Regra:");
    - every acceptance scenario and edge case of the spec lands somewhere on the map.
-     Before showing it, check that no connector crosses a shape or a caption and that no shape overlaps another.
-4. **Generate** `node .specify/scripts/node/flows-drawio.mjs generate <source.json> <DRAWIO>`. Discard the source afterwards: from now on the draw.io is the source, and two sources are forbidden.
+4. **Generate** `node .specify/scripts/node/flows-drawio.mjs generate <source.json> <DRAWIO>`, then `… overlaps <DRAWIO>`, and fix the source until it passes; check by eye that no connector crosses a shape or a caption. Discard the source afterwards: from now on the draw.io is the source, and two sources are forbidden.
 5. **Write the scripts** from the template (`.specify/scripts/powershell/resolve-template.ps1 roteiro-template`): one `R##-<name>.md` per flow, in pt-BR, with the ASCII drawing matching nodes `R##-P##` and `R##-E##`, the "Esperado" that spec and contracts promise, and everything ⏳. An error message the spec does not define: write the proposal and mark it `(a confirmar)`. Write `roteiros/README.md` with the index and the status legend.
 6. **Validate** (validate mode) and fix until it passes.
-7. Show the owner the list of flows (R##, journey, actors, US/FR covered) and the `(a confirmar)` items, and tell them the generated files need a commit before any edit, so that git has the base to compare with.
+7. **Record the base:** `… spec-mark <DRAWIO> <FEATURE_DIR>` — the flow was born from the spec as it is now.
+8. Show the owner the list of flows (R##, journey, actors, US/FR covered) and the `(a confirmar)` items, and tell them the generated files need a commit before any edit, so that git has the base to compare with.
 
 ## Mode sync — the owner edited the draw.io
 
@@ -95,7 +97,23 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` (`generate`, `text`, `diff
 
 5. **Apply only what is valid and derived**, without asking: scripts (ASCII drawing, happy path and stress rows, new `E#`), the index, and the ids of new nodes in the `.drawio` (change the `id` in the `<object>`/`<mxCell>` and in the edges pointing to it, keeping position and style).
 6. **Ask before** anything that is not valid as drawn (propose the fix) and before any change to `spec.md`, `plan.md`, `contracts/`, `data-model.md` or the tables: that is intent, and the decision belongs to the owner. With the answer, apply it (or point to `/speckit-clarify` when the change opens ambiguities). New tasks for the code: point to `/speckit-converge`, which already runs this sync first.
-7. **Validate.** When everything is absorbed, say so and suggest the commit that closes the change (message in Conventional Commits, pt-BR); do not commit without the owner's permission.
+7. **Validate.** If the owner's answer changed spec, plan, data model or contracts, the draw.io already carries it: run `spec-mark`. When everything is absorbed, say so and suggest the commit that closes the change (message in Conventional Commits, pt-BR); do not commit without the owner's permission.
+
+## Mode spec — the spec changed after the flow
+
+1. **Read what changed:** `node .specify/scripts/node/flows-drawio.mjs spec-diff <DRAWIO> <FEATURE_DIR>`. It compares `spec.md`, `plan.md`, `data-model.md` and `contracts/*` with the base recorded in the draw.io and prints a word diff per file. **No base** (a flow created before this mode): audit everything — every story, acceptance scenario, edge case, FR and route — against `… text <DRAWIO>`, and treat each gap as a change.
+2. **Find each change in the flow.** For every hunk, ask what it changes for the person going through the product: a new screen, field, button or option; a new or removed decision exit; a different rule, role or permission; a new error or message; a new e-mail or effect. A change of wording with no effect on the journey is listed as "sem efeito no fluxo". Look in every R## — a rule may touch flows the hunk does not name.
+3. **Report**, one line per change:
+
+   | Mudança na spec (arquivo, FR/US) | Efeito no fluxo | Nós do draw.io | Roteiro (linha) |
+   | -------------------------------- | --------------- | -------------- | --------------- |
+
+4. **Apply without asking** what derives from it: the spec is a decision the owner already took. Every rule of `create` step 3 holds for what is added.
+   - A few labels or captions: edit them in the `.drawio`.
+   - New or removed shapes, exits or branches: `… extract <DRAWIO> <source.json>` (in `$env:TEMP\speckit-flows`); generate that source to a temporary `.drawio` and run `… diff <temporary.drawio> <DRAWIO>` — it must report no changes before you edit (otherwise fix the extracted source, or edit the `.drawio` directly); edit the source, generate over `DRAWIO`, run `… overlaps <DRAWIO>`, discard the source.
+   - Scripts (ASCII drawing, happy path and stress rows, `E#`, "Esperado") and the index follow the draw.io.
+5. **Ask before** anything where the spec is ambiguous, contradicts an edit the owner made in the draw.io, or contradicts another part of the spec: that is a question for the owner (or `/speckit-clarify`), not a drawing decision.
+6. **Validate**, then `… spec-mark <DRAWIO> <FEATURE_DIR>` only when every change of step 3 is absorbed or answered. Suggest the commit with the draw.io, its base and the scripts together; do not commit without the owner's permission.
 
 ## Mode tasks — one walkthrough per script
 
@@ -119,5 +137,5 @@ In pt-BR, short: mode(s) that ran, files created or changed, the draw.io changes
 
 - Do not edit the `SKILL.md` files generated by spec-kit (`speckit-*` other than this one and `speckit-tables`): they are overwritten on upgrade.
 - No commits without the owner's permission. No seed, migration or server: this skill only reads code and writes spec documents.
-- No history files: git is the history.
+- No history files: git is the history, and the spec base lives in the draw.io (`spec-mark`).
 - Temporary files (JSON source, script tests) go in `$env:TEMP`, never in the repository.

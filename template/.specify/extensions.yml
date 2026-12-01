@@ -19,10 +19,17 @@ hooks:
       prompt: Recommended — generate the flowchart and the walkthrough scripts
       optional: true
 
+  after_clarify:
+    - extension: sdd-flow-kit-flows
+      command: speckit.flows
+      description: Lays what the clarification changed in spec, plan, data model and contracts over fluxos.drawio and the walkthrough scripts
+      prompt: Recommended — bring the flowchart up to date with the spec
+      optional: true
+
   after_tasks:
     - extension: sdd-flow-kit-flows
       command: speckit.flows
-      description: Checks the draw.io against the scripts and appends a walkthrough task for every script that lacks one
+      description: Absorbs spec changes the flowchart lacks, checks the draw.io against the scripts and appends a walkthrough task for every script that lacks one
       prompt: Recommended — ensure the walkthrough tasks
       optional: true
 
@@ -36,7 +43,7 @@ hooks:
   before_converge:
     - extension: sdd-flow-kit-flows
       command: speckit.flows
-      description: Reads what the owner changed in fluxos.drawio since the last commit, judges each change and turns the valid ones into impact on scripts, spec and tasks
+      description: Reads what the owner changed in fluxos.drawio since the last commit, judges each change and turns the valid ones into impact on scripts, spec and tasks; then absorbs spec changes the flowchart lacks
       prompt: Recommended — sync the flowchart before converging
       optional: true
     - extension: sdd-flow-kit-tables

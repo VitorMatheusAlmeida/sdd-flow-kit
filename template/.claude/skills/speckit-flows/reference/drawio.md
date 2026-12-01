@@ -24,6 +24,15 @@ Source, per node: `id`, `kind`, `actor`, `title` (short), `caption` (detail), `c
 
 In the file, a caption is `<object role="caption" of="<node id>">` and is read back as part of its node's text; title, key and zone frames are `role="decor"` and are not nodes. `text`, `diff` and `validate` keep working on both layouts.
 
+### Changing an existing map
+
+- **`extract <drawio> <source.json>`** reads page 1 (the full map) back into the source format above: ids, kinds, actors, titles, captions, `col`/`row` from the grid, edges with their `label`, `kind` and `route`, and `flowTitles` from the flow pages. Hanging branches are placed again by `generate`. Only the horizontal layout is read. **Check the round trip before editing:** generate the extracted source to a temporary file and run `diff <temporary> <drawio>`; "no changes" means the source is faithful. The source is temporary (`$env:TEMP`), as in `create`.
+- **`overlaps <drawio>`** lists, per page, shapes and captions whose boxes intersect (a node and its own caption excepted; `decor` ignored). Exit code 1 when there is any. It does not see a connector crossing a shape: check that by eye.
+
+### Spec base
+
+`spec-mark <drawio> <feature-dir>` writes on the root `<mxfile spec="spec.md=<blob>;plan.md=<blob>;data-model.md=<blob>;contracts/<file>=<blob>">` the git blob id of each spec file as it is now (`git hash-object -w`, so the content stays in the object store even if never committed). `spec-diff <drawio> <feature-dir>` prints a word diff of every file whose blob changed since, and the files added or removed. `generate` keeps the attribute of the file it overwrites: regenerating does not mean the spec was absorbed. draw.io keeps the root attributes when the owner saves; if the attribute is ever lost, `spec-diff` says there is no base and the skill audits the whole spec against the flow.
+
 ## Lane layout (older files)
 
 One file per feature, **one page per flow** (`R## — <Jornada>`) and a `Visão geral` page. The script reads any `.drawio` (compressed or not), but the generated file is **uncompressed**, so the git history stays readable — in draw.io, keep _File › Properties › Compressed_ unchecked.
