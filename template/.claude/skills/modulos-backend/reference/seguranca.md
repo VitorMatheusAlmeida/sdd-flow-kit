@@ -43,6 +43,8 @@ private assertCanManage(course: { authorId: number }, caller: RequestUser) {
 
 A regra de quem pode é do **dono do recurso**. Outro módulo pergunta pela porta (`canManage(courseId, userId)`), nunca refaz a conta. Listagem filtra no `where` do repositório pelo que a pessoa pode ver; não traz tudo para filtrar depois.
 
+Produto com várias organizações filtra pela organização no `where` de **toda** consulta do repositório, e o teste roda com duas organizações. A política de linha do Postgres (RLS) como rede de segurança atrás desse filtro é a evolução registrada para dado sensível de várias organizações: exige uma transação por consulta com `set_config` e um papel de banco sem privilégio de dono, e só entra com essa necessidade.
+
 ### Só entra o que o DTO declara
 
 ```ts
@@ -65,9 +67,10 @@ Prisma parametriza. `$queryRaw` só com *tagged template* (`` $queryRaw`… ${va
 
 ### Segredo, senha e token
 
-- Segredo só no ambiente (`.env` fora do git), lido por um config tipado em `core/`. Log nunca imprime segredo nem token.
+- Segredo só no ambiente (`.env` fora do git), lido por um config tipado em `core/` e **validado ao subir**: faltou variável ou o valor é inválido, a API não sobe e diz qual. Log nunca imprime segredo nem token.
 - Senha com bcrypt (ou argon2), custo configurado. Token de uso único (convite, link, redefinição): aleatório de 32 bytes, gravado como **hash** (SHA-256), com validade e invalidado ao usar ou reemitir.
 - JWT com segredo forte, validade curta e propósito no payload (sessão × redefinição); o de redefinição morre ao trocar a senha.
+- **Sessão revogável:** a pessoa tem `sessionVersion`, que vai no token e é conferida a cada requisição (leitura enxuta, cacheável no dono). Trocar a senha, sair de todos os dispositivos ou desativar a pessoa soma 1, e todo token antigo é recusado na hora. *Refresh token* rotativo, gravado como hash e invalidado em família ao ser reusado, entra quando houver app móvel ou sessão longa. Segundo fator em ato de autoridade é decisão da spec.
 
 ### Sessão por cookie
 
@@ -87,12 +90,23 @@ Limite de requisições conta pedidos por IP ou por conta; ele não vê cem cada
 
 ### Chamada para fora e arquivo
 
-- URL de saída montada com dado do cliente é **SSRF**: a API chama só hosts de uma lista fechada, com tempo limite. Integração mora num adapter.
+- URL de saída montada com dado do cliente é **SSRF**: a API chama só hosts de uma lista fechada, com tempo limite.
 - Upload: tipo conferido pelo conteúdo (não só pela extensão), tamanho máximo, nome gerado pelo servidor e armazenamento fora da pasta pública. Download sensível só por rota autenticada que confere o recurso.
+
+### Integração externa
+
+A resposta de um serviço externo é **entrada não confiável**, como o corpo de uma requisição (OWASP API10:2023, *Unsafe Consumption of APIs*). O cliente do serviço:
+- mora em `core/integrations/<serviço>/` e implementa a porta que o módulo consumidor declarou, como o `Mailer`;
+- chama com **tempo limite**, e nunca dentro de uma transação;
+- **valida o formato** da resposta por schema antes de usar; resposta fora do formato é falha da integração;
+- repete só **leitura** ou operação idempotente, com espera crescente; o resto falha na primeira e, se precisar, vai para a fila;
+- traduz a falha para o conceito: `ServiceUnavailableException` (503) "A consulta a <serviço> está indisponível; tente mais tarde", com o detalhe técnico só no log.
+
+*Circuit breaker* (parar de chamar depois de N falhas seguidas) entra só com volume medido.
 
 ### Auditoria e dado pessoal
 
-Ação sensível (decisão, troca de senha, alteração de conta bancária) grava quem, quando e o quê num registro só de inserção. Log não carrega CPF, conta nem e-mail de terceiro; se precisar correlacionar, usa o id.
+Ação sensível (decisão, troca de senha, alteração de conta bancária) grava quem, quando e o quê num registro só de inserção, a tabela de auditoria do módulo (`dados-pessoais.md`). Log não carrega CPF, conta nem e-mail de terceiro; se precisar correlacionar, usa o id.
 
 ### Dependência
 
@@ -103,12 +117,14 @@ Ação sensível (decisão, troca de senha, alteração de conta bancária) grav
 - [ ] O guard de autenticação é global, e toda rota pública tem marca explícita?
 - [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono?
 - [ ] Listagem filtra no `where` pelo que a pessoa pode ver?
+- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas?
 - [ ] `ValidationPipe` com `whitelist` e `forbidNonWhitelisted`, e o DTO de atualização sem campo que só a regra muda?
 - [ ] Texto, lista e número com limite no DTO; paginação com teto?
 - [ ] Nenhum `$queryRawUnsafe`, e ordenação/filtro do cliente por lista fechada?
 - [ ] Erro sem detalhe técnico; 404 quando o 403 revelaria existência; "esqueci a senha" com resposta igual?
 - [ ] Nenhum `select` de saída com hash, token ou campo interno?
-- [ ] Segredo só no ambiente; log sem segredo, token ou dado pessoal?
+- [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)?
+- [ ] Segredo só no ambiente, com o config validado ao subir; log sem segredo, token ou dado pessoal?
 - [ ] Senha com bcrypt/argon2; token de uso único gravado como hash, com validade e invalidação?
 - [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem?
 - [ ] Throttler global, mais estrito nas rotas sensíveis; `helmet()` ligado?
@@ -117,6 +133,7 @@ Ação sensível (decisão, troca de senha, alteração de conta bancária) grav
 - [ ] Ação sensível auditada em registro só de inserção?
 - [ ] `npm audit` sem vulnerabilidade alta aberta?
 - [ ] Fluxo sensível (cadastro público, compra, convite) tem proteção de fluxo decidida na spec, além do limite de requisições?
+- [ ] Integração externa em `core/integrations/`, com tempo limite, resposta validada por schema, nova tentativa só em leitura e falha traduzida para 503 com o conceito?
 
 ## 5. Cross-links
 

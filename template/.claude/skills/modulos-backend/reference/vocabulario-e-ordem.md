@@ -125,6 +125,22 @@ private async assertNotEnrolled(courseId: number, studentEmail: string) {
 
 A ordem fixa é o que agrupa; comentário separador (`// ─── Leituras ───`) não é usado. Comentário só registra um **porquê** que o código não diz — uma invariante, o motivo de uma ordem (ver `../../clean-code/reference/comentarios.md`).
 
+### Pedido repetido
+
+A rede cai depois que o servidor gravou, e o cliente reenvia. O mesmo pedido não pode virar dois registros:
+- **Chave natural primeiro.** Quando o registro tem uma (curso e aluno na matrícula), ela é `@@unique`, o service confere antes para dar a frase do conceito, e o banco pega a corrida. Sem tabela extra.
+- **`Idempotency-Key` quando não há chave natural e repetir custa** (cobrança, emissão de nota). O cabeçalho segue o rascunho da IETF (*The Idempotency-Key HTTP Header Field*, ainda não é RFC). O módulo guarda chave, pessoa, resumo do corpo, resposta e validade, numa tabela dele:
+
+| Situação | Resposta |
+|---|---|
+| chave nova | executa e guarda a resposta |
+| mesma chave, mesmo corpo | devolve a resposta guardada, sem executar |
+| mesma chave, corpo diferente | 422 |
+| mesma chave, a primeira ainda rodando | 409 |
+| rota que exige a chave, sem ela | 400 |
+
+O gabarito não tem operação sem chave natural: a matrícula resolve com `@@unique([courseId, studentEmail])`.
+
 ### DTO
 
 Toda entrada externa passa por DTO com `class-validator`, e **cada regra carrega mensagem** no idioma do usuário, nomeando o conceito:

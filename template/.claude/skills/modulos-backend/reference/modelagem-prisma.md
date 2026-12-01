@@ -10,7 +10,7 @@ As convenções existem para que a **forma** de uma tabela nova não seja decidi
 
 - **`@@map` com `snake_case` no plural** mantém o banco legível por quem o consulta fora da aplicação (BI, `psql`) sem forçar o código a abandonar `camelCase`. Sem isso, metade das tabelas fica num estilo e metade no outro, e toda query manual precisa de consulta prévia ao schema.
 - **`Timestamptz`** grava o instante com fuso. `timestamp` sem fuso guarda um relógio de parede ambíguo, e o erro só aparece quando servidor, banco e usuário estão em fusos diferentes — tarde demais para corrigir os dados já gravados.
-- **`createdAt`/`updatedAt` em entidade editável** é o que permite responder "quando isso mudou" sem tabela de auditoria. Onde a tabela é append-only (evento, junção), `updatedAt` seria uma coluna que nunca muda — ruído.
+- **`createdAt`/`updatedAt` em entidade editável** responde "quando isso mudou por último". "Quem mudou o quê" é da tabela de auditoria do módulo (`dados-pessoais.md`). Onde a tabela é append-only (evento, junção), `updatedAt` seria uma coluna que nunca muda — ruído.
 - **Junção explícita** é a diferença entre poder e não poder evoluir a relação. A relação implícita do ORM cria uma tabela que o schema não descreve: não dá para acrescentar uma coluna (a data da conclusão, a ordem do item), nem indexar do outro lado, nem escrever a migration sem lutar contra o gerador.
 - **Chave natural com `@unique`** move a garantia para o banco. Verificar duplicidade só no service perde a corrida entre duas requisições simultâneas.
 
@@ -100,6 +100,19 @@ enum EnrollmentStatus {
 Estado com conjunto fechado é enum, não `String`: o banco recusa valor fora da lista e o client gera o tipo. O custo é que acrescentar valor exige migration — aceitável quando o conjunto muda por decisão de negócio, não por dado.
 
 Coluna de estado **não** deve ser anulável quando a linha só existe se houver o que avaliar: `status` nulo e linha ausente significando a mesma coisa é ambiguidade que se paga em cada `where`.
+
+### Edição concorrente: `updatedAt` como versão
+
+Duas pessoas abrem o mesmo curso; a que grava por último apaga a mudança da outra sem saber. Entidade editada por tela trata isso com **controle otimista**: a tela devolve o `updatedAt` que leu, e o repositório só grava se ele não mudou (`updateMany` com o `updatedAt` no `where`, `count` 0 vira `null` e o service responde 409). Trecho completo no gabarito (`CoursesRepository.updateIfUnchanged`).
+
+```text
+Ana lê (12:00:00.120) ─────────── grava where updatedAt = 12:00:00.120 → count 1 ✓ (vira 12:03:10.455)
+Bia lê (12:00:00.120) ── grava where updatedAt = 12:00:00.120 → count 0 → 409 "recarregue" ✓
+```
+
+- Funciona porque a precisão é **3** (`Timestamptz(3)`), a mesma do `Date` do JS: o valor que a tela leu volta igual. Com precisão 6, o `where` nunca casaria e toda edição viraria 409.
+- O `updatedAt` é posto pela aplicação: as instâncias precisam de relógio sincronizado, e dois saves no mesmo milissegundo passariam (raro).
+- Contador e estoque não usam versão: update atômico (`increment`) ou trava curta (`SELECT … FOR UPDATE`) numa transação.
 
 ### Onde a invariante é garantida
 

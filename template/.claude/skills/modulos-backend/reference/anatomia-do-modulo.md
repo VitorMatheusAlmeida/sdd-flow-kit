@@ -232,9 +232,16 @@ export const COURSE_CATALOG_PROVIDER = Symbol('ICourseCatalogProvider');
 
 ### O que fica fora dos módulos
 
-Infraestrutura transversal mora em `core/`, agrupada por tipo e exposta por barris (`index.ts`): `database/`, `guards/`, `filters/`, `pipes/`, `validators/`, e, quando o projeto os usa, `cache/` (a interface `CacheStore` sobre o Redis), `queue/` (a conexão da fila) e `mail/` (a interface `Mailer`). Validador reusável e pipe de transformação são de `core/`, não do módulo que os usou primeiro.
+Infraestrutura transversal mora em `core/`, agrupada por tipo e exposta por barris (`index.ts`): `config/` (o ambiente, validado ao subir), `database/`, `guards/`, `filters/`, `pipes/`, `validators/`, `logger/` (log em JSON e o `requestId`), `health/` (Terminus: banco e Redis), e, quando o projeto os usa, `cache/` (a interface `CacheStore` sobre o Redis), `queue/` (a conexão da fila), `mail/` (a interface `Mailer`), `crypto/` (a interface `FieldCipher`) e `integrations/<serviço>/` (o cliente de serviço externo, que implementa a porta do consumidor). Validador reusável e pipe de transformação são de `core/`, não do módulo que os usou primeiro.
 
-O `ExceptionFilter` global normaliza **o formato** de toda resposta de erro e traduz a violação de restrição do banco para um status e uma mensagem **genéricos** e amigáveis (registro repetido → 409, registro em uso → 409, registro que sumiu → 404), sem nome de constraint, coluna ou `detail` do Postgres. Ele não substitui lançar a exceção certa no service: o filtro nunca decide regra de negócio.
+O `ExceptionFilter` global normaliza **o formato** de toda resposta de erro, o padrão do Nest (`{ statusCode, message, error }`), que é o que o front lê, e traduz a violação de restrição do banco para um status e uma mensagem **genéricos** e amigáveis (registro repetido → 409, registro em uso → 409, registro que sumiu → 404), sem nome de constraint, coluna ou `detail` do Postgres. Ele não substitui lançar a exceção certa no service: o filtro nunca decide regra de negócio.
+
+### Observabilidade mínima
+
+- **Log em JSON**, uma linha por evento, com nível, mensagem e contexto; nunca segredo, token ou dado pessoal.
+- **`requestId`:** o middleware de `core/` lê o `X-Request-Id` (ou gera um), põe em todo log da requisição e o devolve no cabeçalho da resposta. O job leva o `requestId` junto dos ids, e o log do worker se liga ao da requisição que o enfileirou.
+- **`GET /health`** (Terminus): banco e Redis respondendo. É público, não devolve detalhe e não passa pelo throttler.
+- Tracing e métricas (OpenTelemetry) só com dor medida.
 
 ## 4. Checklist
 

@@ -12,6 +12,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Filho não importa o pai; nenhum `forwardRef`; fluxo que cruza é coordenado pelo pai, com o dado por argumento? → `submodulos.md`
 - [ ] Nomes de operação do vocabulário (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) ou de propósito; privados `assert*`/`compute*`? → `vocabulario-e-ordem.md`
 - [ ] Fila e agendamento entram por `<modulo>.jobs.ts`, que só delega? → `cache-e-filas.md`
+- [ ] Log em JSON com `requestId` (levado também ao job) e `GET /health` com banco e Redis? → `anatomia-do-modulo.md`
 
 ## Escrita entre módulos (backend) — `modulos-backend`
 
@@ -22,9 +23,11 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Passo externo irreversível é o pivô: compensáveis com compensação escrita antes, só repetíveis depois? → `escrita-entre-modulos.md`
 - [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente; a que não pode se perder vai pelo outbox na mesma transação, não por fila chamada depois? → `escrita-entre-modulos.md`, `cache-e-filas.md`
 - [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `escrita-entre-modulos.md`, `propriedade-de-tabelas.md`
+- [ ] Entidade editada por tela grava só se o `updatedAt` lido não mudou (409 se mudou); contador por update atômico? → `modelagem-prisma.md`
 
 ## Erros e `null` — `modulos-backend` + `clean-code`
 
+- [ ] Pedido repetido não duplica: chave natural com `@@unique`, ou `Idempotency-Key` onde não há chave natural e repetir custa? → `vocabulario-e-ordem.md`
 - [ ] O service lança a `HttpException` certa (404/409/422/403); o repositório não captura erro do ORM? → `vocabulario-e-ordem.md`
 - [ ] `null` só no retorno de leitura do repositório, convertido em exceção na linha seguinte? → `tratamento-erros.md`
 - [ ] Mensagem em pt-BR, com o conceito de domínio, sem id, nome de campo, constraint ou detalhe do ORM; contexto técnico no log? → `tratamento-erros.md`
@@ -61,14 +64,23 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Teste legível, um conceito por `it`, sem relógio real nem rede? → `testes-limpos.md`
 - [ ] Permissão e guarda por rota cobertas no teste de contrato ou no e2e?
 
+## Dados pessoais e auditoria — `modulos-backend`
+
+- [ ] Escrita relevante grava o rastro na tabela de auditoria do módulo, na mesma transação; o referenciado encerra por estado, sem `DELETE`? → `dados-pessoais.md`
+- [ ] Coluna derivada decidida como referência viva (id) ou retrato (valor congelado, nunca sincronizado)? → `dados-pessoais.md`
+- [ ] Campo pessoal com `@pessoal`/`@sensivel` e finalidade; sensível cifrado pelo `FieldCipher`; guarda e base legal na spec? → `dados-pessoais.md`
+
 ## Segurança (backend) — `modulos-backend`
 
+- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas? → `seguranca.md`
+- [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)? → `seguranca.md`
+- [ ] Integração externa: tempo limite, resposta validada por schema, nova tentativa só em leitura, falha traduzida para 503? → `seguranca.md`
 - [ ] Autenticação global, rota pública só por marca explícita? → `seguranca.md`
 - [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono; dado alheio tratado como inexistente (404), testado com duas contas? → `seguranca.md`
 - [ ] `ValidationPipe` com `whitelist` + `forbidNonWhitelisted`; DTO sem campo que só a regra muda; limites em texto, lista e número? → `seguranca.md`
 - [ ] Nenhum `$queryRawUnsafe`; ordenação e filtro do cliente por lista fechada? → `seguranca.md`
 - [ ] `select` de saída sem hash, token ou campo interno; erro sem detalhe técnico; "esqueci a senha" com resposta igual? → `seguranca.md`
-- [ ] Segredo só no ambiente; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
+- [ ] Segredo só no ambiente, com o config validado ao subir; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
 - [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `seguranca.md`
 - [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `seguranca.md`
 - [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `seguranca.md`
@@ -128,7 +140,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Peças citadas
 
-- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
+- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `dados-pessoais.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
 - `frontend-modules`: `../../frontend-modules/reference/` — `module-anatomy.md`, `boundaries.md`, `contract.md`, `data-and-state.md`, `urls-and-routes.md`, `errors-and-feedback.md`, `components.md`, `security.md`, `worked-example.md`.
 - `clean-code`: `../../clean-code/reference/` — `nomes.md`, `funcoes.md`, `comentarios.md`, `tratamento-erros.md`, `fronteiras.md`, `testes-limpos.md`, `padroes-de-projeto.md`, `complexidade-e-dependencias.md`, `refatoracao.md`.
 - `flow-walkthrough`: `../../flow-walkthrough/SKILL.md` e `../../flow-walkthrough/reference/points.md`.
