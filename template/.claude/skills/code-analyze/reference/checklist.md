@@ -78,7 +78,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] `ValidationPipe` com `whitelist` + `forbidNonWhitelisted`; DTO sem campo que só a regra muda; limites em texto, lista e número? → `seguranca.md`
 - [ ] Nenhum `$queryRawUnsafe`; ordenação e filtro do cliente por lista fechada? → `seguranca.md`
 - [ ] `select` de saída sem hash, token ou campo interno; erro sem detalhe técnico; "esqueci a senha" com resposta igual? → `seguranca.md`
-- [ ] Segredo só no ambiente; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
+- [ ] Segredo só no ambiente, com o config validado ao subir; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
 - [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `seguranca.md`
 - [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `seguranca.md`
 - [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `seguranca.md`

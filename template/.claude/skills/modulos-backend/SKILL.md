@@ -179,7 +179,7 @@ A API é a última palavra; o front pode ser contornado.
 - **Entrada:** `ValidationPipe` com `whitelist` e `forbidNonWhitelisted`, DTO sem campo que só a regra muda, e limites em texto, lista e número.
 - **Consulta:** nenhum `$queryRawUnsafe`. Ordenação e filtro do cliente por lista fechada.
 - **Resposta:** sem detalhe técnico; 404 quando o 403 revelaria existência; `select` de saída sem hash nem token.
-- **Segredo e senha:** segredo só no ambiente; senha com bcrypt/argon2; token de uso único gravado como hash, com validade.
+- **Segredo e senha:** segredo só no ambiente, com o config validado ao subir (a API não sobe sem ele); senha com bcrypt/argon2; token de uso único gravado como hash, com validade.
 - **Cookie, CORS e CSRF:** cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem.
 - **Fluxo sensível** (cadastro público, compra, convite): protegido como fluxo, com limite pelo dado de negócio, verificação humana ou confirmação, decididos na spec; o throttler sozinho não basta.
 - **Proteção da superfície:** throttler nas rotas sensíveis, `helmet()`, chamada para fora só para hosts de lista fechada (SSRF), upload conferido pelo conteúdo.
@@ -252,6 +252,7 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 
 **Segurança**
 - OWASP API Security Top 10 (2023): BOLA (API1), autenticação (API2), propriedade e *mass assignment* (API3), consumo sem limite (API4), fluxo sensível (API6), SSRF (API7), configuração (API8). Cheat sheets da OWASP: *Password Storage*, *Forgot Password*, *Logging*, *File Upload*. Documentação do NestJS: *Validation*, *Authentication*, *Rate limiting*, *Helmet*, *CORS*, *CSRF*. Prisma: aviso de injeção em *Raw queries*. Segredo no ambiente: *The Twelve-Factor App*, III.
+- Config validado ao subir: documentação do NestJS, *Configuration* (validação do ambiente).
 - Integração externa: OWASP API10:2023, *Unsafe Consumption of APIs*.
 
 **Dados pessoais e auditoria**
