@@ -154,6 +154,7 @@ A API é a última palavra; o front pode ser contornado.
 - **Resposta:** sem detalhe técnico; 404 quando o 403 revelaria existência; `select` de saída sem hash nem token.
 - **Segredo e senha:** segredo só no ambiente; senha com bcrypt/argon2; token de uso único gravado como hash, com validade.
 - **Cookie, CORS e CSRF:** cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem.
+- **Fluxo sensível** (cadastro público, compra, convite): protegido como fluxo, com limite pelo dado de negócio, verificação humana ou confirmação, decididos na spec; o throttler sozinho não basta.
 - **Proteção da superfície:** throttler nas rotas sensíveis, `helmet()`, chamada para fora só para hosts de lista fechada (SSRF), upload conferido pelo conteúdo.
 - **Rastro:** ação sensível auditada; log sem dado pessoal.
 
