@@ -118,10 +118,37 @@ Regras de cada job:
 
 - **Payload só de ids.** O job relê o estado atual; dado pessoal não fica gravado em texto no Redis.
 - **`jobId` determinístico** (`welcome-<id>`): um segundo `add` da mesma coisa é ignorado.
+- **Retenção junto do `jobId`:** `removeOnComplete` e `removeOnFail` com prazo (`{ age: 3600 }`, `{ age: 7 * 24 * 3600 }`), padrão em `core/queue`. Enquanto o job concluído está no Redis, um novo `add` legítimo com o mesmo id (um reenvio pedido pela tela) é ignorado em silêncio.
 - **Entrega ao menos uma vez:** o job pode rodar duas vezes. Onde a duplicata dói (cobrança, pagamento, nota), ele grava que já fez e confere antes.
 - **Tentativas com espera crescente** (padrão em `core/queue`), e o job que esgota as tentativas fica registrado como falho para alguém olhar — nunca some.
-- **Enfileirar depois do commit**, nunca dentro de `$transaction`.
+- **Enfileirar depois do commit**, nunca dentro de `$transaction`, quando a perda é tolerável ou há reenvio. A consequência que não pode se perder vai pelo **outbox** (abaixo).
 - `<modulo>.jobs.ts` é o par do controller: recebe, delega ao service, não decide. O service enfileira por `@InjectQueue`, como lança `HttpException`: é infraestrutura do Nest que a régua aceita.
+
+### Outbox: a consequência que não pode se perder
+
+Entre o commit e o `add` o processo pode cair, e a consequência some. O outbox fecha essa janela: a mensagem é gravada **na mesma transação** do dado, numa tabela do próprio módulo, e um leitor a entrega à fila.
+
+```ts
+// enrollments.repository.ts — o dado e a mensagem na mesma transação, tabelas do mesmo dono
+async createWithInvite(data: CreateEnrollmentDto) {
+  return this.db.$transaction(async (tx) => {
+    const enrollment = await tx.enrollment.create({ data, select: ENROLLMENT_SUMMARY });
+    await tx.enrollmentOutbox.create({ data: { kind: 'invite', enrollmentId: enrollment.id } });
+    return enrollment;
+  });
+}
+
+// enrollments.jobs.ts — job repetível: lê o outbox e entrega à fila
+async relayOutbox() {
+  await this.service.relayOutbox(); // claimPending (FOR UPDATE SKIP LOCKED) → queue.add com jobId = id da linha → markSent
+}
+```
+
+- A tabela é **do módulo** (`enrollment_outbox`), escrita e lida só pelo repositório dele: o outbox não abre exceção ao dono único.
+- O leitor entrega ao menos uma vez; o `jobId` igual ao id da linha e o job idempotente absorvem a repetição.
+- **Leitor, em degraus** (a mesma escada de `consultas.md`):
+  1. **polling**: job repetível da fila, com o Postgres e o BullMQ que já existem;
+  2. **CDC** (Debezium lendo o log do Postgres, `wal_level=logical`): só quando o atraso ou o volume medidos do polling doerem. A tabela do outbox não muda; muda quem a lê.
 
 ### Agendamento
 
@@ -146,8 +173,9 @@ Login, "esqueci a senha", envio de e-mail e rota pública com corpo têm limite 
 - [ ] Nenhum módulo cacheia dado de outro dono?
 - [ ] Nenhuma resposta de rota autenticada é cacheada por URL; dado por usuário tem o escopo na chave?
 - [ ] Ausência não é cacheada; TTL tem variação; chave quente tem single-flight?
-- [ ] O job leva só ids, tem `jobId` determinístico e é seguro de rodar duas vezes?
+- [ ] O job leva só ids, tem `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`) e é seguro de rodar duas vezes?
 - [ ] O job é enfileirado depois do commit e entra por `<modulo>.jobs.ts`, que só delega?
+- [ ] Consequência que não pode se perder vai pelo outbox do módulo, gravado na mesma transação, lido por polling (CDC só com dor medida)?
 - [ ] Tarefa periódica com mais de uma instância é job repetível, não `@Cron`?
 - [ ] Rota sensível tem limite, com armazenamento compartilhado quando há mais de uma instância?
 

@@ -23,7 +23,7 @@ As sete regras:
 
    Se o pivô falha, as compensações rodam na ordem inversa. Depois dele, nada mais desfaz: o que falha é repetido.
 3. **Dono da regra × dono da tabela.** Quando quem conhece a regra não é quem guarda a tabela, o dono da regra valida (lendo pela porta) e envia o **comando inteiro** ao dono da tabela, pela porta que declarou. O dono da tabela grava numa transação dele.
-4. **Consequência depois do commit.** Aviso, e-mail, link, convite e recálculo acontecem depois que a escrita confirmou, de forma idempotente. Se a consequência se perder sem caminho de recuperação (reenvio, nova tentativa pelo usuário), ela vai para uma fila ou outbox gravado na mesma transação (`cache-e-filas.md`).
+4. **Consequência depois do commit.** Aviso, e-mail, link, convite e recálculo acontecem depois que a escrita confirmou, de forma idempotente. Consequência cuja perda é tolerável, ou que tem caminho de recuperação (reenvio pela tela, nova tentativa pelo usuário), pode ir direto para a fila depois do commit. A que não pode se perder vai para o **outbox**: uma linha gravada na **mesma transação** da escrita e entregue à fila por um leitor (`cache-e-filas.md`). Fila chamada depois do commit não é atômica: se o processo cai entre o commit e o `add`, a consequência some.
 5. **Dois donos gravando juntos é sinal de fronteira errada.** As saídas, nesta ordem:
    - as tabelas formam um agregado e vão para o **mesmo dono**, se a invariante exige e o agregado continua pequeno (`propriedade-de-tabelas.md`);
    - o **fluxo se divide em etapas**, cada uma inteira, com um dono por etapa e o estado entre elas visível e recuperável;
@@ -44,6 +44,8 @@ A regra de agregado (Vernon, *Effective Aggregate Design*) é a mesma, vista do 
 A regra 2 é o que separa um encadeamento sadio de um disfarçado. Se nenhum passo posterior pode ser recusado por regra de negócio, a requisição tem um resultado só (aceita ou recusada antes de gravar), e a falha rara de infraestrutura deixa um estado válido que a repetição completa. Se um passo posterior pode ser recusado, a requisição teria dois resultados ("a empresa foi gravada, os funcionários não"). Esse é o sinal de que são duas etapas, e o produto fica mais claro quando elas aparecem como tal.
 
 A ordem do passo externo é a da **saga** (Garcia-Molina e Salem, *Sagas*, 1987; Richardson, *Saga*): passos compensáveis, o pivô e passos repetíveis. Ela estende a regra 2 para o caso em que algo irreversível acontece no meio: em vez de prometer que nada falha depois, ela garante que o que vem antes se desfaz e o que vem depois se completa.
+
+O outbox é o *Transactional outbox* (Richardson): a mensagem nasce na mesma transação do dado, então os dois existem ou nenhum existe, e o leitor entrega ao menos uma vez.
 
 A direção pelo mais estável (*Stable Dependencies Principle*) evita que o módulo genérico, de que todos dependem, passe a depender de uma capacidade específica. Isso fecharia um ciclo, e a próxima capacidade específica repetiria o problema.
 
@@ -129,7 +131,7 @@ Se cada curso tivesse configurações 1:1 (`CourseSettings`), gravadas sempre ju
 - [ ] Passo externo irreversível é o pivô: antes dele só compensáveis com a compensação escrita, depois só repetíveis?
 - [ ] Quando o dono da regra não é o dono da tabela, ele valida pela porta e envia o comando inteiro?
 - [ ] Toda consequência (aviso, e-mail, link, convite, recálculo) sai depois do commit e é idempotente?
-- [ ] Consequência sem caminho de recuperação está numa fila ou outbox gravado na mesma transação?
+- [ ] Consequência que não pode se perder está no outbox, gravado na mesma transação da escrita, e não numa fila chamada depois do commit?
 - [ ] Um caso de uso que pedia dois donos juntos foi resolvido por agregado, etapas ou consequência, e a escolha está registrada na spec?
 - [ ] Tabela 1:1 ou dependente, gravada só junto com a raiz, mora no pai e não em submódulo?
 - [ ] O grafo aponta para o módulo mais estável, e leitura contra a seta é composição no cliente (só exibir) ou read model (filtrar, ordenar, paginar)?

@@ -93,7 +93,7 @@ Detalhe em `reference/propriedade-de-tabelas.md`.
 A transação **nunca atravessa módulo**: cada uma grava as tabelas de um dono só, dentro do repositório dele, e altera **um agregado**. Mais de um agregado do mesmo módulo só com a invariante que os cruza escrita no método e na spec. Entre módulos passam só três coisas:
 - **pergunta**: leitura pela porta;
 - **comando inteiro** ao dono da tabela, quando o dono da regra é outro. Este valida e delega;
-- **consequência** depois do commit, idempotente.
+- **consequência** depois do commit, idempotente; a que não pode se perder vai pelo **outbox**, gravado na mesma transação.
 
 Requisição que encadeia transações de donos diferentes:
 - verifica **toda recusa de negócio antes da primeira escrita**;
@@ -138,7 +138,7 @@ Detalhe em `reference/modelagem-prisma.md`.
 Só com dor medida, e na ordem: **medir** → recorte (`select`) e **lote** pela porta → **paginação** no banco → **índice** confirmado no `EXPLAIN` → **read model** para relatório que cruza domínios → **cache** → **fila**. Pular degrau é complicar à toa.
 
 - **Cache** (Redis, atrás da interface `CacheStore` de `core/cache`) mora no **repositório do dono da tabela**, que o invalida nas próprias escritas. Antes de cachear, quatro respostas: dor, chave (`<modulo>:<id>:<recorte>`), prazo, quem invalida. Nenhum módulo cacheia dado de outro dono; nenhuma rota autenticada é cacheada por URL; ausência não vai para o cache.
-- **Fila** (BullMQ, mesmo Redis) tira da requisição o que o usuário não precisa esperar. O job entra por `<modulo>.jobs.ts`, leva **só ids**, tem `jobId` determinístico, é seguro de rodar duas vezes e é enfileirado **depois** do commit.
+- **Fila** (BullMQ, mesmo Redis) tira da requisição o que o usuário não precisa esperar. O job entra por `<modulo>.jobs.ts`, leva **só ids**, tem `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`), é seguro de rodar duas vezes e é enfileirado **depois** do commit. Consequência que não pode se perder vai pelo **outbox** do módulo, lido por polling; CDC só quando o polling medido doer.
 - **Agendamento** com mais de uma instância é job repetível da fila; `@Cron` roda em cada instância.
 - **Limite de requisições** em login, recuperação de senha, envio de e-mail e rota pública com corpo; com mais de uma instância, o contador fica no Redis.
 
