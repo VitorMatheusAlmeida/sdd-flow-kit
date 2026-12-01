@@ -165,6 +165,12 @@ Só com dor medida, e na ordem: **medir** → recorte (`select`) e **lote** pela
 
 Detalhe em `reference/consultas.md` e `reference/cache-e-filas.md`.
 
+## Observabilidade
+
+Log em JSON sem dado pessoal; `requestId` lido do `X-Request-Id` (ou gerado), presente em todo log e levado ao job; `GET /health` com banco e Redis (Terminus). Tracing e métricas (OpenTelemetry) só com dor medida.
+
+Detalhe em `reference/anatomia-do-modulo.md`.
+
 ## Segurança
 
 A API é a última palavra; o front pode ser contornado.
@@ -250,6 +256,9 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 
 **Dados pessoais e auditoria**
 - LGPD (Lei 13.709/2018): segurança desde a concepção (art. 46, § 2º), necessidade (art. 6º, III), conservação ao fim do tratamento (art. 16), dado sensível (art. 5º, II). Guia gov.br de privacidade desde a concepção. **Decisão própria:** não eliminar nem mascarar por padrão. A guarda permanente se apoia na base legal escrita, a proteção da saída é a entrega só a quem pode e vai usar, e a auditoria vale mais que a eliminação. Referência ou retrato é a distinção de Vernon entre referência por identidade e valor copiado, aplicada a toda coluna.
+
+**Observabilidade**
+- Documentação do NestJS: *Health checks (Terminus)*, *Logger*. OpenTelemetry como degrau seguinte. O `X-Request-Id` é convenção de mercado, não norma.
 
 **Método**
 - **Decisão própria:** nenhum código existente como modelo, e um gabarito fictício único. O código a refatorar é justamente o que está fora do padrão, e um módulo real carrega acidentes e muda com o tempo.

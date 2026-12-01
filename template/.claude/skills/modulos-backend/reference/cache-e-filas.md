@@ -116,7 +116,7 @@ export class EnrollmentsJobs extends WorkerHost {
 
 Regras de cada job:
 
-- **Payload só de ids.** O job relê o estado atual; dado pessoal não fica gravado em texto no Redis.
+- **Payload só de ids.** O job relê o estado atual; dado pessoal não fica gravado em texto no Redis. O `requestId` de quem enfileirou vai junto, para ligar o log do worker ao da requisição.
 - **`jobId` determinístico** (`welcome-<id>`): um segundo `add` da mesma coisa é ignorado.
 - **Retenção junto do `jobId`:** `removeOnComplete` e `removeOnFail` com prazo (`{ age: 3600 }`, `{ age: 7 * 24 * 3600 }`), padrão em `core/queue`. Enquanto o job concluído está no Redis, um novo `add` legítimo com o mesmo id (um reenvio pedido pela tela) é ignorado em silêncio.
 - **Entrega ao menos uma vez:** o job pode rodar duas vezes. Onde a duplicata dói (cobrança, pagamento, nota), ele grava que já fez e confere antes.

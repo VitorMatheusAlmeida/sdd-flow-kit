@@ -12,6 +12,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Filho não importa o pai; nenhum `forwardRef`; fluxo que cruza é coordenado pelo pai, com o dado por argumento? → `submodulos.md`
 - [ ] Nomes de operação do vocabulário (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) ou de propósito; privados `assert*`/`compute*`? → `vocabulario-e-ordem.md`
 - [ ] Fila e agendamento entram por `<modulo>.jobs.ts`, que só delega? → `cache-e-filas.md`
+- [ ] Log em JSON com `requestId` (levado também ao job) e `GET /health` com banco e Redis? → `anatomia-do-modulo.md`
 
 ## Escrita entre módulos (backend) — `modulos-backend`
 
