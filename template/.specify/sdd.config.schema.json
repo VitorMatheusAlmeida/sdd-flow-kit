@@ -364,15 +364,11 @@
     },
     "tables": {
       "type": "object",
-      "description": "Optional defaults for speckit-tables when a feature filter omits them (base defaults to git.baseBranch).",
+      "description": "speckit-tables: where the DBML generated from the schema lives (compared with tabelas.planejado.dbml).",
       "properties": {
         "source": {
           "type": "string",
           "default": "dbml/schema.dbml"
-        },
-        "base": {
-          "type": "string",
-          "description": "Branch or commit 'touched' is measured against."
         }
       }
     }

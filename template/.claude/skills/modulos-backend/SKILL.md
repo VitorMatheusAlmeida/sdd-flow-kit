@@ -69,7 +69,9 @@ Detalhe em `reference/submodulos.md`.
 
 ## Dado de outro módulo: porta declarada por quem consome
 
-O grafo de módulos é **acíclico**: o módulo **consumidor** importa o módulo **provedor**, nunca o contrário.
+O grafo de módulos é **acíclico**: o módulo **consumidor** importa o módulo **provedor**, nunca o contrário. A seta aponta para o mais **estável**: o módulo genérico, usado por mais módulos, é provedor da capacidade específica, nunca o inverso. Leitura que precisaria ir contra a seta:
+- a tela só exibe o dado → o cliente compõe as duas rotas;
+- precisa filtrar, ordenar ou paginar por ele → read model.
 
 Quando o consumidor precisa de dado de outro domínio, ele **declara a interface** do que precisa, e o dono **implementa e registra**:
 
@@ -86,11 +88,29 @@ O provedor conhece **só as duas folhas** do consumidor — a porta e o token �
 
 Detalhe em `reference/propriedade-de-tabelas.md`.
 
+## Escrita: uma transação, um dono
+
+A transação **nunca atravessa módulo**: cada uma grava as tabelas de um dono só, dentro do repositório dele, e altera **um agregado**. Mais de um agregado do mesmo módulo só com a invariante que os cruza escrita no método e na spec. Entre módulos passam só três coisas:
+- **pergunta**: leitura pela porta;
+- **comando inteiro** ao dono da tabela, quando o dono da regra é outro. Este valida e delega;
+- **consequência** depois do commit, idempotente; a que não pode se perder vai pelo **outbox**, gravado na mesma transação.
+
+Requisição que encadeia transações de donos diferentes:
+- verifica **toda recusa de negócio antes da primeira escrita**;
+- deixa um estado válido a cada passo;
+- retoma ao ser repetida.
+
+Passo que pode ser recusado por regra de negócio vira **etapa** própria. Passo externo e irreversível (cobrança) é o **pivô** da saga: antes dele só passos compensáveis, com a compensação escrita; depois, só repetíveis.
+
+Um caso de uso que parece exigir dois donos gravando juntos **redesenha a fronteira**. As saídas: as tabelas vão para o mesmo agregado, o fluxo se divide em etapas inteiras, ou o fato do outro lado vira consequência. Contexto de transação, `tx` na porta e *unit of work* entre módulos não são saída. Tabela que só nasce junto com a raiz fica no pai, não em submódulo.
+
+Detalhe em `reference/escrita-entre-modulos.md`.
+
 ## Propriedade de tabela
 
 Toda tabela tem **exatamente um** módulo dono: aquele cujo repositório a consulta e a persiste. Só ele monta query sobre ela.
 
-Um módulo (ou submódulo) pode ser dono de **várias** tabelas quando formam um agregado: a raiz, suas filhas dependentes e as tabelas de junção vão juntas, escritas pelo repositório do dono. Chave estrangeira entre domínios é legítima — integridade é do banco; **navegar** por ela com `include`/`select`/`where` para ler tabela alheia, não.
+Um módulo (ou submódulo) pode ser dono de **várias** tabelas quando formam um agregado: a raiz, suas filhas dependentes e as tabelas de junção vão juntas, escritas pelo repositório do dono. O agregado é **pequeno**: só o que precisa estar certo junto e na hora (a invariante); o resto é outro agregado, atualizado por consequência. Chave estrangeira entre domínios é legítima — integridade é do banco; **navegar** por ela com `include`/`select`/`where` para ler tabela alheia, não.
 
 ## Vocabulário de operações
 
@@ -98,12 +118,21 @@ Um módulo (ou submódulo) pode ser dono de **várias** tabelas quando formam um
 
 Privados com prefixo de intenção: `assert*` valida e lança, `compute*` calcula puro.
 
+Pedido repetido não vira dois registros: chave natural com `@@unique` primeiro; `Idempotency-Key` (rascunho IETF) só quando não há chave natural e repetir custa.
+
 ## Erros
 
-- O **service** lança a `HttpException` certa (404, 409, 422, 403) com a mensagem do **conceito de domínio**, sem id, nome de campo ou detalhe técnico. Contexto técnico vai para o log.
+- O **service** lança a `HttpException` certa com a mensagem do **conceito de domínio**, sem id, nome de campo ou detalhe técnico. Contexto técnico vai para o log.
+  - **400**: formato do DTO, pelo `ValidationPipe`;
+  - **404**: não existe, ou existe e a pessoa não pode saber;
+  - **409**: choca com o estado atual (já matriculado);
+  - **422**: entrada válida que a regra recusa (curso sem aulas não publica);
+  - **403**: sem permissão, quando dizer não revela nada.
 - Ausência é tratada no padrão *look-before*: o repositório devolve `T | null` na leitura por id, e o service converte em 404 na linha seguinte. `null` não circula dali para fora.
 - O repositório **não** captura erro do ORM. Violação de restrição do banco (unicidade, FK, linha que sumiu) vai para o **filtro global** de `core/`, que responde com status e mensagem **genéricos**.
 - Quando a frase precisa nomear o conceito ("Este aluno já está matriculado neste curso"), o service confere antes; a restrição do banco continua como garantia contra a corrida.
+- **Formato:** o padrão do Nest, `{ statusCode, message, error }`, normalizado pelo filtro global. Backend em outra linguagem, fora desta skill, usa o RFC 9457 (`application/problem+json`).
+- **As duas camadas convivem sempre:** o tratamento do service não sai porque o filtro existe, e o filtro não sai porque o service confere.
 
 Detalhe em `reference/vocabulario-e-ordem.md`.
 
@@ -111,18 +140,54 @@ Detalhe em `reference/vocabulario-e-ordem.md`.
 
 Model em `PascalCase` singular e tabela `snake_case` no plural via `@@map`, campos `camelCase`; PK `Int @id @default(autoincrement())`; todo instante em `@db.Timestamptz(3)`; entidade editável com `createdAt` **e** `updatedAt`; junção e registro append-only sem `updatedAt`; chave natural com `@unique`; N:N sempre por **tabela de junção explícita** com `@@id([a, b])` composto; `onDelete` escolhido pela semântica, e `Cascade` nunca atravessa fronteira de domínio.
 
+Entidade editada por tela usa `updatedAt` como versão (controle otimista): a tela devolve o que leu, e alteração sobre versão velha vira 409. Contador usa update atômico.
+
 Detalhe em `reference/modelagem-prisma.md`.
+
+## Dados pessoais e auditoria
+
+- **Estrutura auditável:** escrita relevante grava quem, quando, o quê e o antes e depois na tabela de auditoria do **módulo**, só de inserção, na mesma transação. O que a auditoria ou outro dado referencia não é apagado: encerra por estado.
+- **Referência ou retrato:** toda coluna derivada responde se o dado influencia dado de outro lugar (referência viva: o id) ou só vale no momento da criação (retrato: o valor congelado, nunca sincronizado).
+- **Classificação:** `/// @pessoal` e `/// @sensivel` no schema, com a finalidade. O sensível é cifrado na aplicação (`FieldCipher`, chave fora do banco).
+- **Guarda:** prazo escrito na spec por tabela; "permanente" vale com a base legal escrita (LGPD, art. 16).
+- **Saída sem máscara:** a proteção é quem recebe (autorização pelo recurso) e o que sai (`select` do que a tela usa). Dado pessoal nunca vai para log, erro, fila ou URL.
+
+Detalhe em `reference/dados-pessoais.md`.
 
 ## Desempenho: consulta, cache e fila
 
 Só com dor medida, e na ordem: **medir** → recorte (`select`) e **lote** pela porta → **paginação** no banco → **índice** confirmado no `EXPLAIN` → **read model** para relatório que cruza domínios → **cache** → **fila**. Pular degrau é complicar à toa.
 
 - **Cache** (Redis, atrás da interface `CacheStore` de `core/cache`) mora no **repositório do dono da tabela**, que o invalida nas próprias escritas. Antes de cachear, quatro respostas: dor, chave (`<modulo>:<id>:<recorte>`), prazo, quem invalida. Nenhum módulo cacheia dado de outro dono; nenhuma rota autenticada é cacheada por URL; ausência não vai para o cache.
-- **Fila** (BullMQ, mesmo Redis) tira da requisição o que o usuário não precisa esperar. O job entra por `<modulo>.jobs.ts`, leva **só ids**, tem `jobId` determinístico, é seguro de rodar duas vezes e é enfileirado **depois** do commit.
+- **Fila** (BullMQ, mesmo Redis) tira da requisição o que o usuário não precisa esperar. O job entra por `<modulo>.jobs.ts`, leva **só ids**, tem `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`), é seguro de rodar duas vezes e é enfileirado **depois** do commit. Consequência que não pode se perder vai pelo **outbox** do módulo, lido por polling; CDC só quando o polling medido doer.
 - **Agendamento** com mais de uma instância é job repetível da fila; `@Cron` roda em cada instância.
 - **Limite de requisições** em login, recuperação de senha, envio de e-mail e rota pública com corpo; com mais de uma instância, o contador fica no Redis.
 
 Detalhe em `reference/consultas.md` e `reference/cache-e-filas.md`.
+
+## Observabilidade
+
+Log em JSON sem dado pessoal; `requestId` lido do `X-Request-Id` (ou gerado), presente em todo log e levado ao job; `GET /health` com banco e Redis (Terminus). Tracing e métricas (OpenTelemetry) só com dor medida.
+
+Detalhe em `reference/anatomia-do-modulo.md`.
+
+## Segurança
+
+A API é a última palavra; o front pode ser contornado.
+- **Autenticação** global, com rota pública só por marca explícita.
+- **Autorização pelo recurso** (BOLA): "esta pessoa pode mexer **neste** registro?", no service do dono. A listagem filtra no `where`; com várias organizações, toda consulta filtra pela organização (RLS no banco é a evolução registrada).
+- **Entrada:** `ValidationPipe` com `whitelist` e `forbidNonWhitelisted`, DTO sem campo que só a regra muda, e limites em texto, lista e número.
+- **Consulta:** nenhum `$queryRawUnsafe`. Ordenação e filtro do cliente por lista fechada.
+- **Resposta:** sem detalhe técnico; 404 quando o 403 revelaria existência; `select` de saída sem hash nem token.
+- **Segredo e senha:** segredo só no ambiente, com o config validado ao subir (a API não sobe sem ele); senha com bcrypt/argon2; token de uso único gravado como hash, com validade.
+- **Sessão revogável:** `sessionVersion` na pessoa, conferida a cada requisição; trocar a senha ou desativar derruba as sessões. Refresh rotativo com app móvel ou sessão longa.
+- **Cookie, CORS e CSRF:** cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem.
+- **Fluxo sensível** (cadastro público, compra, convite): protegido como fluxo, com limite pelo dado de negócio, verificação humana ou confirmação, decididos na spec; o throttler sozinho não basta.
+- **Proteção da superfície:** throttler nas rotas sensíveis, `helmet()`, chamada para fora só para hosts de lista fechada (SSRF), upload conferido pelo conteúdo.
+- **Integração externa:** resposta tratada como entrada não confiável, validada por schema; tempo limite; nova tentativa só em leitura; falha vira 503 com o conceito.
+- **Rastro:** ação sensível auditada na tabela de auditoria do módulo; log sem dado pessoal.
+
+Detalhe em `reference/seguranca.md`.
 
 ## Quando NÃO seguir ao pé da letra
 
@@ -140,6 +205,9 @@ Detalhe em `reference/consultas.md` e `reference/cache-e-filas.md`.
 | O conjunto de arquivos, o que vai em cada um, pastas de apoio | `reference/anatomia-do-modulo.md` |
 | Quando dividir, submódulo vs cliente vs irmão, direção da dependência, onde mora a rota | `reference/submodulos.md` |
 | Dono de tabela, ports e adapters, o que atravessa fronteira | `reference/propriedade-de-tabelas.md` |
+| Escrita que envolve mais de um módulo, transação, etapas, consequência, direção do grafo | `reference/escrita-entre-modulos.md` |
+| Autenticação, autorização por recurso, entrada, segredo, token, CORS, CSRF, limite, SSRF, upload | `reference/seguranca.md` |
+| Estrutura auditável, referência ou retrato, classificação, cifra do sensível, guarda | `reference/dados-pessoais.md` |
 | Nomes de operação, look-before, erros, DTO, ordem, testes | `reference/vocabulario-e-ordem.md` |
 | Convenções de schema Prisma | `reference/modelagem-prisma.md` |
 | Medir, recorte, lote, paginação, índice, read model | `reference/consultas.md` |
@@ -147,7 +215,58 @@ Detalhe em `reference/consultas.md` e `reference/cache-e-filas.md`.
 
 ## Procedência
 
-As três camadas, o grafo acíclico com ports e adapters, o look-before e as convenções de schema vêm da prática consolidada em projetos NestJS + Prisma e da literatura de fronteiras (Clean Code, Clean Architecture). O **arranjo físico** é uma escolha desta skill: há projetos que aceitam dois arranjos (camadas em pastas e flat por sufixo), e é exatamente essa abertura que faz a estrutura variar de módulo para módulo e torna a refatoração uma negociação a cada arquivo. Esta skill fecha a abertura: o flat por sufixo é **o** arranjo, para projeto novo e como alvo de refatoração dos antigos.
+Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porquê.
+
+**Estrutura**
+- Três camadas, `Controller → Service → Repository`: Fowler, *Patterns of Enterprise Application Architecture* (*Service Layer*, *Repository*); Evans, *Domain-Driven Design* (*Repository*). **Diferença:** a receita de Prisma da documentação do NestJS injeta o client direto no service. A skill mantém o repositório para que o Prisma tenha um lugar só, o service seja testado sem banco, e cache e transação morem no dono.
+- Flat por sufixo, um de cada por pasta: é a forma que o `nest g resource` gera; agrupar por domínio, e não por camada, vem de Martin, *Screaming Architecture*, e do *package by feature*. **Diferença:** o gerador cria `entities/`; a skill não, porque o tipo vem do Prisma e uma cópia dele teria dois donos.
+- Grafo acíclico e seta para o mais estável: Martin, *Clean Architecture*, cap. 14 (*Acyclic Dependencies Principle*, *Stable Dependencies Principle*).
+- Porta declarada pelo consumidor: Cockburn, *Hexagonal Architecture*; Martin, *Dependency Inversion Principle* (o cliente é dono da interface); Fowler, *Separated Interface*; o token por `Symbol` é o *custom provider* do NestJS. **Diferença:** no hexagonal clássico a porta é para infraestrutura; a skill a usa também entre módulos, para que cada consumidor receba só o que pergunta. A alternativa avaliada, contrato publicado pelo provedor (monólito modular, *named interfaces*), não foi adotada.
+- **Decisão própria:** profundidade máxima de dois níveis, para forçar a promoção a módulo irmão antes do acoplamento fundo.
+
+**Dados e escrita**
+- Tabela com dono único: Richardson, *Database per service* e o antipadrão *Shared database*, aplicados a monólito modular. **Diferença:** a FK entre domínios é permitida (o banco garante a integridade), e só a navegação por ela é proibida; num monólito, a integridade vale mais que a extração futura.
+- Agregado pequeno, referência a outro agregado só pela identidade, uma transação por agregado e consistência eventual fora dele: Vernon, *Effective Aggregate Design* (2011) e *Implementing Domain-Driven Design*, cap. 10, cuja seção "Reasons to break the rules" é a exceção com invariante escrita.
+- Transação que não atravessa módulo: a mesma regra de Vernon, mais Helland, *Life beyond Distributed Transactions* (2007).
+- Ordem compensáveis → pivô → repetíveis: Garcia-Molina e Salem, *Sagas* (1987); Richardson, *Saga*.
+- Consequência depois do commit, idempotente, e outbox na mesma transação: Richardson, *Transactional outbox* e *Polling publisher*; Helland, *Idempotence Is Not a Medical Condition* (2012). O CDC como degrau seguinte é a outra forma de leitura que o mesmo padrão descreve.
+- Leitura contra a seta: Fowler e Greg Young, *CQRS* (read model); Richardson, *API Composition* (composição no cliente).
+
+**Vocabulário e erros**
+- `findAll`, `findOne`, `create`, `update`: os nomes que o `nest g resource` gera. **Diferença:** o gerador usa `remove`; a skill usa `delete`, que é o verbo HTTP e o nome do método do Prisma.
+- Look-before: o estilo LBYL (o oposto do EAFP do glossário do Python) e *Clean Code*, cap. 7, sobre `null`. **Diferença:** o Prisma oferece `findUniqueOrThrow`; a skill prefere o `null` convertido na hora, porque só o service sabe a frase do conceito. O filtro global continua como rede de segurança.
+- Status: RFC 9110 (409, 422; o 404 no lugar do 403 está no §15.5.4). Mensagem sem detalhe técnico: OWASP, *Error Handling Cheat Sheet*. **Diferença:** o padrão da IETF para corpo de erro é o RFC 9457; a skill mantém o formato do Nest, que o ecossistema e o front já leem, e reserva o RFC 9457 para backend que não é Nest.
+- Nome que revela intenção e ordem vertical: *Clean Code*, cap. 2 e cap. 5. **Decisão própria:** os prefixos `assert*` e `compute*`.
+- Pedido repetido: rascunho IETF *The Idempotency-Key HTTP Header Field* (ainda não é RFC); o cabeçalho nasceu na prática de APIs de pagamento. **Decisão própria:** só onde falta chave natural, porque a `@@unique` resolve de graça.
+
+**Schema**
+- Nomes, `@@map`, junção explícita e ações referenciais: documentação do Prisma (*Naming conventions*, *Many-to-many relations*, *Referential actions*). **Diferença:** o Prisma oferece N:N implícita; a skill exige a explícita, que aceita colunas próprias e tem nome de domínio.
+- Instante com fuso: PostgreSQL Wiki, *Don't Do This*. **Decisão própria:** precisão 3, a do `Date` do JS; com 6, o valor relido volta truncado e a comparação falha.
+- Mudança compatível: expandir → migrar → contrair (documentação do Prisma; Fowler e Danilo Sato, *ParallelChange*).
+- Edição concorrente: controle otimista (documentação do Prisma, *Transactions*, "optimistic concurrency control"). **Diferença:** a documentação usa uma coluna `version`; a skill usa o `updatedAt` que já existe, o que só funciona com a precisão 3.
+
+**Desempenho, cache e fila**
+- Medir antes: Knuth (1974). Índice: Winand, *Use The Index, Luke*. Recorte, N+1, paginação e transação curta (o limite de 5 s): documentação do Prisma.
+- Cache no dono, que invalida: *Cache-Aside* (Microsoft Azure Architecture Center). Rota autenticada fora do cache por URL: o `CacheInterceptor` do NestJS cacheia `GET` pela URL.
+- Job com ids: Sidekiq, *Best Practices*. `jobId` determinístico e retenção: documentação do BullMQ (*Job IDs*, *Idempotent jobs*). `@Cron` por instância: documentação do NestJS e do BullMQ (*Repeatable jobs*).
+- **Decisão própria:** a escada em ordem fixa (medir → recorte e lote → paginação → índice → read model → cache → fila), para que nenhum degrau seja pulado.
+
+**Segurança**
+- OWASP API Security Top 10 (2023): BOLA (API1), autenticação (API2), propriedade e *mass assignment* (API3), consumo sem limite (API4), fluxo sensível (API6), SSRF (API7), configuração (API8). Cheat sheets da OWASP: *Password Storage*, *Forgot Password*, *Logging*, *File Upload*. Documentação do NestJS: *Validation*, *Authentication*, *Rate limiting*, *Helmet*, *CORS*, *CSRF*. Prisma: aviso de injeção em *Raw queries*. Segredo no ambiente: *The Twelve-Factor App*, III.
+- Isolamento por organização: filtro da aplicação, com RLS como rede de segurança registrada (guias da AWS e do Atlas sobre RLS com Prisma).
+- Sessão revogável: OWASP, *Session Management Cheat Sheet*; OWASP API2:2023. **Decisão própria:** a `sessionVersion` como mínimo, por revogar sem guardar sessão no servidor.
+- Config validado ao subir: documentação do NestJS, *Configuration* (validação do ambiente).
+- Integração externa: OWASP API10:2023, *Unsafe Consumption of APIs*.
+
+**Dados pessoais e auditoria**
+- LGPD (Lei 13.709/2018): segurança desde a concepção (art. 46, § 2º), necessidade (art. 6º, III), conservação ao fim do tratamento (art. 16), dado sensível (art. 5º, II). Guia gov.br de privacidade desde a concepção. **Decisão própria:** não eliminar nem mascarar por padrão. A guarda permanente se apoia na base legal escrita, a proteção da saída é a entrega só a quem pode e vai usar, e a auditoria vale mais que a eliminação. Referência ou retrato é a distinção de Vernon entre referência por identidade e valor copiado, aplicada a toda coluna.
+
+**Observabilidade**
+- Documentação do NestJS: *Health checks (Terminus)*, *Logger*. OpenTelemetry como degrau seguinte. O `X-Request-Id` é convenção de mercado, não norma.
+
+**Método**
+- **Decisão própria:** nenhum código existente como modelo, e um gabarito fictício único. O código a refatorar é justamente o que está fora do padrão, e um módulo real carrega acidentes e muda com o tempo.
+- **Decisão própria:** o arranjo flat por sufixo como **o** arranjo. Projetos que aceitam dois arranjos (camadas em pastas e flat) fazem a estrutura variar de módulo para módulo; a skill fecha essa abertura, para projeto novo e como alvo de refatoração.
 
 ## Cross-links (não duplicar)
 

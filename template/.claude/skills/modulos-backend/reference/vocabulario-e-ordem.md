@@ -98,6 +98,8 @@ O prefixo responde de fora se a chamada pode interromper o fluxo — que é a ú
 | sem permissão para a operação | guard, ou service quando depende do dado | `ForbiddenException` (403) |
 | violação de restrição do banco (unicidade, FK, linha que sumiu) | filtro global de `core/` | 409 ou 404 com mensagem **genérica** |
 
+As duas camadas convivem **sempre**: o service trata o que o domínio sabe nomear, e o filtro global é a rede de segurança do que escapou. Nenhuma substitui a outra: o look-before não sai porque o filtro existe, e o filtro não sai porque o service confere.
+
 O repositório **não** captura erro do ORM. A restrição do banco é a garantia; quando a frase precisa nomear o conceito, o service confere antes e o banco fica como rede de segurança:
 
 ```ts
@@ -122,6 +124,22 @@ private async assertNotEnrolled(courseId: number, studentEmail: string) {
 **Repositório:** constantes de recorte e tipos exportados no topo; leituras, depois escritas. **Service:** públicos agrupados por caso de uso, privados ao final, `assert*` antes de `compute*`. **Controller:** leituras antes das escritas — com uma ressalva concreta: rota literal declarada **antes** de rota paramétrica do mesmo método e nível, senão o parâmetro captura a literal (`GET /courses/published` depois de `GET /courses/:id` devolve erro de conversão).
 
 A ordem fixa é o que agrupa; comentário separador (`// ─── Leituras ───`) não é usado. Comentário só registra um **porquê** que o código não diz — uma invariante, o motivo de uma ordem (ver `../../clean-code/reference/comentarios.md`).
+
+### Pedido repetido
+
+A rede cai depois que o servidor gravou, e o cliente reenvia. O mesmo pedido não pode virar dois registros:
+- **Chave natural primeiro.** Quando o registro tem uma (curso e aluno na matrícula), ela é `@@unique`, o service confere antes para dar a frase do conceito, e o banco pega a corrida. Sem tabela extra.
+- **`Idempotency-Key` quando não há chave natural e repetir custa** (cobrança, emissão de nota). O cabeçalho segue o rascunho da IETF (*The Idempotency-Key HTTP Header Field*, ainda não é RFC). O módulo guarda chave, pessoa, resumo do corpo, resposta e validade, numa tabela dele:
+
+| Situação | Resposta |
+|---|---|
+| chave nova | executa e guarda a resposta |
+| mesma chave, mesmo corpo | devolve a resposta guardada, sem executar |
+| mesma chave, corpo diferente | 422 |
+| mesma chave, a primeira ainda rodando | 409 |
+| rota que exige a chave, sem ela | 400 |
+
+O gabarito não tem operação sem chave natural: a matrícula resolve com `@@unique([courseId, studentEmail])`.
 
 ### DTO
 
