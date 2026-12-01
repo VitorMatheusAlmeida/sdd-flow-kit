@@ -176,6 +176,7 @@ A API é a última palavra; o front pode ser contornado.
 - **Cookie, CORS e CSRF:** cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem.
 - **Fluxo sensível** (cadastro público, compra, convite): protegido como fluxo, com limite pelo dado de negócio, verificação humana ou confirmação, decididos na spec; o throttler sozinho não basta.
 - **Proteção da superfície:** throttler nas rotas sensíveis, `helmet()`, chamada para fora só para hosts de lista fechada (SSRF), upload conferido pelo conteúdo.
+- **Integração externa:** resposta tratada como entrada não confiável, validada por schema; tempo limite; nova tentativa só em leitura; falha vira 503 com o conceito.
 - **Rastro:** ação sensível auditada na tabela de auditoria do módulo; log sem dado pessoal.
 
 Detalhe em `reference/seguranca.md`.
@@ -244,6 +245,7 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 
 **Segurança**
 - OWASP API Security Top 10 (2023): BOLA (API1), autenticação (API2), propriedade e *mass assignment* (API3), consumo sem limite (API4), fluxo sensível (API6), SSRF (API7), configuração (API8). Cheat sheets da OWASP: *Password Storage*, *Forgot Password*, *Logging*, *File Upload*. Documentação do NestJS: *Validation*, *Authentication*, *Rate limiting*, *Helmet*, *CORS*, *CSRF*. Prisma: aviso de injeção em *Raw queries*. Segredo no ambiente: *The Twelve-Factor App*, III.
+- Integração externa: OWASP API10:2023, *Unsafe Consumption of APIs*.
 
 **Dados pessoais e auditoria**
 - LGPD (Lei 13.709/2018): segurança desde a concepção (art. 46, § 2º), necessidade (art. 6º, III), conservação ao fim do tratamento (art. 16), dado sensível (art. 5º, II). Guia gov.br de privacidade desde a concepção. **Decisão própria:** não eliminar nem mascarar por padrão. A guarda permanente se apoia na base legal escrita, a proteção da saída é a entrega só a quem pode e vai usar, e a auditoria vale mais que a eliminação. Referência ou retrato é a distinção de Vernon entre referência por identidade e valor copiado, aplicada a toda coluna.

@@ -87,8 +87,19 @@ Limite de requisições conta pedidos por IP ou por conta; ele não vê cem cada
 
 ### Chamada para fora e arquivo
 
-- URL de saída montada com dado do cliente é **SSRF**: a API chama só hosts de uma lista fechada, com tempo limite. Integração mora num adapter.
+- URL de saída montada com dado do cliente é **SSRF**: a API chama só hosts de uma lista fechada, com tempo limite.
 - Upload: tipo conferido pelo conteúdo (não só pela extensão), tamanho máximo, nome gerado pelo servidor e armazenamento fora da pasta pública. Download sensível só por rota autenticada que confere o recurso.
+
+### Integração externa
+
+A resposta de um serviço externo é **entrada não confiável**, como o corpo de uma requisição (OWASP API10:2023, *Unsafe Consumption of APIs*). O cliente do serviço:
+- mora em `core/integrations/<serviço>/` e implementa a porta que o módulo consumidor declarou, como o `Mailer`;
+- chama com **tempo limite**, e nunca dentro de uma transação;
+- **valida o formato** da resposta por schema antes de usar; resposta fora do formato é falha da integração;
+- repete só **leitura** ou operação idempotente, com espera crescente; o resto falha na primeira e, se precisar, vai para a fila;
+- traduz a falha para o conceito: `ServiceUnavailableException` (503) "A consulta a <serviço> está indisponível; tente mais tarde", com o detalhe técnico só no log.
+
+*Circuit breaker* (parar de chamar depois de N falhas seguidas) entra só com volume medido.
 
 ### Auditoria e dado pessoal
 
@@ -117,6 +128,7 @@ Ação sensível (decisão, troca de senha, alteração de conta bancária) grav
 - [ ] Ação sensível auditada em registro só de inserção?
 - [ ] `npm audit` sem vulnerabilidade alta aberta?
 - [ ] Fluxo sensível (cadastro público, compra, convite) tem proteção de fluxo decidida na spec, além do limite de requisições?
+- [ ] Integração externa em `core/integrations/`, com tempo limite, resposta validada por schema, nova tentativa só em leitura e falha traduzida para 503 com o conceito?
 
 ## 5. Cross-links
 
