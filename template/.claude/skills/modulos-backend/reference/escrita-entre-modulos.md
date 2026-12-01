@@ -7,6 +7,8 @@ A **transação é a fronteira de consistência**, e ela nunca atravessa módulo
 As sete regras:
 
 1. **Uma transação, um dono.** A transação mora no repositório do dono, num método com nome de propósito (`anatomia-do-modulo.md`). Nunca há `tx` em assinatura de service, de porta ou de adapter. Pai e submódulo também têm, cada um, a sua.
+
+   Dentro do dono, a transação altera **um agregado**. Mais de um agregado do mesmo módulo na mesma transação só quando uma invariante cruza os dois, escrita num comentário `// invariante: <regra>` sobre o método do repositório e na spec. Sem invariante escrita, o segundo agregado é consequência (regra 4).
 2. **Uma requisição, um resultado.** O normal é um dono escrevendo por requisição. Quando a requisição encadeia transações de donos diferentes (o pai que orquestra o filho, o comando a outro módulo):
    - **toda recusa de negócio** é verificada **antes da primeira escrita**;
    - cada passo deixa um estado válido e recuperável;
@@ -16,7 +18,7 @@ As sete regras:
 3. **Dono da regra × dono da tabela.** Quando quem conhece a regra não é quem guarda a tabela, o dono da regra valida (lendo pela porta) e envia o **comando inteiro** ao dono da tabela, pela porta que declarou. O dono da tabela grava numa transação dele.
 4. **Consequência depois do commit.** Aviso, e-mail, link, convite e recálculo acontecem depois que a escrita confirmou, de forma idempotente. Se a consequência se perder sem caminho de recuperação (reenvio, nova tentativa pelo usuário), ela vai para uma fila ou outbox gravado na mesma transação (`cache-e-filas.md`).
 5. **Dois donos gravando juntos é sinal de fronteira errada.** As saídas, nesta ordem:
-   - as tabelas formam um agregado e vão para o **mesmo dono**;
+   - as tabelas formam um agregado e vão para o **mesmo dono**, se a invariante exige e o agregado continua pequeno (`propriedade-de-tabelas.md`);
    - o **fluxo se divide em etapas**, cada uma inteira, com um dono por etapa e o estado entre elas visível e recuperável;
    - o fato do lado de lá vira **consequência** (regra 4).
 
@@ -30,7 +32,7 @@ As sete regras:
 
 Uma transação compartilhada faz dois módulos confirmarem e desfazerem juntos: eles dividem locks, tempo de transação e falhas. Na prática passam a ser um módulo só, enquanto o grafo de imports diz que são dois. As portas isolam o código, e a transação desfaz o isolamento por baixo. É acoplamento que não aparece em nenhum `import`.
 
-A regra de agregado (Vernon, *Effective Aggregate Design*) é a mesma, vista do modelo: uma transação altera um agregado, e fora dele a consistência é eventual. A pergunta que decide é **de quem é a regra que precisa valer na hora**. Se ela exige duas tabelas de donos diferentes ao mesmo tempo, as tabelas são do mesmo agregado, ou a regra está descrita do jeito errado.
+A regra de agregado (Vernon, *Effective Aggregate Design*) é a mesma, vista do modelo: uma transação altera um agregado, e fora dele a consistência é eventual. A exceção para mais de um agregado no mesmo módulo é a que o próprio Vernon admite (*Implementing Domain-Driven Design*, cap. 10, "Reasons to break the rules"), e por isso exige o motivo escrito. A pergunta que decide é **de quem é a regra que precisa valer na hora**. Se ela exige duas tabelas de donos diferentes ao mesmo tempo, as tabelas são do mesmo agregado, ou a regra está descrita do jeito errado.
 
 A regra 2 é o que separa um encadeamento sadio de um disfarçado. Se nenhum passo posterior pode ser recusado por regra de negócio, a requisição tem um resultado só (aceita ou recusada antes de gravar), e a falha rara de infraestrutura deixa um estado válido que a repetição completa. Se um passo posterior pode ser recusado, a requisição teria dois resultados ("a empresa foi gravada, os funcionários não"). Esse é o sinal de que são duas etapas, e o produto fica mais claro quando elas aparecem como tal.
 
@@ -97,6 +99,7 @@ Se cada curso tivesse configurações 1:1 (`CourseSettings`), gravadas sempre ju
 ## 4. Checklist
 
 - [ ] Cada transação grava as tabelas de **um** dono, dentro do repositório dele?
+- [ ] Dentro do dono, a transação altera um agregado, e a que altera mais de um tem a invariante escrita no método e na spec?
 - [ ] Nenhuma assinatura de service, porta ou adapter recebe `tx` ou tipo do ORM?
 - [ ] Não há contexto de transação nem *unit of work* que atravesse módulo?
 - [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida?

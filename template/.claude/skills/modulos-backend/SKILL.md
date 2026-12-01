@@ -90,7 +90,7 @@ Detalhe em `reference/propriedade-de-tabelas.md`.
 
 ## Escrita: uma transação, um dono
 
-A transação **nunca atravessa módulo**: cada uma grava as tabelas de um dono só, dentro do repositório dele. Entre módulos passam só três coisas:
+A transação **nunca atravessa módulo**: cada uma grava as tabelas de um dono só, dentro do repositório dele, e altera **um agregado**. Mais de um agregado do mesmo módulo só com a invariante que os cruza escrita no método e na spec. Entre módulos passam só três coisas:
 - **pergunta**: leitura pela porta;
 - **comando inteiro** ao dono da tabela, quando o dono da regra é outro. Este valida e delega;
 - **consequência** depois do commit, idempotente.
@@ -110,7 +110,7 @@ Detalhe em `reference/escrita-entre-modulos.md`.
 
 Toda tabela tem **exatamente um** módulo dono: aquele cujo repositório a consulta e a persiste. Só ele monta query sobre ela.
 
-Um módulo (ou submódulo) pode ser dono de **várias** tabelas quando formam um agregado: a raiz, suas filhas dependentes e as tabelas de junção vão juntas, escritas pelo repositório do dono. Chave estrangeira entre domínios é legítima — integridade é do banco; **navegar** por ela com `include`/`select`/`where` para ler tabela alheia, não.
+Um módulo (ou submódulo) pode ser dono de **várias** tabelas quando formam um agregado: a raiz, suas filhas dependentes e as tabelas de junção vão juntas, escritas pelo repositório do dono. O agregado é **pequeno**: só o que precisa estar certo junto e na hora (a invariante); o resto é outro agregado, atualizado por consequência. Chave estrangeira entre domínios é legítima — integridade é do banco; **navegar** por ela com `include`/`select`/`where` para ler tabela alheia, não.
 
 ## Vocabulário de operações
 
