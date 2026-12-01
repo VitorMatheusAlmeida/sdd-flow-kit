@@ -139,6 +139,16 @@ Model em `PascalCase` singular e tabela `snake_case` no plural via `@@map`, camp
 
 Detalhe em `reference/modelagem-prisma.md`.
 
+## Dados pessoais e auditoria
+
+- **Estrutura auditável:** escrita relevante grava quem, quando, o quê e o antes e depois na tabela de auditoria do **módulo**, só de inserção, na mesma transação. O que a auditoria ou outro dado referencia não é apagado: encerra por estado.
+- **Referência ou retrato:** toda coluna derivada responde se o dado influencia dado de outro lugar (referência viva: o id) ou só vale no momento da criação (retrato: o valor congelado, nunca sincronizado).
+- **Classificação:** `/// @pessoal` e `/// @sensivel` no schema, com a finalidade. O sensível é cifrado na aplicação (`FieldCipher`, chave fora do banco).
+- **Guarda:** prazo escrito na spec por tabela; "permanente" vale com a base legal escrita (LGPD, art. 16).
+- **Saída sem máscara:** a proteção é quem recebe (autorização pelo recurso) e o que sai (`select` do que a tela usa). Dado pessoal nunca vai para log, erro, fila ou URL.
+
+Detalhe em `reference/dados-pessoais.md`.
+
 ## Desempenho: consulta, cache e fila
 
 Só com dor medida, e na ordem: **medir** → recorte (`select`) e **lote** pela porta → **paginação** no banco → **índice** confirmado no `EXPLAIN` → **read model** para relatório que cruza domínios → **cache** → **fila**. Pular degrau é complicar à toa.
@@ -162,7 +172,7 @@ A API é a última palavra; o front pode ser contornado.
 - **Cookie, CORS e CSRF:** cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem.
 - **Fluxo sensível** (cadastro público, compra, convite): protegido como fluxo, com limite pelo dado de negócio, verificação humana ou confirmação, decididos na spec; o throttler sozinho não basta.
 - **Proteção da superfície:** throttler nas rotas sensíveis, `helmet()`, chamada para fora só para hosts de lista fechada (SSRF), upload conferido pelo conteúdo.
-- **Rastro:** ação sensível auditada; log sem dado pessoal.
+- **Rastro:** ação sensível auditada na tabela de auditoria do módulo; log sem dado pessoal.
 
 Detalhe em `reference/seguranca.md`.
 
@@ -184,6 +194,7 @@ Detalhe em `reference/seguranca.md`.
 | Dono de tabela, ports e adapters, o que atravessa fronteira | `reference/propriedade-de-tabelas.md` |
 | Escrita que envolve mais de um módulo, transação, etapas, consequência, direção do grafo | `reference/escrita-entre-modulos.md` |
 | Autenticação, autorização por recurso, entrada, segredo, token, CORS, CSRF, limite, SSRF, upload | `reference/seguranca.md` |
+| Estrutura auditável, referência ou retrato, classificação, cifra do sensível, guarda | `reference/dados-pessoais.md` |
 | Nomes de operação, look-before, erros, DTO, ordem, testes | `reference/vocabulario-e-ordem.md` |
 | Convenções de schema Prisma | `reference/modelagem-prisma.md` |
 | Medir, recorte, lote, paginação, índice, read model | `reference/consultas.md` |
@@ -227,6 +238,9 @@ Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porqu
 
 **Segurança**
 - OWASP API Security Top 10 (2023): BOLA (API1), autenticação (API2), propriedade e *mass assignment* (API3), consumo sem limite (API4), fluxo sensível (API6), SSRF (API7), configuração (API8). Cheat sheets da OWASP: *Password Storage*, *Forgot Password*, *Logging*, *File Upload*. Documentação do NestJS: *Validation*, *Authentication*, *Rate limiting*, *Helmet*, *CORS*, *CSRF*. Prisma: aviso de injeção em *Raw queries*. Segredo no ambiente: *The Twelve-Factor App*, III.
+
+**Dados pessoais e auditoria**
+- LGPD (Lei 13.709/2018): segurança desde a concepção (art. 46, § 2º), necessidade (art. 6º, III), conservação ao fim do tratamento (art. 16), dado sensível (art. 5º, II). Guia gov.br de privacidade desde a concepção. **Decisão própria:** não eliminar nem mascarar por padrão. A guarda permanente se apoia na base legal escrita, a proteção da saída é a entrega só a quem pode e vai usar, e a auditoria vale mais que a eliminação. Referência ou retrato é a distinção de Vernon entre referência por identidade e valor copiado, aplicada a toda coluna.
 
 **Método**
 - **Decisão própria:** nenhum código existente como modelo, e um gabarito fictício único. O código a refatorar é justamente o que está fora do padrão, e um módulo real carrega acidentes e muda com o tempo.

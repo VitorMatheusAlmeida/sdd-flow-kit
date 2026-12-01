@@ -92,7 +92,7 @@ Limite de requisições conta pedidos por IP ou por conta; ele não vê cem cada
 
 ### Auditoria e dado pessoal
 
-Ação sensível (decisão, troca de senha, alteração de conta bancária) grava quem, quando e o quê num registro só de inserção. Log não carrega CPF, conta nem e-mail de terceiro; se precisar correlacionar, usa o id.
+Ação sensível (decisão, troca de senha, alteração de conta bancária) grava quem, quando e o quê num registro só de inserção, a tabela de auditoria do módulo (`dados-pessoais.md`). Log não carrega CPF, conta nem e-mail de terceiro; se precisar correlacionar, usa o id.
 
 ### Dependência
 

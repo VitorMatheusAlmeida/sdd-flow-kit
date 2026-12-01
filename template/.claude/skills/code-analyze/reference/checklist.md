@@ -61,6 +61,12 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 - [ ] Teste legível, um conceito por `it`, sem relógio real nem rede? → `testes-limpos.md`
 - [ ] Permissão e guarda por rota cobertas no teste de contrato ou no e2e?
 
+## Dados pessoais e auditoria — `modulos-backend`
+
+- [ ] Escrita relevante grava o rastro na tabela de auditoria do módulo, na mesma transação; o referenciado encerra por estado, sem `DELETE`? → `dados-pessoais.md`
+- [ ] Coluna derivada decidida como referência viva (id) ou retrato (valor congelado, nunca sincronizado)? → `dados-pessoais.md`
+- [ ] Campo pessoal com `@pessoal`/`@sensivel` e finalidade; sensível cifrado pelo `FieldCipher`; guarda e base legal na spec? → `dados-pessoais.md`
+
 ## Segurança (backend) — `modulos-backend`
 
 - [ ] Autenticação global, rota pública só por marca explícita? → `seguranca.md`
@@ -128,7 +134,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Peças citadas
 
-- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
+- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `dados-pessoais.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
 - `frontend-modules`: `../../frontend-modules/reference/` — `module-anatomy.md`, `boundaries.md`, `contract.md`, `data-and-state.md`, `urls-and-routes.md`, `errors-and-feedback.md`, `components.md`, `security.md`, `worked-example.md`.
 - `clean-code`: `../../clean-code/reference/` — `nomes.md`, `funcoes.md`, `comentarios.md`, `tratamento-erros.md`, `fronteiras.md`, `testes-limpos.md`, `padroes-de-projeto.md`, `complexidade-e-dependencias.md`, `refatoracao.md`.
 - `flow-walkthrough`: `../../flow-walkthrough/SKILL.md` e `../../flow-walkthrough/reference/points.md`.

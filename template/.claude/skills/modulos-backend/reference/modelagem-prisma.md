@@ -10,7 +10,7 @@ As convenções existem para que a **forma** de uma tabela nova não seja decidi
 
 - **`@@map` com `snake_case` no plural** mantém o banco legível por quem o consulta fora da aplicação (BI, `psql`) sem forçar o código a abandonar `camelCase`. Sem isso, metade das tabelas fica num estilo e metade no outro, e toda query manual precisa de consulta prévia ao schema.
 - **`Timestamptz`** grava o instante com fuso. `timestamp` sem fuso guarda um relógio de parede ambíguo, e o erro só aparece quando servidor, banco e usuário estão em fusos diferentes — tarde demais para corrigir os dados já gravados.
-- **`createdAt`/`updatedAt` em entidade editável** é o que permite responder "quando isso mudou" sem tabela de auditoria. Onde a tabela é append-only (evento, junção), `updatedAt` seria uma coluna que nunca muda — ruído.
+- **`createdAt`/`updatedAt` em entidade editável** responde "quando isso mudou por último". "Quem mudou o quê" é da tabela de auditoria do módulo (`dados-pessoais.md`). Onde a tabela é append-only (evento, junção), `updatedAt` seria uma coluna que nunca muda — ruído.
 - **Junção explícita** é a diferença entre poder e não poder evoluir a relação. A relação implícita do ORM cria uma tabela que o schema não descreve: não dá para acrescentar uma coluna (a data da conclusão, a ordem do item), nem indexar do outro lado, nem escrever a migration sem lutar contra o gerador.
 - **Chave natural com `@unique`** move a garantia para o banco. Verificar duplicidade só no service perde a corrida entre duas requisições simultâneas.
 

@@ -75,6 +75,7 @@ model Course {
   title       String       @db.VarChar(120)
   description String?
   isPublished Boolean      @default(false)
+  priceCents  Int
   lessons     Lesson[]
   enrollments Enrollment[]
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
@@ -104,14 +105,19 @@ enum EnrollmentStatus {
 }
 
 model Enrollment {
-  id           Int               @id @default(autoincrement())
-  studentEmail String            @db.VarChar(254)
-  status       EnrollmentStatus  @default(ACTIVE)
-  courseId     Int
-  course       Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  completions  CompletedLesson[]
-  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+  id                 Int               @id @default(autoincrement())
+  /// @pessoal finalidade: contato sobre o curso
+  studentEmail       String            @db.VarChar(254)
+  /// @sensivel finalidade: adaptação das aulas (dado de saúde) — cifrado pelo FieldCipher
+  accessibilityNeeds String?
+  /// retrato: o preço do curso no momento da matrícula; nunca atualizado
+  priceCents         Int
+  status             EnrollmentStatus  @default(ACTIVE)
+  courseId           Int
+  course             Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  completions        CompletedLesson[]
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(3)
 
   @@unique([courseId, studentEmail])
   @@map("enrollments")
@@ -129,9 +135,23 @@ model CompletedLesson {
   @@index([lessonId])
   @@map("completed_lessons")
 }
+
+/// Só de inserção, dona: enrollments. Sem FK: ids como valores, antes e depois como retrato.
+model EnrollmentAudit {
+  id           Int      @id @default(autoincrement())
+  enrollmentId Int
+  action       String   @db.VarChar(40)
+  actorId      Int?     // null: matrícula feita pelo próprio aluno, sem conta
+  before       Json?
+  after        Json
+  at           DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([enrollmentId])
+  @@map("enrollment_audit")
+}
 ```
 
-Donos: `courses` é dono de `courses`; `courses/lessons` de `lessons`; `enrollments` de `enrollments` e `completed_lessons`.
+Donos: `courses` é dono de `courses`; `courses/lessons` de `lessons`; `enrollments` de `enrollments`, `completed_lessons` e `enrollment_audit`.
 
 ### `core/` — o que os módulos usam
 
@@ -227,6 +247,16 @@ export interface Mailer {
 }
 
 export const MAILER = Symbol('Mailer');
+```
+
+```ts
+// core/crypto/field-cipher.ts — campo @sensivel cifrado na aplicação; a chave vem do ambiente, nunca do banco
+export interface FieldCipher {
+  encrypt(plain: string): string; // AES-256-GCM, com o id da chave no prefixo
+  decrypt(stored: string): string;
+}
+
+export const FIELD_CIPHER = Symbol('FieldCipher');
 ```
 
 ### `courses/` — o módulo pai
@@ -443,6 +473,11 @@ export class CourseCatalogDbAdapter implements ICourseCatalogProvider {
     });
     return new Map(courses.map((course) => [course.id, course.title]));
   }
+
+  async findPriceCents(courseId: number): Promise<number> {
+    const course = await this.db.course.findUniqueOrThrow({ where: { id: courseId }, select: { priceCents: true } });
+    return course.priceCents; // o consumidor já confirmou que o curso existe e está aberto
+  }
 }
 ```
 
@@ -619,6 +654,7 @@ O service calcula o plano (`computeOrder`, puro, testável sem banco); o reposit
 export interface ICourseCatalogProvider {
   isOpenForEnrollment(courseId: number): Promise<boolean>;
   findTitles(courseIds: number[]): Promise<Map<number, string>>;
+  findPriceCents(courseId: number): Promise<number>;
 }
 ```
 
@@ -680,15 +716,16 @@ export class EnrollmentsService {
   async create(dto: CreateEnrollmentDto) {
     await this.assertCourseIsOpen(dto.courseId);
     await this.assertNotEnrolled(dto.courseId, dto.studentEmail);
-    const enrollment = await this.repository.create(dto);
+    const priceCents = await this.courseCatalog.findPriceCents(dto.courseId); // retrato: o preço de hoje
+    const enrollment = await this.repository.create({ ...dto, priceCents });
     await this.emails.add('welcome', { enrollmentId: enrollment.id }, { jobId: `welcome-${enrollment.id}` });
     return enrollment;
   }
 
-  async cancel(id: number) {
+  async cancel(id: number, actorId: number) {
     const enrollment = await this.findById(id);
     this.assertIsActive(enrollment);
-    return this.repository.cancel(id);
+    return this.repository.cancel(id, actorId);
   }
 
   async sendWelcome(enrollmentId: number) {
@@ -722,13 +759,17 @@ const ENROLLMENT_SUMMARY = {
   id: true,
   courseId: true,
   studentEmail: true,
+  priceCents: true,
   status: true,
   createdAt: true,
 } as const satisfies Prisma.EnrollmentSelect;
 
 @Injectable()
 export class EnrollmentsRepository {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Inject(FIELD_CIPHER) private readonly cipher: FieldCipher,
+  ) {}
 
   async findAll({ courseId, page, pageSize }: FindEnrollmentsDto) {
     const where = { courseId };
@@ -757,17 +798,29 @@ export class EnrollmentsRepository {
     return enrollment !== null;
   }
 
-  async create(data: CreateEnrollmentDto) {
-    return this.db.enrollment.create({ data, select: ENROLLMENT_SUMMARY });
+  async create({ accessibilityNeeds, ...data }: CreateEnrollmentDto & { priceCents: number }) {
+    return this.db.$transaction(async (tx) => {
+      const enrollment = await tx.enrollment.create({
+        data: { ...data, accessibilityNeeds: accessibilityNeeds ? this.cipher.encrypt(accessibilityNeeds) : null },
+        select: ENROLLMENT_SUMMARY,
+      });
+      await tx.enrollmentAudit.create({ data: { enrollmentId: enrollment.id, action: 'create', actorId: null, after: enrollment } });
+      return enrollment;
+    });
   }
 
-  async cancel(id: number) {
-    return this.db.enrollment.update({ where: { id }, data: { status: 'CANCELLED' }, select: ENROLLMENT_SUMMARY });
+  async cancel(id: number, actorId: number) {
+    return this.db.$transaction(async (tx) => {
+      const before = await tx.enrollment.findUniqueOrThrow({ where: { id }, select: ENROLLMENT_SUMMARY });
+      const after = await tx.enrollment.update({ where: { id }, data: { status: 'CANCELLED' }, select: ENROLLMENT_SUMMARY });
+      await tx.enrollmentAudit.create({ data: { enrollmentId: id, action: 'cancel', actorId, before, after } });
+      return after;
+    });
   }
 }
 ```
 
-`cancel` tem nome de propósito e esconde o enum do Prisma: o service não precisa importar `EnrollmentStatus`.
+`cancel` tem nome de propósito e esconde o enum do Prisma: o service não precisa importar `EnrollmentStatus`. Criar e cancelar gravam o rastro na mesma transação, na tabela de auditoria do módulo; `accessibilityNeeds` é cifrado ao gravar e não sai no recorte (`dados-pessoais.md`).
 
 ### DTOs
 
@@ -783,6 +836,12 @@ export class CreateEnrollmentDto {
   @IsEmail({}, { message: 'Informe um e-mail válido' })
   @MaxLength(254, { message: 'O e-mail pode ter no máximo 254 caracteres' })
   studentEmail: string;
+
+  @ApiPropertyOptional({ example: 'Legendas nas aulas em vídeo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500, { message: 'A descrição pode ter no máximo 500 caracteres' })
+  accessibilityNeeds?: string;
 }
 ```
 

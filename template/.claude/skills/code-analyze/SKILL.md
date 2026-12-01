@@ -26,7 +26,7 @@ A régua é a das skills, nunca o código ao redor: divergência do vizinho é a
 3. **Leia a intenção:** spec, contrato, roteiro e fluxograma do fluxo, issue, mensagens de commit e descrição do PR. Cada um é uma promessa; o código precisa cumpri-la.
 4. **Caçe bugs** (seção 2), **problemas de fluxo** (seção 3) e **inconsistências** (seção 4), nessa ordem.
 5. **Meça pela régua** do que mudou, abrindo as peças e passando pelo checklist (seção 4) de cada uma que o diff toca:
-   - backend → `modulos-backend`, sempre com `escrita-entre-modulos.md` e `seguranca.md`, mais as peças do que mudou;
+   - backend → `modulos-backend`, sempre com `escrita-entre-modulos.md`, `dados-pessoais.md` e `seguranca.md`, mais as peças do que mudou;
    - frontend → `frontend-modules`, sempre com `boundaries.md`, `contract.md`, `urls-and-routes.md` e `security.md`, mais as peças do que mudou;
    - qualquer código → `clean-code`;
    - tela → os pontos de tela da `flow-walkthrough`, e a `frontend-design:frontend-design` na intenção visual.
