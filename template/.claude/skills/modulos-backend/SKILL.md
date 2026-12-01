@@ -120,10 +120,16 @@ Privados com prefixo de intenção: `assert*` valida e lança, `compute*` calcul
 
 ## Erros
 
-- O **service** lança a `HttpException` certa (404, 409, 422, 403) com a mensagem do **conceito de domínio**, sem id, nome de campo ou detalhe técnico. Contexto técnico vai para o log.
+- O **service** lança a `HttpException` certa com a mensagem do **conceito de domínio**, sem id, nome de campo ou detalhe técnico. Contexto técnico vai para o log.
+  - **400**: formato do DTO, pelo `ValidationPipe`;
+  - **404**: não existe, ou existe e a pessoa não pode saber;
+  - **409**: choca com o estado atual (já matriculado);
+  - **422**: entrada válida que a regra recusa (curso sem aulas não publica);
+  - **403**: sem permissão, quando dizer não revela nada.
 - Ausência é tratada no padrão *look-before*: o repositório devolve `T | null` na leitura por id, e o service converte em 404 na linha seguinte. `null` não circula dali para fora.
 - O repositório **não** captura erro do ORM. Violação de restrição do banco (unicidade, FK, linha que sumiu) vai para o **filtro global** de `core/`, que responde com status e mensagem **genéricos**.
 - Quando a frase precisa nomear o conceito ("Este aluno já está matriculado neste curso"), o service confere antes; a restrição do banco continua como garantia contra a corrida.
+- **As duas camadas convivem sempre:** o tratamento do service não sai porque o filtro existe, e o filtro não sai porque o service confere.
 
 Detalhe em `reference/vocabulario-e-ordem.md`.
 
@@ -185,7 +191,46 @@ Detalhe em `reference/seguranca.md`.
 
 ## Procedência
 
-As três camadas, o grafo acíclico com ports e adapters, o look-before e as convenções de schema vêm da prática consolidada em projetos NestJS + Prisma e da literatura de fronteiras (Clean Code, Clean Architecture). O **arranjo físico** é uma escolha desta skill: há projetos que aceitam dois arranjos (camadas em pastas e flat por sufixo), e é exatamente essa abertura que faz a estrutura variar de módulo para módulo e torna a refatoração uma negociação a cada arquivo. Esta skill fecha a abertura: o flat por sufixo é **o** arranjo, para projeto novo e como alvo de refatoração dos antigos.
+Cada decisão, a fonte de onde vem e, quando a skill se afasta da fonte, o porquê.
+
+**Estrutura**
+- Três camadas, `Controller → Service → Repository`: Fowler, *Patterns of Enterprise Application Architecture* (*Service Layer*, *Repository*); Evans, *Domain-Driven Design* (*Repository*). **Diferença:** a receita de Prisma da documentação do NestJS injeta o client direto no service. A skill mantém o repositório para que o Prisma tenha um lugar só, o service seja testado sem banco, e cache e transação morem no dono.
+- Flat por sufixo, um de cada por pasta: é a forma que o `nest g resource` gera; agrupar por domínio, e não por camada, vem de Martin, *Screaming Architecture*, e do *package by feature*. **Diferença:** o gerador cria `entities/`; a skill não, porque o tipo vem do Prisma e uma cópia dele teria dois donos.
+- Grafo acíclico e seta para o mais estável: Martin, *Clean Architecture*, cap. 14 (*Acyclic Dependencies Principle*, *Stable Dependencies Principle*).
+- Porta declarada pelo consumidor: Cockburn, *Hexagonal Architecture*; Martin, *Dependency Inversion Principle* (o cliente é dono da interface); Fowler, *Separated Interface*; o token por `Symbol` é o *custom provider* do NestJS. **Diferença:** no hexagonal clássico a porta é para infraestrutura; a skill a usa também entre módulos, para que cada consumidor receba só o que pergunta. A alternativa avaliada, contrato publicado pelo provedor (monólito modular, *named interfaces*), não foi adotada.
+- **Decisão própria:** profundidade máxima de dois níveis, para forçar a promoção a módulo irmão antes do acoplamento fundo.
+
+**Dados e escrita**
+- Tabela com dono único: Richardson, *Database per service* e o antipadrão *Shared database*, aplicados a monólito modular. **Diferença:** a FK entre domínios é permitida (o banco garante a integridade), e só a navegação por ela é proibida; num monólito, a integridade vale mais que a extração futura.
+- Agregado pequeno, referência a outro agregado só pela identidade, uma transação por agregado e consistência eventual fora dele: Vernon, *Effective Aggregate Design* (2011) e *Implementing Domain-Driven Design*, cap. 10, cuja seção "Reasons to break the rules" é a exceção com invariante escrita.
+- Transação que não atravessa módulo: a mesma regra de Vernon, mais Helland, *Life beyond Distributed Transactions* (2007).
+- Ordem compensáveis → pivô → repetíveis: Garcia-Molina e Salem, *Sagas* (1987); Richardson, *Saga*.
+- Consequência depois do commit, idempotente, e outbox na mesma transação: Richardson, *Transactional outbox* e *Polling publisher*; Helland, *Idempotence Is Not a Medical Condition* (2012). O CDC como degrau seguinte é a outra forma de leitura que o mesmo padrão descreve.
+- Leitura contra a seta: Fowler e Greg Young, *CQRS* (read model); Richardson, *API Composition* (composição no cliente).
+
+**Vocabulário e erros**
+- `findAll`, `findOne`, `create`, `update`: os nomes que o `nest g resource` gera. **Diferença:** o gerador usa `remove`; a skill usa `delete`, que é o verbo HTTP e o nome do método do Prisma.
+- Look-before: o estilo LBYL (o oposto do EAFP do glossário do Python) e *Clean Code*, cap. 7, sobre `null`. **Diferença:** o Prisma oferece `findUniqueOrThrow`; a skill prefere o `null` convertido na hora, porque só o service sabe a frase do conceito. O filtro global continua como rede de segurança.
+- Status: RFC 9110 (409, 422; o 404 no lugar do 403 está no §15.5.4). Mensagem sem detalhe técnico: OWASP, *Error Handling Cheat Sheet*.
+- Nome que revela intenção e ordem vertical: *Clean Code*, cap. 2 e cap. 5. **Decisão própria:** os prefixos `assert*` e `compute*`.
+
+**Schema**
+- Nomes, `@@map`, junção explícita e ações referenciais: documentação do Prisma (*Naming conventions*, *Many-to-many relations*, *Referential actions*). **Diferença:** o Prisma oferece N:N implícita; a skill exige a explícita, que aceita colunas próprias e tem nome de domínio.
+- Instante com fuso: PostgreSQL Wiki, *Don't Do This*. **Decisão própria:** precisão 3, a do `Date` do JS; com 6, o valor relido volta truncado e a comparação falha.
+- Mudança compatível: expandir → migrar → contrair (documentação do Prisma; Fowler e Danilo Sato, *ParallelChange*).
+
+**Desempenho, cache e fila**
+- Medir antes: Knuth (1974). Índice: Winand, *Use The Index, Luke*. Recorte, N+1, paginação e transação curta (o limite de 5 s): documentação do Prisma.
+- Cache no dono, que invalida: *Cache-Aside* (Microsoft Azure Architecture Center). Rota autenticada fora do cache por URL: o `CacheInterceptor` do NestJS cacheia `GET` pela URL.
+- Job com ids: Sidekiq, *Best Practices*. `jobId` determinístico e retenção: documentação do BullMQ (*Job IDs*, *Idempotent jobs*). `@Cron` por instância: documentação do NestJS e do BullMQ (*Repeatable jobs*).
+- **Decisão própria:** a escada em ordem fixa (medir → recorte e lote → paginação → índice → read model → cache → fila), para que nenhum degrau seja pulado.
+
+**Segurança**
+- OWASP API Security Top 10 (2023): BOLA (API1), autenticação (API2), propriedade e *mass assignment* (API3), consumo sem limite (API4), fluxo sensível (API6), SSRF (API7), configuração (API8). Cheat sheets da OWASP: *Password Storage*, *Forgot Password*, *Logging*, *File Upload*. Documentação do NestJS: *Validation*, *Authentication*, *Rate limiting*, *Helmet*, *CORS*, *CSRF*. Prisma: aviso de injeção em *Raw queries*. Segredo no ambiente: *The Twelve-Factor App*, III.
+
+**Método**
+- **Decisão própria:** nenhum código existente como modelo, e um gabarito fictício único. O código a refatorar é justamente o que está fora do padrão, e um módulo real carrega acidentes e muda com o tempo.
+- **Decisão própria:** o arranjo flat por sufixo como **o** arranjo. Projetos que aceitam dois arranjos (camadas em pastas e flat) fazem a estrutura variar de módulo para módulo; a skill fecha essa abertura, para projeto novo e como alvo de refatoração.
 
 ## Cross-links (não duplicar)
 

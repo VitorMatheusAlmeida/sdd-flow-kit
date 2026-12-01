@@ -98,6 +98,8 @@ O prefixo responde de fora se a chamada pode interromper o fluxo — que é a ú
 | sem permissão para a operação | guard, ou service quando depende do dado | `ForbiddenException` (403) |
 | violação de restrição do banco (unicidade, FK, linha que sumiu) | filtro global de `core/` | 409 ou 404 com mensagem **genérica** |
 
+As duas camadas convivem **sempre**: o service trata o que o domínio sabe nomear, e o filtro global é a rede de segurança do que escapou. Nenhuma substitui a outra: o look-before não sai porque o filtro existe, e o filtro não sai porque o service confere.
+
 O repositório **não** captura erro do ORM. A restrição do banco é a garantia; quando a frase precisa nomear o conceito, o service confere antes e o banco fica como rede de segurança:
 
 ```ts
