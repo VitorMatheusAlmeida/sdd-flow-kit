@@ -3,10 +3,10 @@
 A drop-in **spec-driven development** setup for [Claude Code](https://claude.com/claude-code). Copy it into a project, fill in one file (`sdd.config.json`), and you get:
 
 - **[GitHub Spec Kit](https://github.com/github/spec-kit)**, already installed (Claude integration): `/speckit-specify → /speckit-plan → /speckit-tasks → /speckit-implement`.
-- **Flowcharts and walkthrough scripts** per feature (`speckit-flows`): a detailed `fluxos.drawio` you can edit in draw.io (the whole process map on the first page, then one page per journey), and one test script per user journey. Your edits to the drawing are read, judged and turned into impact on scripts, spec and tasks.
+- **Flowcharts and walkthrough scripts** per feature (`speckit-flows`): a detailed `fluxos.drawio` you can edit in draw.io (the whole process map on the first page, then one page per journey), and one test script per user journey. Your edits to the drawing are read, judged and turned into impact on scripts, spec and tasks; rules that change in the spec after the drawing (a clarification, a review) are laid over the drawing and the scripts, from the base the drawing records.
 - **Table diagrams** per feature (`speckit-tables`): one `tabelas.planejado.dbml` to paste into [dbdiagram.io](https://dbdiagram.io), with only the tables of the spec as they will be (new and changed), the tables they reference and the enums they use, so it opens on its own. A checker lists what changes against the current schema; your edits made in dbdiagram are judged before they are kept.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
-- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, queries, cache and queues) and `code-analyze` (reviews that hunt bugs and flow problems).
+- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security) and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
 - **Project hygiene**: husky hooks that lint and run **only the tests related to the staged files**, Conventional Commits, ESLint architecture rules, issue and PR templates.
 
 Everything project-specific lives in `sdd.config.json`. No skill hard-codes a path, an account or a rule of your project.
@@ -41,7 +41,7 @@ sdd-flow-kit/
 │   │   ├── speckit-flows/      # flowchart + walkthrough scripts
 │   │   ├── speckit-tables/     # dbdiagram tables
 │   │   ├── flow-walkthrough/   # 18 points, matrix, scan scripts (Node, no dependencies)
-│   │   ├── clean-code/  modulos-backend/  code-analyze/
+│   │   ├── clean-code/  modulos-backend/  frontend-modules/  code-analyze/
 │   ├── .specify/
 │   │   ├── extensions.yml      # hooks that call speckit-flows and speckit-tables
 │   │   ├── sdd.config.schema.json
@@ -83,12 +83,12 @@ The installer copies `template/` into the project and **never overwrites** an ex
 **Already using spec-kit?** Copy only the kit's additions and keep your installation:
 
 ```bash
-node sdd-flow-kit/install.mjs your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/modulos-backend,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
+node sdd-flow-kit/install.mjs your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/modulos-backend,.claude/skills/frontend-modules,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
 ```
 
 Then add the hooks of `template/.specify/extensions.yml` to your `.specify/extensions.yml`.
 
-**Skills for every project** (optional): `node install.mjs --user` copies `clean-code`, `modulos-backend`, `code-analyze` and `flow-walkthrough` to `~/.claude/skills`. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
+**Skills for every project** (optional): `node install.mjs --user` copies `clean-code`, `modulos-backend`, `frontend-modules`, `code-analyze` and `flow-walkthrough` to `~/.claude/skills`. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
 
 ## Configure
 
@@ -174,6 +174,7 @@ Adjust `PRISMA_SERVICE` to your path. Recommended next to it: `@typescript-eslin
 |---|---|
 | `/speckit-specify <description>` | creates `specs/NNN-name/spec.md`; the spec lists its flows (journeys) and, for a refactor, the behaviour that must not change |
 | `/speckit-plan` | plan, data model, contracts; then the hooks recommend `/speckit-tables` (`tabelas.planejado.dbml`) and `/speckit-flows` (`fluxos.drawio` + `roteiros/`) |
+| `/speckit-clarify` after the flows exist | the hook recommends `/speckit-flows`, which lists what changed in spec, plan, data model and contracts since the drawing last absorbed them (`spec-diff`), lays it over the drawing and the scripts and records the new base (`spec-mark`) |
 | edit `fluxos.drawio` / `tabelas.planejado.dbml` | commit the generated files first; then edit freely. The next `/speckit-flows` or `/speckit-tables` (or `/speckit-converge`) reads the diff against git, judges each change and applies only what is valid — intent changes are asked, never assumed |
 | `/speckit-tasks` | tasks, plus one walkthrough task per flow script |
 | `/speckit-implement` | implementation; the table diagram is regenerated from the real schema |
@@ -202,7 +203,7 @@ node .claude/skills/flow-walkthrough/scripts/verify-matrix.mjs specs/001-x/passa
 
 ## Language status
 
-New content of the kit is in English. `clean-code`, `modulos-backend`, `code-analyze`, the `roteiro-template.md` and the status notes of `tables-dbml.mjs` are still in Brazilian Portuguese (they work as they are); their translation is planned. The walkthrough matrix and reports already follow `project.locale` (`en`, `pt-BR`).
+New content of the kit is in English, including `frontend-modules`. `clean-code`, `modulos-backend`, `code-analyze`, the `roteiro-template.md` and the status notes of `tables-dbml.mjs` are still in Brazilian Portuguese (they work as they are); their translation is planned. The walkthrough matrix and reports already follow `project.locale` (`en`, `pt-BR`).
 
 ## Upgrading
 
