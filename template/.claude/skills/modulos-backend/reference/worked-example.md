@@ -2,7 +2,7 @@
 
 ## 1. Principle
 
-Every example in the `modulos-backend` and `clean-code` skills comes from **this** fictional domain — courses, lessons and enrollments —, written out in full and consistent with itself. In the `modulos-backend` pieces, the **good** example is a snippet from this file, and the **bad** one is a variation of it with the defect in plain sight. In the `clean-code` pieces, the snippet is small and may not be here, but it uses this domain, these names and these conventions. No example comes from a real project.
+Every example in the `modulos-backend` skill comes from **this** fictional domain — courses, lessons and enrollments —, written out in full and consistent with itself. In the `modulos-backend` pieces, the **good** example is a snippet from this file, and the **bad** one is a variation of it with the defect in plain sight. No example comes from a real project.
 
 ## 2. Why
 

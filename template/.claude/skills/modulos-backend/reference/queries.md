@@ -139,4 +139,4 @@ A report that sums enrollments per course per month crosses domains and aggregat
 - Why the batch goes through the port, and the read model exception: `table-ownership.md`.
 - Composite index and the cost of each index: `prisma-modeling.md`.
 - `findAll` and the read vocabulary: `operation-vocabulary-and-order.md`.
-- Clarity before performance; measure before changing: `../../clean-code/reference/refatoracao.md`.
+- Clarity before performance; measure before changing: `../../clean-code/reference/refactoring.md`.

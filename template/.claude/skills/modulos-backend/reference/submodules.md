@@ -197,4 +197,4 @@ Each one keeps one controller, one service, one repository.
 - The whole `courses` / `courses/lessons` / `enrollments` set: `worked-example.md`.
 - Layout of the set and of the supporting folders: `module-anatomy.md`.
 - Who may query which table, and what crosses through a port: `table-ownership.md`.
-- **Splitting a module is refactoring — it requires a test first:** `../../clean-code/reference/refatoracao.md`.
+- **Splitting a module is refactoring — it requires a test first:** `../../clean-code/reference/refactoring.md`.

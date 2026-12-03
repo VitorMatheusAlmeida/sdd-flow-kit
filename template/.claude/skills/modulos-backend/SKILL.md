@@ -271,8 +271,8 @@ Each decision, the source it comes from and, when the skill departs from the sou
 ## Cross-links (do not duplicate)
 
 - **One reason to change per class** — the why of three layers: `../clean-code/reference/classes.md`.
-- **A function does one thing, at one level of abstraction:** `../clean-code/reference/funcoes.md`.
-- **Encapsulate what comes from outside** is the principle of ports/adapters: `../clean-code/reference/fronteiras.md`.
-- **Exception instead of error code; where `null` may appear:** `../clean-code/reference/tratamento-erros.md`.
-- **Design patterns** (Adapter, Facade, Strategy…) and when not to use them: `../clean-code/reference/padroes-de-projeto.md`.
-- **Move code only with tests covering it first:** `../clean-code/reference/refatoracao.md`.
+- **A function does one thing, at one level of abstraction:** `../clean-code/reference/functions.md`.
+- **Encapsulate what comes from outside** is the principle of ports/adapters: `../clean-code/reference/boundaries.md`.
+- **Exception instead of error code; where `null` may appear:** `../clean-code/reference/error-handling.md`.
+- **Design patterns** (Adapter, Facade, Strategy…) and when not to use them: `../clean-code/reference/design-patterns.md`.
+- **Move code only with tests covering it first:** `../clean-code/reference/refactoring.md`.

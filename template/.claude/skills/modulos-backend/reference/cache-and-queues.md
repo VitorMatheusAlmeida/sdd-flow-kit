@@ -185,6 +185,6 @@ Login, "forgot password", sending email and a public route with a body have a li
 - The steps that come before the cache: `queries.md`.
 - Why only the owner may cache and invalidate: `table-ownership.md`.
 - Where `<module>.jobs.ts` fits in the set: `module-anatomy.md`.
-- **Encapsulate Redis behind an interface of our own:** `../../clean-code/reference/fronteiras.md`.
-- **A new package (Redis, queue, throttler) only by the criteria:** `../../clean-code/reference/complexidade-e-dependencias.md`.
-- **State race and atomic operation:** `../../clean-code/reference/design-e-concorrencia.md`.
+- **Encapsulate Redis behind an interface of our own:** `../../clean-code/reference/boundaries.md`.
+- **A new package (Redis, queue, throttler) only by the criteria:** `../../clean-code/reference/complexity-and-dependencies.md`.
+- **State race and atomic operation:** `../../clean-code/reference/design-and-concurrency.md`.

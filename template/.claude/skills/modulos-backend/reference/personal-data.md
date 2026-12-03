@@ -111,4 +111,4 @@ The repository encrypts on write and decrypts on read, because only it touches t
 - Output `select` as a contract and read model: `queries.md`.
 - `onDelete` by semantics and `Timestamptz(3)`: `prisma-modeling.md`.
 - Transaction in the owner's repository: `cross-module-writes.md`.
-- Encapsulating the cryptography behind our own interface: `../../clean-code/reference/fronteiras.md`.
+- Encapsulating the cryptography behind our own interface: `../../clean-code/reference/boundaries.md`.

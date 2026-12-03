@@ -269,7 +269,7 @@ The global `ExceptionFilter` normalizes **the format** of every error response, 
 - Who may query which table: `table-ownership.md`.
 - Operation names, errors and method order: `operation-vocabulary-and-order.md`.
 - **One responsibility per class** — why there are three: `../../clean-code/reference/classes.md`.
-- **A name reveals intent**, including for files and constants: `../../clean-code/reference/nomes.md`.
-- **Encapsulate what comes from outside:** `../../clean-code/reference/fronteiras.md`.
+- **A name reveals intent**, including for files and constants: `../../clean-code/reference/names.md`.
+- **Encapsulate what comes from outside:** `../../clean-code/reference/boundaries.md`.
 - Lean `select`, deterministic `orderBy`, no N+1, pagination: `queries.md`.
 - Cache in the owner's repository, queue and `<module>.jobs.ts`: `cache-and-queues.md`.

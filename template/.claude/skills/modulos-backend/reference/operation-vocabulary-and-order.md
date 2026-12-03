@@ -123,7 +123,7 @@ private async assertNotEnrolled(courseId: number, studentEmail: string) {
 
 **Repository:** cut constants and exported types at the top; reads, then writes. **Service:** public methods grouped by use case, private ones at the end, `assert*` before `compute*`. **Controller:** reads before writes — with one concrete caveat: a literal route declared **before** a parametric route of the same method and level, otherwise the parameter captures the literal (`GET /courses/published` after `GET /courses/:id` returns a conversion error).
 
-The fixed order is what groups; separator comments (`// ─── Reads ───`) are not used. A comment only records a **why** that the code does not say — an invariant, the reason for an order (see `../../clean-code/reference/comentarios.md`).
+The fixed order is what groups; separator comments (`// ─── Reads ───`) are not used. A comment only records a **why** that the code does not say — an invariant, the reason for an order (see `../../clean-code/reference/comments.md`).
 
 ### Repeated request
 
@@ -232,9 +232,9 @@ Refactoring a behavior requires a test covering it **before** the change. Acknow
 
 - The whole set, where the snippets come from: `worked-example.md`.
 - Where each of these files lives: `module-anatomy.md`.
-- **Names reveal intent:** `../../clean-code/reference/nomes.md`.
-- **A function does one thing, at one level of abstraction:** `../../clean-code/reference/funcoes.md`.
-- **Exception instead of error code; where `null` may appear:** `../../clean-code/reference/tratamento-erros.md`.
-- **Comment only for the why:** `../../clean-code/reference/comentarios.md`.
-- **F.I.R.S.T. and clean tests:** `../../clean-code/reference/testes-limpos.md`.
-- **Test before refactoring:** `../../clean-code/reference/refatoracao.md`.
+- **Names reveal intent:** `../../clean-code/reference/names.md`.
+- **A function does one thing, at one level of abstraction:** `../../clean-code/reference/functions.md`.
+- **Exception instead of error code; where `null` may appear:** `../../clean-code/reference/error-handling.md`.
+- **Comment only for the why:** `../../clean-code/reference/comments.md`.
+- **F.I.R.S.T. and clean tests:** `../../clean-code/reference/clean-tests.md`.
+- **Test before refactoring:** `../../clean-code/reference/refactoring.md`.

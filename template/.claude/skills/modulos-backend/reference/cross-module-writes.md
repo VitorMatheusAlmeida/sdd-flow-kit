@@ -117,7 +117,7 @@ If each course had 1:1 settings (`CourseSettings`), always written together with
 
 `enrollments → courses`. The course listing wants to show how many students each course has, but `courses` cannot ask `enrollments` (cycle).
 
-- **Only display:** `enrollments` exposes the count in batch, with the ids in the body (`POST /enrollments/course-counts` with `{ courseIds }`), and the client joins it with the courses page. A list of ids does not go in a query string: it pollutes the URL, grows up to the size limit and exposes identifiers in logs (`../../frontend-modules/reference/urls-and-routes.md`).
+- **Only display:** `enrollments` exposes the count in batch, with the ids in the body (`POST /enrollments/course-counts` with `{ courseIds }`), and the client joins it with the courses page. A list of ids does not go in a query string: it pollutes the URL, grows up to the size limit and exposes identifiers in logs.
 - **Sort the courses by number of students, paginating:** the sort needs the data in the database, so the query becomes a dedicated read model (`course-reports/`), declared as the exception in `table-ownership.md`.
 
 ## 4. Checklist

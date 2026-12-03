@@ -9,7 +9,7 @@
 **Type**: [feature | refactor]
 <!--
   sdd-flow-kit override. The spec content is written in the project language (`project.locale` in sdd.config.json); titles and this guidance stay in English.
-  refactor = change the structure without changing observable behavior (clean-code skill, refatoracao.md).
+  refactor = change the structure without changing observable behavior (clean-code skill, refactoring.md).
   A spec that changes structure AND behavior is a feature, and the structural change enters as a preparatory
   task. For a refactor, fill in "Preserved Behavior" under Requirements and remove "Flows" if no screen changes.
 -->

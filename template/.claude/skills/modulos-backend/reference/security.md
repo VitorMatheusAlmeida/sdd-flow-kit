@@ -140,4 +140,3 @@ A sensitive action (decision, password change, change of bank account) records w
 - Error with the message of the concept, global filter: `operation-vocabulary-and-order.md`.
 - Rate limiting with Redis: `cache-and-queues.md`.
 - `select` subset as a contract: `module-anatomy.md`.
-- The front-end side (token outside JavaScript, XSS, redirect): `../../frontend-modules/reference/security.md`.

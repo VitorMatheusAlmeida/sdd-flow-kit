@@ -1,71 +1,70 @@
-# Heurísticas e cheiros — Clean Code, cap. 17
+# Heuristics and smells — Clean Code, ch. 17
 
-> Peça da skill `clean-code`. Esta é a peça-**índice**: cada cheiro aponta para a peça que o trata e para a skill de refatoração que o cura. Formato adaptado — é um checklist navegável, não um tópico único.
+> A piece of the `clean-code` skill. This is the **index** piece: each smell points to the piece that treats it. Adapted format — a navigable checklist, not a single topic.
 
-## Princípio
+## Principle
 
-Um **cheiro** (*code smell*) é um sintoma localizável na superfície do código que denuncia um problema mais fundo. Ele não é a doença — é a pista. O valor de **nomear** o cheiro é que cada nome aponta para uma **refatoração** específica.
+A **smell** (*code smell*) is a symptom you can locate on the surface of the code that reveals a deeper problem. It is not the disease — it is the clue. The value of **naming** the smell is that each name points to a specific **refactoring**.
 
-## Por que importa
+## Why it matters
 
-- "Está ruim" não é acionável; "isto é *Feature Envy*" é — o nome conecta o sintoma à cura.
-- Numa revisão, varrer uma lista de cheiros conhecidos acha mais do que reler no escuro.
-- É a **ponte** entre Clean Code (reconhecer o cheiro) e Refatoração de Fowler (a mecânica de corrigir em passos seguros).
+- "It's bad" is not actionable; "this is *Feature Envy*" is — the name connects the symptom to the cure.
+- In a review, sweeping a list of known smells finds more than rereading in the dark.
+- It is the **bridge** between Clean Code (recognising the smell) and Fowler's Refactoring (the mechanics of fixing it in safe steps).
 
-## O mapa dos cheiros (famílias de Martin)
+## The map of smells (Martin's families)
 
-Cada linha: **cheiro** — sintoma → onde tratar.
+Each line: **smell** — symptom → where to treat it.
 
-### C — Comentários → `comentarios.md`
-Código comentado (C5); comentário redundante (C3), obsoleto (C2) ou mal escrito (C4).
+### C — Comments → `comments.md`
+Commented-out code (C5); redundant (C3), obsolete (C2) or poorly written (C4) comment.
 
-### F — Funções → `funcoes.md`
-Argumentos demais (F1); argumento de saída (F2); argumento-flag (F3); função morta (F4).
+### F — Functions → `functions.md`
+Too many arguments (F1); output argument (F2); flag argument (F3); dead function (F4).
 
-### N — Nomes → `nomes.md`
-Nome não descritivo (N1) ou ambíguo (N4); nome no nível errado de abstração (N2); *encoding*/notação húngara (N6); idioma misturado no mesmo identificador.
+### N — Names → `names.md`
+Non-descriptive (N1) or ambiguous (N4) name; name at the wrong level of abstraction (N2); encodings/Hungarian notation (N6); mixed languages in one identifier.
 
-### T — Testes → `testes-limpos.md`
-Testes insuficientes (T1); condições de borda não testadas (T5); teste lento (T9); teste ignorado é uma pergunta em aberto (T4).
+### T — Tests → `clean-tests.md`
+Insufficient tests (T1); untested boundary conditions (T5); slow test (T9); an ignored test is an open question (T4).
 
-### E — Ambiente
-Build (E1) e testes (E2) devem rodar com **um comando** cada.
+### E — Environment
+Build (E1) and tests (E2) should run with **one command** each.
 
-### G — Gerais (os de maior retorno)
-- **G5 Duplicação** — o cheiro nº 1; mesma lógica em dois lugares → extraia para um só. (`funcoes.md`)
-- **G14 Feature Envy** — código mexe mais nos dados de **outro** dono que nos seus → mova-o para o dono do dado. (`objetos-e-dados.md`)
-- **G36 Navegação transitiva** — *train wreck* `a.b().c().d()` sobre objetos → Lei de Deméter. (`objetos-e-dados.md`)
-- **G23 Prefira polimorfismo a if/else** — `switch` repetido por tipo → Strategy/State. (`padroes-de-projeto.md`)
-- **G28 Encapsule condicionais** — `if (isAttending(enrollment, course))` no lugar da condição crua; e evite negativa (G29).
-- **G30/G34 Uma coisa, um nível** — função que faz várias coisas ou mistura abstrações. (`funcoes.md`)
-- **G6/G17 Abstração/responsabilidade no lugar errado** — código onde não pertence. (`classes.md`, `../../modulos-backend/SKILL.md`)
-- **G9/G12 Código morto e entulho** — apague; o git guarda.
-- **G10 Separação vertical** — declare a variável perto do uso. (`formatacao.md`)
-- **G16/G19 Intenção obscura** — use variável/método explicativo. (`nomes.md`)
-- **G25 Número mágico** — substitua por constante nomeada. (`nomes.md`)
+### G — General (the highest return)
+- **G5 Duplication** — smell number one; the same logic in two places → extract it into one. (`functions.md`)
+- **G14 Feature Envy** — code touches **another** owner's data more than its own → move it to the owner of the data. (`objects-and-data.md`)
+- **G36 Transitive navigation** — a train wreck `a.b().c().d()` over objects → Law of Demeter. (`objects-and-data.md`)
+- **G23 Prefer polymorphism to if/else** — a `switch` repeated by type → Strategy/State. (`design-patterns.md`)
+- **G28 Encapsulate conditionals** — `if (isAttending(enrollment, course))` instead of the raw condition; and avoid negatives (G29).
+- **G30/G34 One thing, one level** — a function that does several things or mixes abstractions. (`functions.md`)
+- **G6/G17 Abstraction or responsibility in the wrong place** — code where it does not belong. (`classes.md`)
+- **G9/G12 Dead code and clutter** — delete it; git keeps it.
+- **G10 Vertical separation** — declare the variable close to its use. (`formatting.md`)
+- **G16/G19 Obscured intent** — use an explanatory variable or method. (`names.md`)
+- **G25 Magic number** — replace it with a named constant. (`names.md`)
 
-Exemplo do mais didático — **G14 Feature Envy**, no nosso stack:
+The most didactic example — **G14 Feature Envy**, in our stack:
 ```ts
-// cheiro: enrollments.service.ts calcula sobre dados que são das aulas
+// smell: the enrollments code computes over data that belongs to the lessons
 const lessons = await this.lessonsDirectory.findAll(courseId);
 const totalMinutes = lessons.reduce((sum, lesson) => sum + lesson.durationMinutes, 0);
-// cura: o dono do dado responde à pergunta
+// cure: the owner of the data answers the question
 const totalMinutes = await this.lessonsDirectory.totalDuration(courseId);
 ```
-No backend, "mover para o dono" é mover para o **módulo dono da tabela**, e o consumidor pergunta por porta.
 
-## Checklist (os de maior retorno numa revisão)
+## Checklist (the highest return in a review)
 
-- [ ] **Duplicação** (G5) — a lógica repetida virou uma função/abstração única?
-- [ ] **Função longa / faz várias coisas** (F, G30)?
-- [ ] **Feature Envy / train wreck** (G14, G36) — o comportamento está perto do dado e do dono dele?
-- [ ] **Condicional complexa** (G28) — dá para nomear num método (`isAttending()`)?
-- [ ] **Número/string mágico** (G25) — virou constante?
-- [ ] **Código morto/comentado** (G9, C5) — apagado?
-- [ ] **Nome obscuro** (N1, G16) — revela a intenção?
+- [ ] **Duplication** (G5) — did the repeated logic become a single function or abstraction?
+- [ ] **Long function / does several things** (F, G30)?
+- [ ] **Feature Envy / train wreck** (G14, G36) — is the behaviour close to the data and its owner?
+- [ ] **Complex conditional** (G28) — can it be named in a method (`isAttending()`)?
+- [ ] **Magic number/string** (G25) — did it become a constant?
+- [ ] **Dead/commented-out code** (G9, C5) — deleted?
+- [ ] **Obscure name** (N1, G16) — does it reveal intention?
 
 ## Cross-links
 
-- As peças citadas em cada família: `nomes`, `funcoes`, `comentarios`, `formatacao`, `objetos-e-dados`, `classes`, `testes-limpos`.
-- `refatoracao.md` — a mecânica de corrigir cada cheiro em passos seguros.
-- `padroes-de-projeto.md` — G23 (polimorfismo no lugar de `switch`) e quando **não** usar padrão.
+- The pieces cited in each family: `names`, `functions`, `comments`, `formatting`, `objects-and-data`, `classes`, `clean-tests`.
+- `refactoring.md` — the mechanics of fixing each smell in safe steps.
+- `design-patterns.md` — G23 (polymorphism instead of `switch`) and when **not** to use a pattern.

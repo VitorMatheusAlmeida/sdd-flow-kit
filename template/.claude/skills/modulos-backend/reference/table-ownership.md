@@ -228,6 +228,6 @@ A large aggregate charges three times: every edit competes for the same root ver
 - The whole set, with the `enrollments` port and the `courses` adapter: `worked-example.md`.
 - Where the owner lives when the aggregate grows: `submodules.md`.
 - FK, join and `onDelete` conventions: `prisma-modeling.md`.
-- **Encapsulating what comes from outside behind an interface of its own:** `../../clean-code/reference/fronteiras.md`.
+- **Encapsulating what comes from outside behind an interface of its own:** `../../clean-code/reference/boundaries.md`.
 - Batch through the port, pagination and index: `queries.md`.
 - Only the owner caches and invalidates its own data: `cache-and-queues.md`.
