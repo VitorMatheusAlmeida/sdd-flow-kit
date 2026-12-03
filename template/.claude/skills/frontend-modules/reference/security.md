@@ -74,6 +74,5 @@ Upload: the frontend checks type and size for quick feedback, and the backend ch
 
 ## 5. Cross-links
 
-- The backend side (authorization by resource, validation, rate limiting): `../../modulos-backend/reference/security.md`.
 - What does not go in the URL: `urls-and-routes.md`.
 - Error messages without technical detail: `errors-and-feedback.md`.

@@ -1,15 +1,15 @@
 ---
 name: frontend-modules
-description: Use whenever writing, changing, reviewing, splitting or refactoring React + Next.js (App Router) frontend code — creating or changing a page, route, multi-screen journey, component, hook, API call, TanStack Query cache key, form, zod schema, filter state, folder or import rule, an Nx workspace with several frontends (project tags, module boundaries, affected, generators, migrate); deciding which scope and which type (feature, ui, data-access, util) a file lives in, Server or Client Component, what goes in the URL, how to combine data from two resources, how to keep the contract with the backend in sync, how to handle errors, loading and security. Also use when the question is "what structure should this screen have", "where does this hook live", "does this go in the URL?", "how do I fetch the names of several records?" or "it renders / fetches too much, what do I do?".
+description: Use whenever writing, changing, reviewing, splitting or refactoring React + Next.js (App Router) frontend code — creating or changing a page, route, multi-screen journey, component, hook, API call, TanStack Query cache key, form, zod schema, filter state, folder or import rule; deciding which scope and which type (feature, ui, data-access, util) a file lives in, Server or Client Component, what goes in the URL, how to combine data from two resources, how to keep the contract with the backend in sync, how to handle errors, loading and security. Also use when the question is "what structure should this screen have", "where does this hook live", "does this go in the URL?", "how do I fetch the names of several records?" or "it renders / fetches too much, what do I do?".
 ---
 
 # Frontend modules — the canonical shape
 
-This document defines **one arrangement** for React + Next.js (App Router) frontends, with TanStack Query, zod and react-hook-form. It exists so that "where does this live and how does it fetch data" always has the same answer, whatever repository is open. It is the pair of the `modulos-backend` skill: the frontend consumes what the backend routes deliver.
+This document defines **one arrangement** for React + Next.js (App Router) frontends, with TanStack Query, zod and react-hook-form. It exists so that "where does this live and how does it fetch data" always has the same answer, whatever repository is open. The frontend consumes what the backend routes deliver and never recreates a backend rule.
 
 ## The rule before all others
 
-**Never use existing code as the structural model** — not another screen of the project under analysis, not its constitution as a starting point. The code to be refactored is precisely what is off the standard. The model is this skill, and every example comes from one fictional set, the same domain as the backend's worked example (courses, lessons and enrollments): [`reference/worked-example.md`](reference/worked-example.md). An existing screen is there to be **measured**, producing the list of what differs. The project constitution wins when it is more specific; a divergence between it and this skill is a finding to record, never to settle silently.
+**Never use existing code as the structural model** — not another screen of the project under analysis, not its constitution as a starting point. The code to be refactored is precisely what is off the standard. The model is this skill, and every example comes from one fictional set (courses, lessons and enrollments): [`reference/worked-example.md`](reference/worked-example.md). An existing screen is there to be **measured**, producing the list of what differs. The project constitution wins when it is more specific; a divergence between it and this skill is a finding to record, never to settle silently.
 
 **Narrow exception:** the repository's mechanical conventions are reused: formatting, import alias, npm script names, the UI library already installed.
 
@@ -19,12 +19,7 @@ This document defines **one arrangement** for React + Next.js (App Router) front
 
 ## The reference architecture: scope × type (Nx)
 
-Code is organized along two axes, the **Nx** library taxonomy. It works in two modes:
-
-- **Single application:** the taxonomy applied as folders inside one Next application. No monorepo or Nx tooling required.
-- **Nx workspace:** when the repository holds more than one frontend (web and mobile) or a module with more than one consumer, each `<scope>/<type>` becomes a tagged library and the boundaries are enforced by `@nx/enforce-module-boundaries`. Layout, tags, constraints, targets, `affected` and upgrades: `reference/nx-workspace.md`.
-
-The axes:
+Code is organized along two axes, the **Nx** library taxonomy, applied inside a single Next application (no monorepo or Nx tooling required):
 
 - **Scope**: the domain, named after the API resource (`courses`, `enrollments`), plus `shared`.
 - **Type**: the role of the code.
@@ -62,7 +57,7 @@ Detail in `reference/module-anatomy.md`.
   - `data-access` uses only its own scope and `shared`: **one cache key per resource, one owner**;
   - `shared` knows no scope.
 - **No cycles**, no `index.ts` barrel per folder.
-- **Lint at `error`, not `warn`**: `eslint-plugin-boundaries` in a single application, `@nx/enforce-module-boundaries` (tags `platform:*`, `scope:*`, `type:*`) in an Nx workspace. Each rule is fired against a violation before it is adopted.
+- **Lint at `error`, not `warn`**, with `eslint-plugin-boundaries` (or `@nx/enforce-module-boundaries` if the project uses Nx). Each rule is fired against a violation before it is adopted.
 
 Detail in `reference/boundaries.md`.
 
@@ -138,7 +133,6 @@ Detail in `reference/components.md`.
 | The complete fictional set | `reference/worked-example.md` |
 | Scope × type, what goes in each folder, `app/` as shell, multi-route journeys | `reference/module-anatomy.md` |
 | Import rules by type and scope, lint configuration | `reference/boundaries.md` |
-| Nx workspace for several frontends: layout, tags, constraints, targets, affected, generators, migrate | `reference/nx-workspace.md` |
 | Client generated from OpenAPI, contract breaks in CI | `reference/contract.md` |
 | Server × Client, TanStack Query, keys, mutations, *view model*, forms | `reference/data-and-state.md` |
 | Path segment × searchParams, what stays out of the URL, lists of ids, batch in the body | `reference/urls-and-routes.md` |
@@ -162,11 +156,8 @@ The rest comes from:
 - key factory: TanStack Query practice;
 - URL as shareable state: the Next tutorial;
 - batch in the body: practice of APIs with *batch retrieve*;
-- contract breaks in CI: `oasdiff`;
-- the Nx workspace mode: the official Nx documentation on module boundaries, tags, `affected` and `nx migrate` (consulted 2026-12-03; sources listed in `reference/nx-workspace.md`).
+- contract breaks in CI: `oasdiff`.
 
 ## Cross-links (do not duplicate)
 
-- The backend of these screens, and why the label of another owner sometimes does not come in the route: `../modulos-backend/reference/cross-module-writes.md` (rule 7).
-- Security on the API side: `../modulos-backend/reference/security.md`.
 - Names, functions, errors: `../clean-code/`.
