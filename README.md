@@ -7,7 +7,7 @@ A drop-in **spec-driven development** setup for [Claude Code](https://claude.com
 - **Table diagrams** per feature (`speckit-tables`): one `tabelas.planejado.dbml` to paste into [dbdiagram.io](https://dbdiagram.io), with only the tables of the spec as they will be (new and changed), the tables they reference and the enums they use, so it opens on its own. A checker lists what changes against the current schema; your edits made in dbdiagram are judged before they are kept.
 - **Findings menu** after every analysis (`speckit-triage`): `/speckit-analyze` ends in a selectable menu, one question per finding, explaining what is wrong and why it matters, with the solution options (recommended first); the chosen ones are applied to the feature artifacts.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
-- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security, plus the Nx workspace for several frontends), `mobile-modules` (React Native + Expo for iOS and Android: stack choice and tool reliability, scope × type with device adapters, platform boundaries, contract package and compatibility window, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
+- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three module skills stand on their own and none depends on another; all of them presuppose `clean-code`, which holds the rules inside a function and never mentions them — and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
 - **Project hygiene**: husky hooks that lint and run **only the tests related to the staged files**, Conventional Commits, ESLint architecture rules, issue and PR templates.
 
 Every project fact has one owner: what the code, the seed or an env file already states is read from there, and `sdd.config.json` holds only what no other file owns. No skill hard-codes a path, an account or a rule of your project.
@@ -35,7 +35,7 @@ walkthrough R## ──► flow-walkthrough: matrix-R##.md, scans, captures, fixe
 
 ```text
 sdd-flow-kit/
-├── install.mjs                 # copies template/ into a project without overwriting anything
+├── install.sh  install.ps1     # installers (bash and PowerShell, no Node): the whole kit or only skills
 ├── template/                   # ← what goes into your project (mirrors a project root)
 │   ├── sdd.config.json         # THE file to configure
 │   ├── CLAUDE.md               # project instructions for Claude Code (adapt it)
@@ -78,16 +78,21 @@ The code-quality skills assume a **NestJS + Prisma** backend and a React/Next fr
 
 ```bash
 git clone https://github.com/VitorMatheusAlmeida/sdd-flow-kit.git
-node sdd-flow-kit/install.mjs path/to/your-project --dry-run   # see what would be copied
-node sdd-flow-kit/install.mjs path/to/your-project
+./sdd-flow-kit/install.sh --template --project path/to/your-project --dry-run   # see what would be copied
+./sdd-flow-kit/install.sh --template --project path/to/your-project
 ```
 
-The installer copies `template/` into the project and **never overwrites** an existing file: it lists the ones it kept so you can merge them by hand (`--force` overwrites, `--only <prefix,...>` limits the copy). Copying `template/` by hand works too — remember the dotfolders (`.claude`, `.specify`, `.husky`, `.github`).
+```powershell
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -DryRun
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project
+```
+
+Run without flags, the installer asks whether you want the whole kit or only skills. The whole kit copies `template/` into the project and **never overwrites** an existing file: it lists the ones it kept so you can merge them by hand (`--force` / `-Force` overwrites, `--only` / `-Only <prefix,...>` limits the copy). Copying `template/` by hand works too — remember the dotfolders (`.claude`, `.specify`, `.husky`, `.github`).
 
 **Already using spec-kit?** Copy only the kit's additions and keep your installation:
 
 ```bash
-node sdd-flow-kit/install.mjs your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/speckit-triage,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/modulos-backend,.claude/skills/frontend-modules,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
+./sdd-flow-kit/install.sh --template --project your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/speckit-triage,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/modulos-backend,.claude/skills/frontend-modules,.claude/skills/mobile-modules,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
 ```
 
 Then add the hooks of `template/.specify/extensions.yml` to your `.specify/extensions.yml`.
@@ -140,11 +145,11 @@ To skip the questions, pass flags (bash: `--project`, `--agent`, `--skills`, `--
 - With several agents, all targets are written or none (rollback on failure).
 - A skill you edited locally, or one installed without a manifest, is a **conflict** and is not overwritten; `--force` / `-Force` replaces it.
 - `--check` / `-Check` only reads: it compares the exact file set and hashes with the kit, rejects stale files and a missing manifest.
-- The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file. The three installers (`install.sh`, `install.ps1`, `install.mjs`) write and read the same format.
-- Without `--skills`, the default set is `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough`. The `speckit-*` skills are listed too, but they depend on `.specify/`; use the full project installer below for those.
+- The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file. Both installers (`install.sh`, `install.ps1`) write and read the same format.
+- Without `--skills`, the default set is `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough`. The `speckit-*` skills are listed too, but they depend on `.specify/`; use the whole-kit install (`--template` / `-Template`) for those.
+- `modulos-backend`, `frontend-modules`, `mobile-modules` and `code-analyze` link to `clean-code`; choosing any of them installs `clean-code` too.
 
-`node install.mjs` (Node 18+) remains for copying the whole `template/` into a project (spec-kit setup, hooks, config) and accepts the same `--agent` / `--skills` / `--check` flags.
-**Skills for every project** (optional): `node install.mjs --user` copies `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough` to `~/.claude/skills`. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
+**Skills for every project** (optional): `--user` / `-User` installs the chosen skills in your user account instead of a project. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
 
 ## Configure
 
@@ -260,11 +265,11 @@ node .claude/skills/flow-walkthrough/scripts/verify-matrix.mjs specs/001-x/passa
 
 ## Language status
 
-New content of the kit is in English, including `frontend-modules`. `clean-code`, `modulos-backend`, `code-analyze`, the `roteiro-template.md` and the status notes of `tables-dbml.mjs` are still in Brazilian Portuguese (they work as they are); their translation is planned. The walkthrough matrix and reports already follow `project.locale` (`en`, `pt-BR`).
+New content of the kit is in English, including `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules` and `code-analyze`. The `roteiro-template.md` and the status notes of `tables-dbml.mjs` are still in Brazilian Portuguese (they work as they are); their translation is planned. The walkthrough matrix and reports already follow `project.locale` (`en`, `pt-BR`).
 
 ## Upgrading
 
-- **The kit**: `git pull`, then `node install.mjs your-project --force --only .claude/skills,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json`. Your `sdd.config.json`, `CLAUDE.md`, `extensions.yml` and constitution are not touched.
+- **The kit**: `git pull`, then `./install.sh --template --project your-project --force --only .claude/skills,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json`. Your `sdd.config.json`, `CLAUDE.md`, `extensions.yml` and constitution are not touched.
 - **Spec-kit**: upgrade with the Specify CLI (`specify init --here --ai claude --script ps`; see the spec-kit docs). It regenerates the `speckit-*` skills and its own templates; afterwards check that `.specify/extensions.yml` still has the kit hooks. For the bash variant use `--script sh` and change the prerequisites call in `speckit-flows` accordingly (the skill already documents both).
 
 ## Developing the kit
