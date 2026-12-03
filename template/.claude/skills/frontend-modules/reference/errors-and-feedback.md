@@ -53,5 +53,4 @@ Empty with an active filter says it is the filter and offers to clear it. `error
 
 ## 5. Cross-links
 
-- The backend answers with a message of the concept, with no technical detail: `../../modulos-backend/reference/vocabulario-e-ordem.md`.
 - Where reads and mutations live: `data-and-state.md`.

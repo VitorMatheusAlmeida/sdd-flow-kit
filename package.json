@@ -1,7 +1,7 @@
 {
   "name": "sdd-flow-kit",
   "version": "0.1.0",
-  "description": "Drop-in spec-driven development kit for Claude Code: spec-kit with flowcharts, walkthrough scripts, table diagrams, flow walkthroughs and code-quality skills, configured by one sdd.config.json.",
+  "description": "Drop-in spec-driven development kit for Claude Code and Kiro (skills installable for either): spec-kit with flowcharts, walkthrough scripts, table diagrams, flow walkthroughs and code-quality skills (backend, web, mobile), configured by one sdd.config.json.",
   "private": true,
   "type": "module",
   "license": "MIT",

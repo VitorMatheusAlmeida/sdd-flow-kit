@@ -83,7 +83,7 @@ const trimSlash = (url) => (typeof url === 'string' ? url.replace(/\/+$/, '') : 
 export function loadProject(args = {}) {
   const file = typeof args.config === 'string' ? path.resolve(args.config) : findConfig();
   if (!file || !fs.existsSync(file)) {
-    throw new Error('sdd.config.json not found (searched from the current folder up). Install sdd-flow-kit in the project (node install.mjs <project>) or copy its template/sdd.config.json to the project root.');
+    throw new Error('sdd.config.json not found (searched from the current folder up). Install sdd-flow-kit in the project (install.sh --template or install.ps1 -Template) or copy its template/sdd.config.json to the project root.');
   }
   const root = path.dirname(file);
   const raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));

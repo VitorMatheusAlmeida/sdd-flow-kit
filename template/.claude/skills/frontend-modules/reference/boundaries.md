@@ -107,5 +107,4 @@ With Nx, the equivalent is `@nx/enforce-module-boundaries` with `scope:*` and `t
 ## 5. Cross-links
 
 - Where each type lives: `module-anatomy.md`.
-- Why the backend sometimes does not return the label of the other resource: `../../modulos-backend/reference/escrita-entre-modulos.md` (rule 7).
 - Batch of ids in the body, for composition: `urls-and-routes.md`.

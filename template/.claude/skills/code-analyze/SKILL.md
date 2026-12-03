@@ -1,148 +1,151 @@
 ---
 name: code-analyze
-description: Use quando o pedido for analisar, revisar ou avaliar código — revisão de PR ou de branch, relatório de review, comentário de review, "revisa este código", "analisa este módulo", "tem bug aqui?". Caça bugs, problemas de fluxo e inconsistências reais (código × spec, contrato × front, regra × mensagem), e mede o código pela régua das skills clean-code, modulos-backend e frontend-modules, item a item dos checklists delas (estrutura, camadas, dono de tabela, escrita entre módulos, URL, dados e estado, nomes, funções, erros, consultas, cache, segurança, dependências, testes) — inclusive o que a régua manda evitar mesmo quando não há bug.
+description: Use when the request is to analyse, review or assess code — a PR or branch review, a review report, a review comment, "review this code", "analyse this module", "is there a bug here?". Hunts real bugs, flow problems and inconsistencies (code × spec, contract × client, rule × message), and measures the code against the bar of the clean-code, modulos-backend, frontend-modules and mobile-modules skills, item by item through their checklists (structure, layers, table owner, cross-module writes, URL, data and state, device and offline, names, functions, errors, queries, cache, security, dependencies, tests) — including what the bar says to avoid even when there is no bug.
 ---
 
-# Análise de código — bugs, fluxo, inconsistência e régua
+# Code analysis — bugs, flow, inconsistency and the bar
 
-Uma análise diz **o que está errado, onde, por quê, quanto pesa e o que fazer** — e separa o que bloqueia do que é preferência. O foco, nesta ordem: **bug**, **problema de fluxo**, **inconsistência**, **quebra da régua**. Só entra o que é **válido**: confirmado lendo o código, rodando ou vendo o teste — ou marcado como "vale testar" quando não deu para confirmar. Ruído especulativo não entra.
+An analysis says **what is wrong, where, why, how much it weighs and what to do** — and separates what blocks from what is preference. The focus, in this order: **bug**, **flow problem**, **inconsistency**, **break of the bar**. Only what is **valid** goes in: confirmed by reading the code, running it or seeing the test — or marked "worth testing" when it could not be confirmed. Speculative noise stays out.
 
-A régua é a das skills, nunca o código ao redor: divergência do vizinho é achado, não modelo.
+The bar is the skills, never the surrounding code: a divergence of the neighbour is a finding, not a model.
 
-**A régua inteira entra, não só o que quebra.** Código que funciona, mas contraria uma prática que as skills pedem, é achado. Exemplos: lista de ids na query string (`GET /companies?ids=1,2,3`); transação que atravessa módulo; rota sem autorização pelo recurso; token legível por JavaScript. Bug é o que salta ao ler; a quebra da régua só aparece a quem confere o checklist. Por isso a medição passa **item a item** pelo checklist (seção 4) de cada peça das skills que o diff toca, e não só pelo resumo em [`reference/checklist.md`](reference/checklist.md), que é o índice.
+**The whole bar goes in, not only what breaks.** Code that works but contradicts a practice the skills ask for is a finding. Examples: a list of ids in the query string (`GET /companies?ids=1,2,3`); a transaction that crosses modules; a route without authorization by resource; a token readable by JavaScript. A bug jumps out on reading; a break of the bar only shows to whoever goes through the checklist. That is why the measurement goes **item by item** through the checklist (section 4) of each piece of the skills the diff touches, and not only through the summary in [`reference/checklist.md`](reference/checklist.md), which is the index.
 
-## Escolha a saída
+**Language:** the report and the comments are written in the project language (`project.locale` in `sdd.config.json`); code, identifiers and file names stay as they are.
 
-| Pedido | Saída |
+## Pick the output
+
+| Request | Output |
 |---|---|
-| "revisa a branch", "analisa o PR", "relatório de review" | **Relatório** (seção 6), ordenado por prioridade |
-| "comenta no PR", "escreve o review" | **Comentário** (seção 7), um por ponto escolhido |
-| "analisa este módulo/arquivo" (sem diff) | **Medição**: lista de achados e de divergências contra a régua, no formato do relatório |
+| "review the branch", "analyse the PR", "review report" | **Report** (section 6), ordered by priority |
+| "comment on the PR", "write the review" | **Comment** (section 7), one per chosen point |
+| "analyse this module/file" (no diff) | **Measurement**: a list of findings and of divergences from the bar, in the report format |
 
-## 1. Processo
+## 1. Process
 
-1. **Tamanho e forma da mudança:** `git log --oneline <base>..<branch>` e `git diff --stat <base>...<branch>`. Separe código escrito de gerado (client do Prisma, `dbml/`, lockfile, migration gerada) e de binário.
-2. **Leia os arquivos inteiros, não só o diff.** Estado, ciclo de vida, efeito colateral, caminho de erro e fronteira entre camadas só aparecem no arquivo completo — e no chamador.
-3. **Leia a intenção:** spec, contrato, roteiro e fluxograma do fluxo, issue, mensagens de commit e descrição do PR. Cada um é uma promessa; o código precisa cumpri-la.
-4. **Caçe bugs** (seção 2), **problemas de fluxo** (seção 3) e **inconsistências** (seção 4), nessa ordem.
-5. **Meça pela régua** do que mudou, abrindo as peças e passando pelo checklist (seção 4) de cada uma que o diff toca:
-   - backend → `modulos-backend`, sempre com `escrita-entre-modulos.md`, `dados-pessoais.md` e `seguranca.md`, mais as peças do que mudou;
-   - frontend → `frontend-modules`, sempre com `boundaries.md`, `contract.md`, `urls-and-routes.md` e `security.md`, mais as peças do que mudou;
-   - qualquer código → `clean-code`;
-   - tela → os pontos de tela da `flow-walkthrough`, e a `frontend-design:frontend-design` na intenção visual.
+1. **Size and shape of the change:** `git log --oneline <base>..<branch>` and `git diff --stat <base>...<branch>`. Separate written code from generated code (Prisma client, `dbml/`, lockfile, generated migration) and from binaries.
+2. **Read whole files, not only the diff.** State, lifecycle, side effects, error paths and the boundary between layers only show in the complete file — and in the caller.
+3. **Read the intention:** spec, contract, the flow's scripts and flowchart, issue, commit messages and PR description. Each is a promise; the code must keep it.
+4. **Hunt bugs** (section 2), **flow problems** (section 3) and **inconsistencies** (section 4), in that order.
+5. **Measure against the bar** for what changed, opening the pieces and going through the checklist (section 4) of each one the diff touches:
+   - backend → `modulos-backend`, always with `cross-module-writes.md`, `personal-data.md` and `security.md`, plus the pieces of what changed;
+   - frontend → `frontend-modules`, always with `boundaries.md`, `contract.md`, `urls-and-routes.md` and `security.md`, plus the pieces of what changed;
+   - mobile (React Native + Expo) → `mobile-modules`, always with `boundaries.md`, `contract.md`, `security.md`, `offline-and-storage.md` and the whole `review-checklist.md` (`MM-01` to `MM-10`), plus the pieces of what changed. No security item of the mobile bar is downgraded or waived;
+   - any code → `clean-code`;
+   - screens → the screen points of `flow-walkthrough`, and `frontend-design:frontend-design` for visual intent.
 
-   Cada item que falha vira ponto, citando a peça. O índice por eixo está em [`reference/checklist.md`](reference/checklist.md). Se uma prática da régua não está em nenhum checklist, o achado vale do mesmo jeito: anote a peça e a lacuna do checklist.
-6. **Confirme antes de afirmar.** Siga o dado: de onde vem, por onde passa, onde é gravado. Comportamento de biblioteca se confere na documentação ou no código dela (`node_modules`). Rode o teste quando puder. Sem confirmar, escreva "vale testar", nunca "está quebrado".
-7. **Novo ou pré-existente?** Problema que já existia é citado, mas só bloqueia se o PR o piora ou depende dele.
-8. **Classifique** (seção 5) e diga explicitamente o que bloqueia o merge.
+   Each item that fails becomes a point, citing the piece. The index by axis is in [`reference/checklist.md`](reference/checklist.md). If a practice of the bar is in no checklist, the finding still counts: note the piece and the gap in the checklist.
+6. **Confirm before stating.** Follow the data: where it comes from, where it passes, where it is written. Library behaviour is checked in its documentation or its code (`node_modules`). Run the test when you can. Without confirmation, write "worth testing", never "it is broken".
+7. **New or pre-existing?** A problem that already existed is cited, but only blocks if the PR makes it worse or depends on it.
+8. **Classify** (section 5) and say explicitly what blocks the merge.
 
-## 2. Bugs — onde procurar
+## 2. Bugs — where to look
 
-- **Caminho de erro e borda:** lista vazia, `null`/`undefined`, valor zero, texto vazio, id inexistente, página além da última, data no limite do dia ou do fuso.
-- **Assíncrono:** `await` esquecido, `Promise` não tratada, `forEach` com `async`, `Promise.all` que deveria parar no primeiro erro (ou o contrário).
-- **Concorrência de estado:** ler-modificar-escrever fora de transação ou de operação atômica; conferência prévia tratada como garantia; duas abas, clique duplo.
-- **Transação:** escrita que precisa ser atômica e não está; chamada externa (e-mail, HTTP, fila) dentro da transação; trabalho enfileirado antes do commit.
-- **Dados:** filtro que some quando o parâmetro não vem; `total` de paginação com filtro diferente da página; ordenação não determinística; cópia rasa que altera o original.
-- **Permissão:** rota sem guarda; dado de outra pessoa ou empresa acessível; conferência só na tela.
-- **Tipos mentindo:** `as` que esconde um `null` real; campo opcional tratado como obrigatório; resposta da API tipada diferente do que a rota devolve.
-- **Front:** efeito com dependência faltando; estado que não reseta ao trocar de item; falha de carga que vira lista vazia; formulário que envia duas vezes.
+- **Error paths and edges:** empty list, `null`/`undefined`, zero, empty text, a non-existent id, a page past the last one, a date at the edge of the day or the time zone.
+- **Async:** a forgotten `await`, an unhandled `Promise`, `forEach` with `async`, a `Promise.all` that should stop at the first error (or the opposite).
+- **State concurrency:** read-modify-write outside a transaction or an atomic operation; a prior check treated as a guarantee; two tabs, a double click.
+- **Transactions:** a write that must be atomic and is not; an external call (e-mail, HTTP, queue) inside the transaction; work queued before the commit.
+- **Data:** a filter that disappears when the parameter is missing; a pagination `total` with a different filter from the page; non-deterministic ordering; a shallow copy that changes the original.
+- **Permission:** a route without a guard; another person's or company's data reachable; a check only on the screen.
+- **Lying types:** an `as` hiding a real `null`; an optional field treated as required; an API response typed differently from what the route returns.
+- **Client:** an effect with a missing dependency; state that does not reset when the item changes; a failed load that becomes an empty list; a form that submits twice.
 
-## 3. Problemas de fluxo
+## 3. Flow problems
 
-O fluxo é a jornada de quem usa, de ponta a ponta (spec, `fluxos.drawio`, roteiros).
+The flow is the journey of whoever uses the system, end to end (spec, `fluxos.drawio`, scripts).
 
-- **Beco sem saída:** estado de onde a pessoa não sai — link vencido sem reenvio, cadastro pendente sem caminho para completar, erro sem nova tentativa.
-- **Passo faltando ou fora de ordem:** o código permite pular uma etapa que o fluxo exige, ou exige uma que o fluxo não tem.
-- **Transição inválida:** estado que vai para outro que a regra não permite (cancelar o que já foi cancelado, aprovar o que já foi decidido).
-- **Saída de decisão sem tratamento:** o fluxo prevê "sim" e "não"; o código só trata um.
-- **Efeito fora esquecido:** e-mail, aviso a outro papel ou fila que o fluxo promete e o código não dispara — ou dispara em caso que o fluxo não prevê.
-- **Mensagem diferente da prometida:** a frase do erro no código não é a do roteiro.
+- **Dead end:** a state the person cannot leave — an expired link with no resend, a pending sign-up with no way to finish, an error with no retry.
+- **A step missing or out of order:** the code lets a step the flow requires be skipped, or requires one the flow does not have.
+- **Invalid transition:** a state that moves to another the rule does not allow (cancelling what is already cancelled, approving what was already decided).
+- **A decision outcome without handling:** the flow has "yes" and "no"; the code handles only one.
+- **A forgotten external effect:** an e-mail, a notice to another role or a queue the flow promises and the code does not fire — or fires in a case the flow does not foresee.
+- **A message different from the promised one:** the error sentence in the code is not the one in the script.
 
-## 4. Inconsistências válidas
+## 4. Valid inconsistencies
 
-Só entra a inconsistência que muda o comportamento ou engana quem lê:
+Only an inconsistency that changes behaviour or misleads the reader goes in:
 
-- **Código × spec/roteiro/contrato:** a regra implementada não é a prometida.
-- **Back × front:** campo, status ou mensagem que a rota devolve diferente do que a tela espera.
-- **Regra × mensagem/comentário:** comentário ou mensagem que promete uma regra mais forte que a implementada. Na divergência, não assuma qual lado está certo: aponte e pergunte qual é a regra.
-- **Commit/PR × diff:** "teste e2e" no commit sem teste no diff; "corrige X" sem mudança em X.
-- **Regra × regra:** a mesma regra escrita de dois jeitos em dois lugares.
+- **Code × spec/script/contract:** the implemented rule is not the promised one.
+- **Backend × client:** a field, status or message the route returns differently from what the screen expects.
+- **Rule × message/comment:** a comment or message promising a stronger rule than the implemented one. On a divergence, do not assume which side is right: point it out and ask which is the rule.
+- **Commit/PR × diff:** "e2e test" in the commit with no test in the diff; "fixes X" with no change in X.
+- **Rule × rule:** the same rule written two ways in two places.
 
-Diferença de estilo sem efeito não é inconsistência: é nit, se tanto.
+A style difference with no effect is not an inconsistency: it is a nit, at most.
 
-## 5. Prioridade
+## 5. Priority
 
-| Prioridade | Quando | Bloqueia o merge? |
+| Priority | When | Blocks the merge? |
 |---|---|---|
-| **Alta** | bug no fluxo principal, perda de dado, falha de segurança (dado alheio visível, rota sem guarda, segredo exposto), beco sem saída no fluxo principal | Sim |
-| **Média** | comportamento errado em caso real, problema de fluxo fora do caminho principal, inconsistência que muda comportamento, quebra da régua estrutural (service tocando o banco, tabela de outro dono, transação atravessando módulo, pasta por camada, no front: `feature` importando `feature`, `data-access` cruzando escopo, tipo da API escrito à mão), prática de segurança da régua não seguida sem exploração confirmada, regra só na tela, migration faltando | Normalmente sim |
-| **Baixa (régua)** | prática da régua sem efeito de segurança nem de estrutura: lista de ids na URL, estado transitório na URL, chave de cache fora da fábrica, sufixo histórico no nome | Não, mas entra no relatório |
-| **Baixa** | robustez, desempenho sem dor medida, caso de borda raro, higiene de tipos e de testes, dependência sem motivo escrito | Não |
-| **Nit** | estilo, nome, texto, ordem | Não |
+| **High** | a bug in the main flow, data loss, a security failure (someone else's data visible, a route without a guard, an exposed secret), a dead end in the main flow | Yes |
+| **Medium** | wrong behaviour in a real case, a flow problem off the main path, an inconsistency that changes behaviour, a break of the structural bar (a service touching the database, another owner's table, a transaction crossing modules, folders by layer; in web and mobile: `feature` importing `feature`, `data-access` crossing scopes, an API type written by hand, a `platform` driver knowing the domain), a security practice of the bar not followed with no confirmed exploit, a rule only on the screen, a missing migration | Usually yes |
+| **Low (bar)** | a practice of the bar with no security or structure effect: a list of ids in the URL, transient state in the URL, a cache key outside the factory, a historical suffix in a name | No, but it goes in the report |
+| **Low** | robustness, performance with no measured pain, a rare edge case, type and test hygiene, a dependency with no written reason | No |
+| **Nit** | style, name, text, order | No |
 
-Cada ponto diz a **certeza**: "confirmado" (li o código, rodei, vi o teste) ou "vale testar".
+Each point states its **certainty**: "confirmed" (I read the code, ran it, saw the test) or "worth testing".
 
-## 6. Template de relatório
+## 6. Report template
 
 ```md
-# Análise: `<branch>` × `<base>`
+# Analysis: `<branch>` × `<base>`
 
-<N commits, ~X linhas (quanto é gerado ou binário)>.
+<N commits, ~X lines (how much is generated or binary)>.
 
-**Resumo:** <estado geral em uma ou duas frases; o que precisa mudar antes do merge>.
+**Summary:** <overall state in one or two sentences; what must change before the merge>.
 
-## O que está bom
+## What is good
 
-- **<Aspecto>:** <por que é bom>.
+- **<Aspect>:** <why it is good>.
 
 ---
 
-## 1. <Título do ponto> (prioridade <alta | média | baixa>)
+## 1. <Point title> (priority <high | medium | low>)
 
-<O que acontece, onde (`arquivo:linha`), em que cenário, e por que é problema. Qual regra, fluxo ou promessa quebra.
-Confirmado ou "vale testar"; novo ou pré-existente.>
+<What happens, where (`file:line`), in which scenario, and why it is a problem. Which rule, flow or promise breaks.
+Confirmed or "worth testing"; new or pre-existing.>
 
-- **Mudar:** <o que fazer, com código curto se ajudar>.
-  - Prós: <…>
-  - Contras: <…>
-- **Deixar como está:** <quando é aceitável, se for>.
+- **Change:** <what to do, with short code if it helps>.
+  - Pros: <…>
+  - Cons: <…>
+- **Leave as is:** <when it is acceptable, if it is>.
 
 ## 2. …
 
-## Divergências pré-existentes (não bloqueiam)
+## Pre-existing divergences (do not block)
 
-- `<arquivo>`: <o que difere da régua>.
+- `<file>`: <what differs from the bar>.
 
-## Detalhes menores
+## Minor details
 
-- **<Arquivo ou assunto>:** <nit em uma frase>.
+- **<File or subject>:** <a nit in one sentence>.
 
-**Ordem sugerida:** <o que resolver antes do merge, o que entra junto, o que vira follow-up, o que é opcional>.
+**Suggested order:** <what to solve before the merge, what goes along, what becomes a follow-up, what is optional>.
 ```
 
-- Ordene por prioridade, não pela ordem dos arquivos.
-- Bug e problema de fluxo trazem o **cenário que reproduz** (entrada, estado, passo).
-- Um ponto por problema; se dois têm a mesma solução, diga nos dois.
-- Com mais de uma solução, dê prós e contras e diga qual recomenda.
+- Order by priority, not by file order.
+- A bug or a flow problem brings the **scenario that reproduces it** (input, state, step).
+- One point per problem; if two share the same solution, say so in both.
+- With more than one solution, give pros and cons and say which one you recommend.
 
-## 7. Template de comentário
+## 7. Comment template
 
 ```md
-Entendi a intenção de <o que o autor quis resolver>, e faz sentido porque <benefício real>.
-Encontrei <N> pontos:
+I understood the intention of <what the author meant to solve>, and it makes sense because <real benefit>.
+I found <N> points:
 
-1. **<Ponto curto>** (<prioridade>). <O que acontece e em que cenário.> <Sugestão.>
-2. **<Ponto curto>** (<prioridade>). <…>
+1. **<Short point>** (<priority>). <What happens and in which scenario.> <Suggestion.>
+2. **<Short point>** (<priority>). <…>
 
-<exemplo de código, se ajudar>
+<code example, if it helps>
 
-<Nada disso bloqueia o merge / O ponto 1 é bloqueante>.
+<None of this blocks the merge / Point 1 blocks>.
 ```
 
-Tom direto e respeitoso: diga o problema concreto, a certeza e a sugestão. Sempre em pt-BR.
+A direct, respectful tone: state the concrete problem, the certainty and the suggestion, in the project language.
 
-## 8. Fronteiras desta skill
+## 8. Boundaries of this skill
 
-- **Não edita código** na análise. Correção só quando pedida, e então pela régua das skills.
-- **Não mede pelo código existente.** O vizinho fora do padrão entra em "divergências pré-existentes".
-- **Não inventa certeza.** O que não foi confirmado fica como "vale testar"; o que não muda comportamento nem engana quem lê não vira achado.
+- **It does not edit code** during the analysis. A fix only when asked, and then by the bar of the skills.
+- **It does not measure against existing code.** The neighbour off the standard goes into "pre-existing divergences".
+- **It does not invent certainty.** What was not confirmed stays "worth testing"; what neither changes behaviour nor misleads the reader does not become a finding.

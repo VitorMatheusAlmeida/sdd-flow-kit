@@ -22,7 +22,7 @@
 
 **Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
 
-**New Dependencies**: [sdd-flow-kit override — every new package with the problem it solves and why the language/platform, the framework (Nest, Next, Prisma) and the dependencies already installed do not solve it; or "nenhuma". Criteria in the `clean-code` skill, piece `complexidade-e-dependencias.md`. A package missing from this list does not enter the implementation. Written in pt-BR.]
+**New Dependencies**: [sdd-flow-kit override — every new package with the problem it solves and why the language/platform, the framework (Nest, Next, Prisma) and the dependencies already installed do not solve it; or "nenhuma". Criteria in the `clean-code` skill, piece `complexity-and-dependencies.md`. A package missing from this list does not enter the implementation. Written in pt-BR.]
 
 **Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
 

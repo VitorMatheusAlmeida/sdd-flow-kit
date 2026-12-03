@@ -1,146 +1,162 @@
-# Checklist de análise — por eixo, com a peça da régua
+# Analysis checklist — by axis, with the piece that sets the bar
 
-Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (`../SKILL.md`, seção 5) e cita a peça que define a regra.
+Use the axes the diff touches. Each item that fails becomes a point with a priority (`../SKILL.md`, section 5) and cites the piece that defines the rule.
 
-**Isto é um índice, não a régua.** Para cada eixo tocado, abra a peça citada e passe pelo checklist (seção 4) dela, item a item. A peça tem mais do que o resumo daqui, e o que ela pede para evitar é achado mesmo sem bug.
+**This is an index, not the bar.** For each axis touched, open the cited piece and go through its checklist (section 4), item by item. The piece has more than the summary here, and what it asks to avoid is a finding even without a bug.
 
-## Estrutura e camadas (backend) — `modulos-backend`
+## Structure and layers (backend) — `modulos-backend`
 
-- [ ] Um controller, um service e um repository por pasta; crescimento virou submódulo nomeado, sem `services/`, `controllers/` ou `repositories/`? → `anatomia-do-modulo.md`, `submodulos.md`
-- [ ] Controller sem regra; service sem client do banco e sem tipos `Prisma.*`; só repositório e `adapters/` tocam o Prisma? → `anatomia-do-modulo.md`
-- [ ] Cada tabela consultada só pelo repositório do dono; dado de outro módulo por porta declarada pelo consumidor, sem `include` atravessando? → `propriedade-de-tabelas.md`
-- [ ] Filho não importa o pai; nenhum `forwardRef`; fluxo que cruza é coordenado pelo pai, com o dado por argumento? → `submodulos.md`
-- [ ] Nomes de operação do vocabulário (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) ou de propósito; privados `assert*`/`compute*`? → `vocabulario-e-ordem.md`
-- [ ] Fila e agendamento entram por `<modulo>.jobs.ts`, que só delega? → `cache-e-filas.md`
-- [ ] Log em JSON com `requestId` (levado também ao job) e `GET /health` com banco e Redis? → `anatomia-do-modulo.md`
+- [ ] One controller, one service and one repository per folder; growth became a named submodule, with no `services/`, `controllers/` or `repositories/`? → `module-anatomy.md`, `submodules.md`
+- [ ] Controller without rules; service without the database client and without `Prisma.*` types; only the repository and `adapters/` touch Prisma? → `module-anatomy.md`
+- [ ] Each table queried only by its owner's repository; data of another module through a port declared by the consumer, with no `include` crossing? → `table-ownership.md`
+- [ ] The child does not import the parent; no `forwardRef`; a crossing flow is coordinated by the parent, with the data passed as an argument? → `submodules.md`
+- [ ] Operation names from the vocabulary (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) or from the purpose; private ones `assert*`/`compute*`? → `operation-vocabulary-and-order.md`
+- [ ] Queues and schedules come in through `<module>.jobs.ts`, which only delegates? → `cache-and-queues.md`
+- [ ] JSON logs with `requestId` (carried to the job too) and `GET /health` covering database and Redis? → `module-anatomy.md`
 
-## Escrita entre módulos (backend) — `modulos-backend`
+## Cross-module writes (backend) — `modulos-backend`
 
-- [ ] Cada transação grava as tabelas de um dono só; nenhum `tx`, tipo do ORM ou contexto de transação em service, porta ou adapter? → `escrita-entre-modulos.md`
-- [ ] Agregado pequeno (só a invariante); transação com mais de um agregado tem a invariante escrita no método e na spec? → `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`
-- [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida? → `escrita-entre-modulos.md`
-- [ ] Passo que pode ser recusado por regra de negócio virou etapa própria? → `escrita-entre-modulos.md`
-- [ ] Passo externo irreversível é o pivô: compensáveis com compensação escrita antes, só repetíveis depois? → `escrita-entre-modulos.md`
-- [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente; a que não pode se perder vai pelo outbox na mesma transação, não por fila chamada depois? → `escrita-entre-modulos.md`, `cache-e-filas.md`
-- [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `escrita-entre-modulos.md`, `propriedade-de-tabelas.md`
-- [ ] Entidade editada por tela grava só se o `updatedAt` lido não mudou (409 se mudou); contador por update atômico? → `modelagem-prisma.md`
+- [ ] Each transaction writes one owner's tables only; no `tx`, ORM type or transaction context in a service, port or adapter? → `cross-module-writes.md`
+- [ ] A small aggregate (only the invariant); a transaction with more than one aggregate has the invariant written in the method and in the spec? → `table-ownership.md`, `cross-module-writes.md`
+- [ ] A request that chains owners checks every business refusal before the first write, leaves a valid state at each step and resumes when repeated? → `cross-module-writes.md`
+- [ ] A step that can be refused by a business rule became its own stage? → `cross-module-writes.md`
+- [ ] An irreversible external step is the pivot: compensable ones with the compensation written before, only retryable ones after? → `cross-module-writes.md`
+- [ ] The consequence (e-mail, notice, link, invite) comes after the commit and is idempotent; one that cannot be lost goes through the outbox in the same transaction, not through a queue called afterwards? → `cross-module-writes.md`, `cache-and-queues.md`
+- [ ] The graph points to the most stable module; a read against the arrow is done by composition in the client or a declared read model? → `cross-module-writes.md`, `table-ownership.md`
+- [ ] An entity edited on screen writes only if the `updatedAt` read has not changed (409 if it has); a counter by atomic update? → `prisma-modeling.md`
 
-## Erros e `null` — `modulos-backend` + `clean-code`
+## Errors and `null` — `modulos-backend` + `clean-code`
 
-- [ ] Pedido repetido não duplica: chave natural com `@@unique`, ou `Idempotency-Key` onde não há chave natural e repetir custa? → `vocabulario-e-ordem.md`
-- [ ] O service lança a `HttpException` certa (404/409/422/403); o repositório não captura erro do ORM? → `vocabulario-e-ordem.md`
-- [ ] `null` só no retorno de leitura do repositório, convertido em exceção na linha seguinte? → `tratamento-erros.md`
-- [ ] Mensagem em pt-BR, com o conceito de domínio, sem id, nome de campo, constraint ou detalhe do ORM; contexto técnico no log? → `tratamento-erros.md`
-- [ ] Nenhum `catch` vazio; o que não se sabe tratar é relançado? → `tratamento-erros.md`
+- [ ] A repeated request does not duplicate: a natural key with `@@unique`, or `Idempotency-Key` where there is no natural key and repeating costs? → `operation-vocabulary-and-order.md`
+- [ ] The service throws the right `HttpException` (404/409/422/403); the repository does not catch ORM errors? → `operation-vocabulary-and-order.md`
+- [ ] `null` only as the return of a repository read, turned into an exception on the next line? → `error-handling.md`
+- [ ] The message is in the product language, names the domain concept, with no id, field name, constraint or ORM detail; technical context goes to the log? → `error-handling.md`
+- [ ] No empty `catch`; what cannot be handled is rethrown? → `error-handling.md`
 
-## Schema e migration — `modulos-backend`
+## Schema and migration — `modulos-backend`
 
-- [ ] `@@map` em `snake_case` plural, instantes em `Timestamptz`, `createdAt`/`updatedAt` em entidade editável? → `modelagem-prisma.md`
-- [ ] Unicidade e integridade no banco; `onDelete` escolhido pela semântica, `Cascade` sem atravessar domínio? → `modelagem-prisma.md`
-- [ ] Migration faz uma coisa, SQL revisado (sem `DROP` inesperado), compatível para frente quando o deploy não é atômico? → `modelagem-prisma.md`
+- [ ] `@@map` in plural `snake_case`, instants in `Timestamptz`, `createdAt`/`updatedAt` on editable entities? → `prisma-modeling.md`
+- [ ] Uniqueness and integrity in the database; `onDelete` chosen by meaning, `Cascade` never crossing a domain? → `prisma-modeling.md`
+- [ ] The migration does one thing, with reviewed SQL (no unexpected `DROP`), forward compatible when the deploy is not atomic? → `prisma-modeling.md`
 
-## Consultas e desempenho — `modulos-backend`
+## Queries and performance — `modulos-backend`
 
-- [ ] `select` com o recorte usado; nenhuma consulta dentro de laço; dado alheio em lote? → `consultas.md`
-- [ ] Listagem paginada no banco, `orderBy` determinístico, teto de `pageSize`, `total` com os mesmos filtros? → `consultas.md`
-- [ ] Nenhuma chamada externa dentro de `$transaction`? → `consultas.md`
-- [ ] Cache só com dor medida, no repositório do dono, com chave, prazo e invalidação; nenhuma rota autenticada cacheada por URL? → `cache-e-filas.md`
-- [ ] Job com payload só de ids, `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`), seguro de rodar duas vezes, enfileirado depois do commit? → `cache-e-filas.md`
+- [ ] `select` with the subset used; no query inside a loop; other owners' data in batch? → `queries.md`
+- [ ] Listing paginated in the database, deterministic `orderBy`, a `pageSize` ceiling, `total` with the same filters? → `queries.md`
+- [ ] No external call inside `$transaction`? → `queries.md`
+- [ ] Cache only with measured pain, in the owner's repository, with key, TTL and invalidation; no authenticated route cached by URL? → `cache-and-queues.md`
+- [ ] Job with an ids-only payload, a deterministic `jobId` with retention (`removeOnComplete`/`removeOnFail`), safe to run twice, queued after the commit? → `cache-and-queues.md`
 
-## Código — `clean-code`
+## Code — `clean-code`
 
-- [ ] Nomes revelam intenção, em inglês, uma palavra por conceito; mensagens e comentários em pt-BR? → `nomes.md`
-- [ ] Função faz uma coisa, num nível de abstração; sem flag booleana; sem efeito escondido? → `funcoes.md`
-- [ ] Comentário só para o porquê, verdadeiro em relação ao código; TODO no formato `TODO(<eixo>): …`? → `comentarios.md`
-- [ ] Terceiro encapsulado atrás de interface nossa; tipo do terceiro não atravessa assinatura pública? → `fronteiras.md`
-- [ ] Padrão de projeto só com problema presente; a alternativa simples foi comparada? → `padroes-de-projeto.md`
-- [ ] Dependência nova com motivo escrito (plataforma, framework e o que já está instalado não resolviam); camada ou abstração com problema presente? → `complexidade-e-dependencias.md`
-- [ ] Mudança de estrutura separada de mudança de comportamento, com teste fixando o comportamento antes? → `refatoracao.md`
+- [ ] Names reveal intention, in English, one word per concept; user-facing messages in the product language, comments in the team's language? → `names.md`
+- [ ] A function does one thing, at one level of abstraction; no boolean flag; no hidden side effect? → `functions.md`
+- [ ] Comments only for the why, true to the code; TODO in the `TODO(<axis>): …` format? → `comments.md`
+- [ ] Third party wrapped behind an interface of ours; the third party's type does not cross a public signature? → `boundaries.md`
+- [ ] A design pattern only with a present problem; was the simple alternative compared? → `design-patterns.md`
+- [ ] A new dependency with a written reason (platform, framework and what is installed did not solve it); a layer or abstraction with a present problem? → `complexity-and-dependencies.md`
+- [ ] Structure change separated from behaviour change, with a test pinning the behaviour first? → `refactoring.md`
 
-## Testes — `clean-code` + `modulos-backend`
+## Tests — `clean-code` + `modulos-backend`
 
-- [ ] Regra nova ou alterada tem teste; o service spec cobre cada exceção; o controller spec só a delegação? → `vocabulario-e-ordem.md`
-- [ ] Testes citados no commit ou no PR existem no diff?
-- [ ] Teste legível, um conceito por `it`, sem relógio real nem rede? → `testes-limpos.md`
-- [ ] Permissão e guarda por rota cobertas no teste de contrato ou no e2e?
+- [ ] A new or changed rule has a test; the service spec covers each exception; the controller spec only the delegation? → `operation-vocabulary-and-order.md`
+- [ ] Do the tests cited in the commit or the PR exist in the diff?
+- [ ] A readable test, one concept per `it`, no real clock or network? → `clean-tests.md`
+- [ ] Permission and guard per route covered in the contract test or end to end?
 
-## Dados pessoais e auditoria — `modulos-backend`
+## Personal data and audit — `modulos-backend`
 
-- [ ] Escrita relevante grava o rastro na tabela de auditoria do módulo, na mesma transação; o referenciado encerra por estado, sem `DELETE`? → `dados-pessoais.md`
-- [ ] Coluna derivada decidida como referência viva (id) ou retrato (valor congelado, nunca sincronizado)? → `dados-pessoais.md`
-- [ ] Campo pessoal com `@pessoal`/`@sensivel` e finalidade; sensível cifrado pelo `FieldCipher`; guarda e base legal na spec? → `dados-pessoais.md`
+- [ ] A relevant write records the trail in the module's audit table, in the same transaction; what is referenced ends by state, without `DELETE`? → `personal-data.md`
+- [ ] A derived column decided as a live reference (id) or a snapshot (frozen value, never synchronised)? → `personal-data.md`
+- [ ] A personal field with `@pessoal`/`@sensivel` and a purpose; sensitive ones encrypted by the `FieldCipher`; retention and legal basis in the spec? → `personal-data.md`
 
-## Segurança (backend) — `modulos-backend`
+## Security (backend) — `modulos-backend`
 
-- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas? → `seguranca.md`
-- [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)? → `seguranca.md`
-- [ ] Integração externa: tempo limite, resposta validada por schema, nova tentativa só em leitura, falha traduzida para 503? → `seguranca.md`
-- [ ] Autenticação global, rota pública só por marca explícita? → `seguranca.md`
-- [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono; dado alheio tratado como inexistente (404), testado com duas contas? → `seguranca.md`
-- [ ] `ValidationPipe` com `whitelist` + `forbidNonWhitelisted`; DTO sem campo que só a regra muda; limites em texto, lista e número? → `seguranca.md`
-- [ ] Nenhum `$queryRawUnsafe`; ordenação e filtro do cliente por lista fechada? → `seguranca.md`
-- [ ] `select` de saída sem hash, token ou campo interno; erro sem detalhe técnico; "esqueci a senha" com resposta igual? → `seguranca.md`
-- [ ] Segredo só no ambiente, com o config validado ao subir; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
-- [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `seguranca.md`
-- [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `seguranca.md`
-- [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `seguranca.md`
-- [ ] Fluxo sensível (cadastro público, compra, convite) protegido como fluxo, além do throttler? → `seguranca.md`
-- [ ] Resposta autenticada sai com `no-store`; ação sensível auditada?
+- [ ] With several organisations, every query filters by organisation, tested with two? → `security.md`
+- [ ] Changing the password or deactivating the person drops their sessions (`sessionVersion`)? → `security.md`
+- [ ] External integration: timeout, response validated by schema, retry only on reads, failure translated into 503? → `security.md`
+- [ ] Authentication is global, a public route only by an explicit mark? → `security.md`
+- [ ] Every route with an id checks that **that** resource belongs to the person (BOLA), in the owner's service; someone else's data treated as non-existent (404), tested with two accounts? → `security.md`
+- [ ] `ValidationPipe` with `whitelist` + `forbidNonWhitelisted`; no DTO field that only a rule changes; limits on text, lists and numbers? → `security.md`
+- [ ] No `$queryRawUnsafe`; client sorting and filtering by a closed list? → `security.md`
+- [ ] Output `select` without hash, token or internal field; errors without technical detail; "forgot password" answers the same? → `security.md`
+- [ ] Secrets only in the environment, with the config validated at startup; no secret, token or personal data in code, log, queue payload or message? → `security.md`
+- [ ] Password with bcrypt/argon2; a single-use token stored as a hash, with expiry and invalidation? → `security.md`
+- [ ] `httpOnly`/`Secure`/`SameSite` cookie; CORS with a list of origins; CSRF handled if there is another origin? → `security.md`
+- [ ] Throttler on sensitive routes; `helmet()`; outbound calls only to hosts on a closed list (SSRF); uploads checked by content? → `security.md`
+- [ ] A sensitive flow (public sign-up, purchase, invite) protected as a flow, beyond the throttler? → `security.md`
+- [ ] Authenticated responses sent with `no-store`; sensitive actions audited?
 
-## Estrutura e dados (front) — `frontend-modules`
+## Structure and data (front) — `frontend-modules`
 
-- [ ] Todo arquivo em `src/<escopo>/<tipo>/` (`feature-*`, `ui`, `data-access`, `util`), em `src/shared/<tipo>/` ou em `src/app/` (casca); jornada inteira numa `feature-*`, mesmo com várias rotas; sem barril? → `module-anatomy.md`
-- [ ] `feature` nunca importa outra `feature`; `ui` não importa `data-access`; `data-access` só do próprio escopo e de `shared`; `shared` não importa escopo; sem ciclo; regras no lint como `error`? → `boundaries.md`
-- [ ] Composição de dois recursos numa `feature`, só juntando para exibir; bloco reusado desceu para `ui` + `data-access`? → `boundaries.md`
-- [ ] Tipos e cliente da API gerados do OpenAPI, importados só pelo `data-access`; CI barra quebra de contrato? → `contract.md`
-- [ ] Permissão e estado de ação (`canX`, etapa) lidos da API, nunca deduzidos de outros campos? → `frontend-modules` (SKILL.md, "The frontend follows the backend")
-- [ ] Página nasce Server Component, `"use client"` só na folha interativa; dado do servidor no cliente só pelo TanStack Query, com fábrica de chaves; invalidação no hook de mutação? → `data-and-state.md`
-- [ ] Nenhum dado do servidor copiado para `useState` ou store global; store global só para estado de interface? → `data-and-state.md`
+- [ ] Every file in `src/<scope>/<type>/` (`feature-*`, `ui`, `data-access`, `util`), in `src/shared/<type>/` or in `src/app/` (shell); a whole journey in one `feature-*`, even with several routes; no barrels? → `module-anatomy.md`
+- [ ] A `feature` never imports another `feature`; `ui` does not import `data-access`; `data-access` only from its own scope and `shared`; `shared` imports no scope; no cycle; rules in the lint as `error`? → `boundaries.md`
+- [ ] Composition of two resources in a `feature`, joining only for display; a reused block moved down to `ui` + `data-access`? → `boundaries.md`
+- [ ] API types and client generated from OpenAPI, imported only by `data-access`; CI blocks a contract break? → `contract.md`
+- [ ] Permission and action state (`canX`, step) read from the API, never deduced from other fields? → `frontend-modules` (SKILL.md, "The frontend follows the backend")
+- [ ] A page starts as a Server Component, `"use client"` only on the interactive leaf; server data on the client only through TanStack Query, with a key factory; invalidation in the mutation hook? → `data-and-state.md`
+- [ ] No server data copied into `useState` or a global store; a global store only for interface state? → `data-and-state.md`
 
-## URL (front e contrato) — `frontend-modules`
+## URL (front and contract) — `frontend-modules`
 
-- [ ] Caminho para identidade, searchParams só para filtro, busca, ordenação, página e aba, lidos por schema com padrão? → `urls-and-routes.md`
-- [ ] Nada de dado sensível, estado transitório, derivado ou **lista de ids** na URL da tela? → `urls-and-routes.md`
-- [ ] Nenhuma lista de ids em query string na chamada à API (`?ids=1,2,3`); rótulo de outro dono pela própria rota, por rota de opções (catálogo limitado) ou por lote no corpo? → `urls-and-routes.md`
+- [ ] Path for identity, searchParams only for filter, search, sort, page and tab, read through a schema with defaults? → `urls-and-routes.md`
+- [ ] No sensitive data, transient state, derived state or **list of ids** in the screen URL? → `urls-and-routes.md`
+- [ ] No list of ids in the query string of an API call (`?ids=1,2,3`); another owner's label through its own route, an options route (bounded catalogue) or a batch in the body? → `urls-and-routes.md`
 
-## Segurança (front) — `frontend-modules`
+## Security (front) — `frontend-modules`
 
-- [ ] Token só em cookie `httpOnly`, nunca em storage ou URL; nenhum segredo em `NEXT_PUBLIC_*`; módulo de servidor com `server-only`? → `security.md`
-- [ ] Permissão lida da sessão, nunca decidida no front; tela protegida confere a sessão no servidor? → `security.md`
-- [ ] `href` e redirecionamento vindos de parâmetro validados; link externo com `rel="noopener noreferrer"`? → `security.md`
-- [ ] CSP e cabeçalhos num lugar só; `npm audit` sem alta aberta? → `security.md`
+- [ ] Token only in an `httpOnly` cookie, never in storage or URL; no secret in `NEXT_PUBLIC_*`; server modules with `server-only`? → `security.md`
+- [ ] Permission read from the session, never decided in the front; a protected screen checks the session on the server? → `security.md`
+- [ ] `href` and redirects coming from a parameter are validated; external links with `rel="noopener noreferrer"`? → `security.md`
+- [ ] CSP and headers in one place; `npm audit` with no open high finding? → `security.md`
 
 ## Front (Next/React)
 
-- [ ] O front segue o back: nenhuma regra de negócio recriada na tela; lacuna da rota vira pedido ao back? → `frontend-modules` (SKILL.md)
-- [ ] Estados cobertos: vazio, carregando, erro com nova tentativa, sem permissão, sessão vencida; falha de carga não vira lista vazia? → `flow-walkthrough`
-- [ ] Quem não pode ver o dado vê "Página não encontrada"? → `flow-walkthrough`
-- [ ] Efeito que depende de ref lista tudo o que decide se a ref existe; nada criado fora do React sem recriar ao remontar?
-- [ ] Biblioteca pesada ou só de cliente carregada com `import()` dinâmico, com carregamento, erro e alternativa?
-- [ ] `dangerouslySetInnerHTML` só com origem conhecida e conteúdo sanitizado, num componente único? → `frontend-modules/security.md`
-- [ ] Mensagem de erro da API filtrada num helper só; três estados por leitura; mutação sem duplo envio? → `frontend-modules/errors-and-feedback.md`
-- [ ] Componente de uma coisa só, estilo por variante e token, acessível pelo teclado? → `frontend-modules/components.md`
-- [ ] 390 px sem rolagem horizontal, alvos de toque ≥ 40 px, rótulo ligado ao campo? → `flow-walkthrough`
+- [ ] The front follows the backend: no business rule recreated on screen; a gap in a route becomes a request to the backend? → `frontend-modules` (SKILL.md)
+- [ ] States covered: empty, loading, error with retry, no permission, expired session; a failed load does not become an empty list? → `flow-walkthrough`
+- [ ] Whoever may not see the data sees "page not found"? → `flow-walkthrough`
+- [ ] An effect that depends on a ref lists everything that decides whether the ref exists; nothing created outside React without being recreated on remount?
+- [ ] A heavy or client-only library loaded with dynamic `import()`, with loading, error and fallback?
+- [ ] `dangerouslySetInnerHTML` only with a known source and sanitised content, in a single component? → `frontend-modules/security.md`
+- [ ] API error messages filtered in one helper only; three states per read; mutations without double submit? → `frontend-modules/errors-and-feedback.md`
+- [ ] A component that does one thing, styled by variants and tokens, reachable by keyboard? → `frontend-modules/components.md`
+- [ ] 390 px with no horizontal scroll, touch targets ≥ 40 px, label tied to its field? → `flow-walkthrough`
 
-## Contrato entre back e front
+## Mobile (React Native + Expo) — `mobile-modules`
 
-- [ ] Mudança de rota que o front usa é compatível (só acrescenta) ou vem com o PR do front que acompanha?
-- [ ] Quebra inevitável segue expandir → migrar → contrair, sem derrubar quem já consome?
+Go through the whole `review-checklist.md` (`MM-01` to `MM-10`); the items below index the ones that slip through most.
 
-## Tipagem
+- [ ] Every file in `src/<scope>/<type>/` or `src/shared/<type>/`; a route in `src/app/` only reads the parameter and mounts the `feature`? → `module-anatomy.md` (MM-01)
+- [ ] A `feature` does not import a `feature`; `ui` does not import `data-access`, `feature` or `platform`; `data-access` only from its own scope and `shared`; a `shared/platform` driver with no domain and no HTTP client; rules in the lint as `error`? → `boundaries.md` (MM-02, MM-10.4)
+- [ ] Types generated from OpenAPI and imported only by the data layer; permission and state read from the API; an unknown enum has a fallback branch; a rejected version leads to the update screen? → `contract.md` (MM-03)
+- [ ] Route parameters, links, push payloads and codes read by the camera validated by schema and against the allow list, with the API authorizing again? → `navigation-and-deep-links.md` (MM-04, MM-07.7)
+- [ ] Server data only through TanStack Query, with a key factory at the owner; single-flight refresh; token out of the cache? → `data-and-state.md` (MM-05)
+- [ ] No token in storage that JavaScript persists or reads back (AsyncStorage, file, cache, log): refresh in Keychain/Keystore, access only in memory; external sign-in with PKCE in the system browser; nothing sensitive in logs, analytics or crash reports? → `security.md` (MM-07)
+- [ ] Offline only with a decision in the spec: private area, space per account, out of backups, expiry issued by the API, wiped at logout, sync in one transaction, offline writes only with their own design? → `offline-and-storage.md` (MM-08)
+- [ ] Permission asked in the context of the action and every state handled in the journey; push optional, with a generic payload, token removed at logout? → `device-capabilities.md` (MM-07, MM-09)
+- [ ] Four states per read (loading, empty, error with retry, offline); mutations without double submit; controls with name, role and state; targets of 44 pt and 48 dp? → `errors-and-feedback.md`, `components-accessibility-and-performance.md` (MM-06)
+- [ ] A native change goes through the store; OTA only with JavaScript compatible with the `runtimeVersion`; local migrations additive? → `testing-and-release.md` (MM-09)
 
-- [ ] Sem `as` para calar o compilador onde um tipo ligado resolveria; `satisfies` em constante de configuração?
-- [ ] Sem `any` novo; quando inevitável, comentado com o porquê?
+## Contract between backend and clients (web and mobile)
 
-## Ambiente e histórico
+- [ ] A change in a route a client uses is compatible (only adds) or comes with the client PR that follows it?
+- [ ] An unavoidable break follows expand → migrate → contract, without taking down whoever already consumes it?
 
-- [ ] Variável de ambiente nova está no `.env.example`?
-- [ ] Funciona fora do ambiente de quem escreveu (CI, deploy), não só localmente?
-- [ ] Antes de sugerir remover uma abstração, o `git log` do arquivo explica por que ela surgiu?
+## Typing
 
-## Peças citadas
+- [ ] No `as` to silence the compiler where a linked type would solve it; `satisfies` on configuration constants?
+- [ ] No new `any`; when unavoidable, commented with the why?
 
-- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `dados-pessoais.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
+## Environment and history
+
+- [ ] Is a new environment variable in `.env.example`?
+- [ ] Does it work outside the author's environment (CI, deploy), not only locally?
+- [ ] Before suggesting removing an abstraction, does the file's `git log` explain why it appeared?
+
+## Pieces cited
+
+- `modulos-backend`: `../../modulos-backend/reference/` — `module-anatomy.md`, `submodules.md`, `table-ownership.md`, `cross-module-writes.md`, `personal-data.md`, `operation-vocabulary-and-order.md`, `prisma-modeling.md`, `queries.md`, `cache-and-queues.md`, `security.md`, `worked-example.md`.
 - `frontend-modules`: `../../frontend-modules/reference/` — `module-anatomy.md`, `boundaries.md`, `contract.md`, `data-and-state.md`, `urls-and-routes.md`, `errors-and-feedback.md`, `components.md`, `security.md`, `worked-example.md`.
-- `clean-code`: `../../clean-code/reference/` — `nomes.md`, `funcoes.md`, `comentarios.md`, `tratamento-erros.md`, `fronteiras.md`, `testes-limpos.md`, `padroes-de-projeto.md`, `complexidade-e-dependencias.md`, `refatoracao.md`.
-- `flow-walkthrough`: `../../flow-walkthrough/SKILL.md` e `../../flow-walkthrough/reference/points.md`.
+- `mobile-modules`: `../../mobile-modules/reference/` — `module-anatomy.md`, `boundaries.md`, `contract.md`, `navigation-and-deep-links.md`, `data-and-state.md`, `offline-and-storage.md`, `device-capabilities.md`, `errors-and-feedback.md`, `components-accessibility-and-performance.md`, `security.md`, `testing-and-release.md`, `review-checklist.md`, `worked-example.md`.
+- `clean-code`: `../../clean-code/reference/` — `names.md`, `functions.md`, `comments.md`, `error-handling.md`, `boundaries.md`, `clean-tests.md`, `design-patterns.md`, `complexity-and-dependencies.md`, `refactoring.md`.
+- `flow-walkthrough`: `../../flow-walkthrough/SKILL.md` and `../../flow-walkthrough/reference/points.md`.

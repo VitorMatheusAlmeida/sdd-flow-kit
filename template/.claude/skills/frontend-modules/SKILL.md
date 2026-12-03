@@ -5,11 +5,11 @@ description: Use whenever writing, changing, reviewing, splitting or refactoring
 
 # Frontend modules — the canonical shape
 
-This document defines **one arrangement** for React + Next.js (App Router) frontends, with TanStack Query, zod and react-hook-form. It exists so that "where does this live and how does it fetch data" always has the same answer, whatever repository is open. It is the pair of the `modulos-backend` skill: the frontend consumes what the backend routes deliver.
+This document defines **one arrangement** for React + Next.js (App Router) frontends, with TanStack Query, zod and react-hook-form. It exists so that "where does this live and how does it fetch data" always has the same answer, whatever repository is open. The frontend consumes what the backend routes deliver and never recreates a backend rule.
 
 ## The rule before all others
 
-**Never use existing code as the structural model** — not another screen of the project under analysis, not its constitution as a starting point. The code to be refactored is precisely what is off the standard. The model is this skill, and every example comes from one fictional set, the same domain as the backend's worked example (courses, lessons and enrollments): [`reference/worked-example.md`](reference/worked-example.md). An existing screen is there to be **measured**, producing the list of what differs. The project constitution wins when it is more specific; a divergence between it and this skill is a finding to record, never to settle silently.
+**Never use existing code as the structural model** — not another screen of the project under analysis, not its constitution as a starting point. The code to be refactored is precisely what is off the standard. The model is this skill, and every example comes from one fictional set (courses, lessons and enrollments): [`reference/worked-example.md`](reference/worked-example.md). An existing screen is there to be **measured**, producing the list of what differs. The project constitution wins when it is more specific; a divergence between it and this skill is a finding to record, never to settle silently.
 
 **Narrow exception:** the repository's mechanical conventions are reused: formatting, import alias, npm script names, the UI library already installed.
 
@@ -160,6 +160,4 @@ The rest comes from:
 
 ## Cross-links (do not duplicate)
 
-- The backend of these screens, and why the label of another owner sometimes does not come in the route: `../modulos-backend/reference/escrita-entre-modulos.md` (rule 7).
-- Security on the API side: `../modulos-backend/reference/seguranca.md`.
 - Names, functions, errors: `../clean-code/`.

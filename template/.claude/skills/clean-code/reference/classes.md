@@ -1,83 +1,82 @@
-# Classes — Clean Code, cap. 10
+# Classes — Clean Code, ch. 10
 
-> Peça da skill `clean-code`. Estrutura: princípio → por quê → regras com exemplo → checklist → cross-links.
+> A piece of the `clean-code` skill. Structure: principle → why → rules with examples → checklist → cross-links.
 
-## Princípio
+## Principle
 
-Uma classe deve ser **pequena** — e o tamanho se mede em **responsabilidades**, não em linhas. Ela tem **uma só razão para mudar** (SRP) e é **coesa**: poucos campos, e os métodos de fato usam esses campos.
+A class should be **small** — and size is measured in **responsibilities**, not lines. It has **one reason to change** (SRP) and is **cohesive**: few fields, and the methods actually use them.
 
-## Por que importa
+## Why it matters
 
-- Classe com várias responsabilidades muda por vários motivos; cada mudança arrisca quebrar as outras responsabilidades que moram junto.
-- Classe enorme é a "gaveta onde se joga tudo": achar e alterar algo exige varrer o que não tem relação. Muitas classes pequenas e rotuladas se navegam melhor, não pior.
-- Baixa coesão (métodos que não compartilham campos) é o sinal de que há **duas classes** disfarçadas de uma.
+- A class with several responsibilities changes for several reasons; each change risks breaking the other responsibilities living with it.
+- A huge class is the "drawer where everything goes": finding and changing something means sweeping through what is unrelated. Many small, labelled classes are easier to navigate, not harder.
+- Low cohesion (methods that share no fields) is the sign of **two classes** disguised as one.
 
-## As regras (com exemplo no nosso stack)
+## The rules (with examples in our stack)
 
-### 1. Pequena = uma responsabilidade (e o nome denuncia)
-Se você não consegue nomear a classe sem "Manager/Processor/Util" nem sem usar "e/ou", ela faz coisas demais. Teste: descreva-a em ~25 palavras sem "se/e/ou".
+### 1. Small = one responsibility (and the name gives it away)
+If you cannot name the class without "Manager/Processor/Util" or without "and/or", it does too much. Test: describe it in ~25 words without "if/and/or".
 ```ts
-// ruim: o nome já confessa o acúmulo
+// bad: the name already confesses the pile-up
 class CourseManager {
   publish() {} enroll() {} sendWelcomeEmail() {} exportReport() {}
 }
-// bom: cada razão para mudar no seu conjunto (ver modulos-backend)
-class CoursesService { publish() {} }       // courses/ — regra do curso
-class EnrollmentsService { create() {} }    // enrollments/ — regra da matrícula
-class CourseReportsService { export() {} }  // courses/reports/ — relatório, submódulo
+// good: each reason to change in its own class
+class CoursesService { publish() {} }       // the course's rules
+class EnrollmentsService { create() {} }    // the enrollment's rules
+class CourseReportsService { export() {} }  // the report
 ```
-No backend, "separar a classe" é decidir **onde ela mora**: o segundo service nunca vai para a mesma pasta, vira submódulo ou módulo irmão.
+Splitting a class also means deciding **where it lives**: the second class goes to its own place, not into the same folder as a sibling that does something else.
 
-### 2. SRP: uma, e só uma, razão para mudar
-Separe o que muda por motivos diferentes. No NestJS: **controller fino** (só HTTP), **service** com a regra, **repository** com o acesso a dado.
+### 2. SRP: one, and only one, reason to change
+Separate what changes for different reasons. In NestJS: a **thin controller** (HTTP only), a **service** with the rule, a **repository** with data access.
 ```ts
-// ruim: o controller decide regra de negócio, fala HTTP e consulta o banco
+// bad: the controller decides a business rule, speaks HTTP and queries the database
 @Post()
 async create(@Body() dto: CreateEnrollmentDto) {
   const existing = await this.db.enrollment.findUnique(/* ... */);
   if (existing) throw new ConflictException('Este aluno já está matriculado neste curso');
   return this.db.enrollment.create({ data: dto });
 }
-// bom: o controller só delega; a regra mora no service, o acesso no repositório
+// good: the controller only delegates; the rule lives in the service, the access in the repository
 @Post()
 async create(@Body() dto: CreateEnrollmentDto) {
   return this.service.create(dto);
 }
 ```
 
-### 3. Coesão: poucos campos, e os métodos os usam
-Se um grupo de métodos não toca nenhum campo que os outros usam, a classe provavelmente são duas.
+### 3. Cohesion: few fields, and the methods use them
+If a group of methods touches no field the others use, the class is probably two.
 ```ts
-// cheiro: 'mailer' só é usado por um método; o resto opera sobre 'repository'
+// smell: 'mailer' is used by one method only; the rest operate on 'repository'
 class EnrollmentsService {
   constructor(private readonly repository: EnrollmentsRepository, private readonly mailer: Mailer) {}
-  create() { /* usa repository */ }
-  cancel() { /* usa repository */ }
-  sendReminder() { /* usa só mailer — provável que seja de outro módulo */ }
+  create() { /* uses repository */ }
+  cancel() { /* uses repository */ }
+  sendReminder() { /* uses only mailer — probably belongs elsewhere */ }
 }
 ```
 
-### 4. Isole da mudança: dependa de abstração, não de concreto
-Campo do tipo de uma **interface sua**, injetado — não o concreto instanciado com `new`. Estruture para que adicionar comportamento seja **estender**, não **modificar**.
+### 4. Isolate from change: depend on an abstraction, not a concrete class
+A field typed by an **interface of yours**, injected — not the concrete class instantiated with `new`. Structure it so that adding behaviour means **extending**, not **modifying**.
 ```ts
-// ruim: amarrado ao concreto → difícil testar e trocar
+// bad: tied to the concrete class → hard to test and swap
 class EnrollmentCheckout { private gateway = new StripePaymentGateway(API_KEY); }
-// bom: depende da abstração; o concreto entra por injeção
+// good: depends on the abstraction; the concrete class comes in by injection
 class EnrollmentCheckout { constructor(private readonly gateway: PaymentGateway) {} }
 ```
 
-## Checklist (revisão rápida)
+## Checklist (quick review)
 
-- [ ] Dá para **nomear** a classe sem "Manager/Processor/Util" e descrevê-la em ~25 palavras sem "e/ou"?
-- [ ] Ela tem **uma só razão para mudar**?
-- [ ] Os métodos **compartilham** os campos (coesão), ou há um grupo que vive isolado?
-- [ ] O **controller** está fino (HTTP), a **regra** no service e o **acesso a dado** no repositório?
-- [ ] Os campos são **abstrações injetadas**, não concretos criados com `new`?
+- [ ] Can you **name** the class without "Manager/Processor/Util" and describe it in ~25 words without "and/or"?
+- [ ] Does it have **one reason to change**?
+- [ ] Do the methods **share** the fields (cohesion), or is there a group living in isolation?
+- [ ] Is the **controller** thin (HTTP), the **rule** in the service and **data access** in the repository?
+- [ ] Are the fields **injected abstractions**, not concrete classes created with `new`?
 
 ## Cross-links
 
-- `funcoes.md` — classe pequena é feita de funções pequenas; a *stepdown rule* vale dentro da classe.
-- `objetos-e-dados.md` — classe coesa esconde dados e expõe comportamento (é "objeto", não saco de dados).
-- `fronteiras.md` — depender de abstração começa por encapsular o terceiro atrás da **sua** interface.
-- `smells.md` — "classe grande", "nome genérico" e "baixa coesão" são cheiros desta peça.
-- `../../modulos-backend/reference/anatomia-do-modulo.md` — o que vai em cada uma das três camadas.
+- `functions.md` — a small class is made of small functions; the stepdown rule applies inside the class.
+- `objects-and-data.md` — a cohesive class hides data and exposes behaviour (an "object", not a bag of data).
+- `boundaries.md` — depending on an abstraction starts by wrapping the third party behind **your** interface.
+- `smells.md` — "large class", "generic name" and "low cohesion" are smells of this piece.

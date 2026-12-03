@@ -102,5 +102,4 @@ export function useEnrollmentCounts(courseIds: number[]) {
 ## 5. Cross-links
 
 - Composing two owners in a hook: `boundaries.md`.
-- The backend side (when the owner can or cannot answer): `../../modulos-backend/reference/escrita-entre-modulos.md`, rule 7.
 - What never goes to the browser: `security.md`.

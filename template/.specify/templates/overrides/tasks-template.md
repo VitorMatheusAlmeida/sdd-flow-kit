@@ -48,7 +48,7 @@ description: 'Task list template for feature implementation'
   ============================================================================
   sdd-flow-kit override — WHEN THE SPEC IS A REFACTOR ("Type: refactor" in the spec)
 
-  The shape is fixed and replaces the skeleton below (clean-code skill, refatoracao.md).
+  The shape is fixed and replaces the skeleton below (clean-code skill, refactoring.md).
   Task descriptions are written in the project language (`project.locale`).
 
   ## Phase 1: Baseline
