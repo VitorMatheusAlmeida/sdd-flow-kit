@@ -2,7 +2,7 @@
 
 ## 1. Principle
 
-Every example in `frontend-modules` comes from **this** fictional set: the frontend of the same domain as the backend's worked example (courses, lessons and enrollments, `../../modulos-backend/reference/gabarito.md`), organized as scope × type and consistent with itself. A **good** example is an excerpt from here; a **bad** one is a variation with the defect in plain sight. No example comes from a real project.
+Every example in `frontend-modules` comes from **this** fictional set: the frontend of the same domain as the backend's worked example (courses, lessons and enrollments, `../../modulos-backend/reference/worked-example.md`), organized as scope × type and consistent with itself. A **good** example is an excerpt from here; a **bad** one is a variation with the defect in plain sight. No example comes from a real project.
 
 It is a pt-BR product: URL segments, searchParams and screen texts are in Portuguese; identifiers are in English.
 
@@ -264,5 +264,5 @@ export function safeRedirect(target: string | null): string {
 
 ## 5. Cross-links
 
-- The backend of these routes: `../../modulos-backend/reference/gabarito.md`.
+- The backend of these routes: `../../modulos-backend/reference/worked-example.md`.
 - Each rule the excerpts illustrate: the other pieces in this folder.

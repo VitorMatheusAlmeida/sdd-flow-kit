@@ -92,7 +92,12 @@ rules: {
 },
 ```
 
-With Nx, the equivalent is `@nx/enforce-module-boundaries` with `scope:*` and `type:*` tags.
+### Configuration with Nx (`@nx/enforce-module-boundaries`)
+
+In an Nx workspace the same rules are constraints over project **tags** (`platform:*`, `scope:*`, `type:*`). The complete `depConstraints`, including the per-scope rule written with `allSourceTags` ("`data-access` of scope X uses only X and `shared`"), is in `nx-workspace.md`. In short:
+
+```js
+// eslint.config.mjs (excerpt)
 
 ## 4. Checklist
 
@@ -103,9 +108,11 @@ With Nx, the equivalent is `@nx/enforce-module-boundaries` with `scope:*` and `t
 - [ ] Composition of two resources lives in a `feature` and only joins for display?
 - [ ] A block reused by two journeys went down to `ui` + `data-access`?
 - [ ] The rules are in the lint at `error`, with cycles forbidden, and were tested against a violation?
+- [ ] In an Nx workspace, every project is tagged and the constraints of `nx-workspace.md` (platform, type, per-scope data-access) are in place?
 
 ## 5. Cross-links
 
 - Where each type lives: `module-anatomy.md`.
-- Why the backend sometimes does not return the label of the other resource: `../../modulos-backend/reference/escrita-entre-modulos.md` (rule 7).
+- The Nx workspace, tags and full constraints: `nx-workspace.md`.
+- Why the backend sometimes does not return the label of the other resource: `../../modulos-backend/reference/cross-module-writes.md` (rule 7).
 - Batch of ids in the body, for composition: `urls-and-routes.md`.

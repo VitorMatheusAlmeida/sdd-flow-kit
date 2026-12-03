@@ -1,6 +1,6 @@
 ---
 name: frontend-modules
-description: Use whenever writing, changing, reviewing, splitting or refactoring React + Next.js (App Router) frontend code — creating or changing a page, route, multi-screen journey, component, hook, API call, TanStack Query cache key, form, zod schema, filter state, folder or import rule; deciding which scope and which type (feature, ui, data-access, util) a file lives in, Server or Client Component, what goes in the URL, how to combine data from two resources, how to keep the contract with the backend in sync, how to handle errors, loading and security. Also use when the question is "what structure should this screen have", "where does this hook live", "does this go in the URL?", "how do I fetch the names of several records?" or "it renders / fetches too much, what do I do?".
+description: Use whenever writing, changing, reviewing, splitting or refactoring React + Next.js (App Router) frontend code — creating or changing a page, route, multi-screen journey, component, hook, API call, TanStack Query cache key, form, zod schema, filter state, folder or import rule, an Nx workspace with several frontends (project tags, module boundaries, affected, generators, migrate); deciding which scope and which type (feature, ui, data-access, util) a file lives in, Server or Client Component, what goes in the URL, how to combine data from two resources, how to keep the contract with the backend in sync, how to handle errors, loading and security. Also use when the question is "what structure should this screen have", "where does this hook live", "does this go in the URL?", "how do I fetch the names of several records?" or "it renders / fetches too much, what do I do?".
 ---
 
 # Frontend modules — the canonical shape
@@ -19,7 +19,12 @@ This document defines **one arrangement** for React + Next.js (App Router) front
 
 ## The reference architecture: scope × type (Nx)
 
-Code is organized along two axes, the **Nx** library taxonomy, applied inside a single Next application (no monorepo or Nx tooling required):
+Code is organized along two axes, the **Nx** library taxonomy. It works in two modes:
+
+- **Single application:** the taxonomy applied as folders inside one Next application. No monorepo or Nx tooling required.
+- **Nx workspace:** when the repository holds more than one frontend (web and mobile) or a module with more than one consumer, each `<scope>/<type>` becomes a tagged library and the boundaries are enforced by `@nx/enforce-module-boundaries`. Layout, tags, constraints, targets, `affected` and upgrades: `reference/nx-workspace.md`.
+
+The axes:
 
 - **Scope**: the domain, named after the API resource (`courses`, `enrollments`), plus `shared`.
 - **Type**: the role of the code.
@@ -57,7 +62,7 @@ Detail in `reference/module-anatomy.md`.
   - `data-access` uses only its own scope and `shared`: **one cache key per resource, one owner**;
   - `shared` knows no scope.
 - **No cycles**, no `index.ts` barrel per folder.
-- **Lint at `error`, not `warn`**, with `eslint-plugin-boundaries` (or `@nx/enforce-module-boundaries` if the project uses Nx). Each rule is fired against a violation before it is adopted.
+- **Lint at `error`, not `warn`**: `eslint-plugin-boundaries` in a single application, `@nx/enforce-module-boundaries` (tags `platform:*`, `scope:*`, `type:*`) in an Nx workspace. Each rule is fired against a violation before it is adopted.
 
 Detail in `reference/boundaries.md`.
 
@@ -133,6 +138,7 @@ Detail in `reference/components.md`.
 | The complete fictional set | `reference/worked-example.md` |
 | Scope × type, what goes in each folder, `app/` as shell, multi-route journeys | `reference/module-anatomy.md` |
 | Import rules by type and scope, lint configuration | `reference/boundaries.md` |
+| Nx workspace for several frontends: layout, tags, constraints, targets, affected, generators, migrate | `reference/nx-workspace.md` |
 | Client generated from OpenAPI, contract breaks in CI | `reference/contract.md` |
 | Server × Client, TanStack Query, keys, mutations, *view model*, forms | `reference/data-and-state.md` |
 | Path segment × searchParams, what stays out of the URL, lists of ids, batch in the body | `reference/urls-and-routes.md` |
@@ -156,10 +162,11 @@ The rest comes from:
 - key factory: TanStack Query practice;
 - URL as shareable state: the Next tutorial;
 - batch in the body: practice of APIs with *batch retrieve*;
-- contract breaks in CI: `oasdiff`.
+- contract breaks in CI: `oasdiff`;
+- the Nx workspace mode: the official Nx documentation on module boundaries, tags, `affected` and `nx migrate` (consulted 2026-12-03; sources listed in `reference/nx-workspace.md`).
 
 ## Cross-links (do not duplicate)
 
-- The backend of these screens, and why the label of another owner sometimes does not come in the route: `../modulos-backend/reference/escrita-entre-modulos.md` (rule 7).
-- Security on the API side: `../modulos-backend/reference/seguranca.md`.
+- The backend of these screens, and why the label of another owner sometimes does not come in the route: `../modulos-backend/reference/cross-module-writes.md` (rule 7).
+- Security on the API side: `../modulos-backend/reference/security.md`.
 - Names, functions, errors: `../clean-code/`.

@@ -73,6 +73,20 @@ In the scope of the resource it **creates or changes**. Enrollment uses courses 
 
 `shared/data-access/` holds the single transport and the client generated from OpenAPI (`contract.md`). `shared/ui/` is the design system. A component that knows what a "published course" is belongs to the domain and lives in `courses/ui/`.
 
+### The same taxonomy in an Nx workspace
+
+With more than one frontend, each `<scope>/<type>` folder becomes a library; nothing in the taxonomy changes.
+
+| Single application | Nx workspace |
+|---|---|
+| `src/app/` | `apps/web/` (the shell: routes, providers) |
+| `src/courses/data-access/` | `libs/web/courses/data-access/` (tags `platform:web`, `scope:courses`, `type:data-access`) |
+| `src/courses/feature-catalog/` | `libs/web/courses/feature-catalog/` (`type:feature`) |
+| `src/shared/ui/` | `libs/web/shared/ui/` (`scope:shared`, `type:ui`) |
+| pure code usable by another client | `libs/neutral/<name>/` (`platform:agnostic`) |
+
+Layout, tags and constraints: `nx-workspace.md`.
+
 ### The name matches the file
 
 `courses-table.tsx` exports `CoursesTable`. A journey folder carries the name of the use case (`feature-catalog`, `feature-enrollment`), never the name of the technical screen. A suffix says what, never when (`-v2`, `-new`).
@@ -91,5 +105,6 @@ In the scope of the resource it **creates or changes**. Enrollment uses courses 
 ## 5. Cross-links
 
 - Who imports whom, and the lint: `boundaries.md`.
+- The same anatomy as an Nx workspace: `nx-workspace.md`.
 - The generated client `data-access` wraps: `contract.md`.
 - Keys, mutations and the screen hook: `data-and-state.md`.
