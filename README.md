@@ -92,11 +92,26 @@ node sdd-flow-kit/install.mjs your-project --only .claude/skills/speckit-flows,.
 
 Then add the hooks of `template/.specify/extensions.yml` to your `.specify/extensions.yml`.
 
-### Install skills for your agent
+### Install skills for your agent (no Node, no Python)
 
-The skills are plain folders (`SKILL.md` plus references), so they install into any agent that reads the Agent Skills format. Pick the agent with `--agent`; each skill is installed as a unit, with a manifest of hashes, and a failed install leaves nothing half written.
+Download or clone this repository and run the installer for your system. It asks, with a checkbox list in the terminal, **where** to install (the current folder, another folder or your user account), **which agents** you use and **which skills** you want. It needs nothing but what the system already has: PowerShell on Windows, bash on macOS and Linux.
 
-| `--agent` | Project folder | User folder (`--user`) |
+```powershell
+# Windows (PowerShell 5.1 or 7)
+.\install.ps1
+# if scripts are blocked: powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+```bash
+# macOS and Linux
+./install.sh
+```
+
+Keys: up/down move, space selects, `a` toggles all, enter confirms, `q` quits.
+
+The skills are plain folders (`SKILL.md` plus references), so they install into any agent that reads the Agent Skills format:
+
+| Agent | Project folder | User folder (user account) |
 |---|---|---|
 | `claude` | `.claude/skills` | `~/.claude/skills` |
 | `kiro` | `.kiro/skills` | `$KIRO_HOME/skills`, default `~/.kiro/skills` |
@@ -106,23 +121,29 @@ The skills are plain folders (`SKILL.md` plus references), so they install into 
 | `gemini` | `.gemini/skills` | `~/.gemini/skills` |
 | `agents` | `.agents/skills` (the shared folder; same target as `codex`) | `~/.agents/skills` |
 
-`both` means `claude` plus `kiro`; `all` means every agent above; several agents go separated by commas (`--agent claude,gemini`). Agents that share a folder are installed once.
+To skip the questions, pass flags (bash: `--project`, `--agent`, `--skills`, `--user`, `--dry-run`, `--force`, `--check`; PowerShell: `-Project`, `-Agent`, `-Skills`, `-User`, `-DryRun`, `-Force`, `-Check`):
 
 ```bash
-node sdd-flow-kit/install.mjs your-project --agent kiro --skills mobile-modules,frontend-modules --dry-run   # the plan (add --json for a machine-readable plan)
-node sdd-flow-kit/install.mjs your-project --agent kiro --skills mobile-modules,frontend-modules             # installs into your-project/.kiro/skills
-node sdd-flow-kit/install.mjs your-project --agent cursor,copilot --skills mobile-modules                     # several agents at once
-node sdd-flow-kit/install.mjs your-project --agent kiro --skills mobile-modules,frontend-modules --check     # verifies the copy: exit 0 conforming, 1 drift
-node sdd-flow-kit/install.mjs --user --agent codex --skills mobile-modules                                   # into ~/.agents/skills
+./install.sh --project ~/code/my-app --agent cursor,gemini --skills mobile-modules,frontend-modules
+./install.sh --project ~/code/my-app --agent cursor,gemini --skills mobile-modules,frontend-modules --check   # exit 0 conforming, 1 drift
+./install.sh --user --agent codex --skills mobile-modules --dry-run                                           # the plan, nothing written
 ```
 
-- Without `--skills`, the installer uses the user list (`clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze`, `flow-walkthrough`); name any other skill (for example `speckit-tables`) explicitly.
+```powershell
+.\install.ps1 -Project C:\code\my-app -Agent cursor,gemini -Skills mobile-modules,frontend-modules
+.\install.ps1 -Project C:\code\my-app -Agent cursor,gemini -Skills mobile-modules,frontend-modules -Check
+```
+
+`both` means `claude` plus `kiro`; `all` means every agent above. Agents that share a folder are installed once.
+
+- Each skill is installed as a unit, and an update replaces the whole skill and removes files that no longer exist in the kit.
 - With several agents, all targets are written or none (rollback on failure).
-- A skill you edited locally, or one installed without a manifest, is a **conflict** and is not overwritten; `--force` replaces it.
-- An update replaces the whole skill and removes files that no longer exist in the kit.
-- `--check` reads only: it compares the exact file set and hashes with the kit, rejects stale files and a missing manifest, and, with several agents, requires the manifests to agree.
-- The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file.
-- Without `--agent` and `--skills`, the installer keeps its original behaviour (copies `template/` into `.claude`).
+- A skill you edited locally, or one installed without a manifest, is a **conflict** and is not overwritten; `--force` / `-Force` replaces it.
+- `--check` / `-Check` only reads: it compares the exact file set and hashes with the kit, rejects stale files and a missing manifest.
+- The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file. The three installers (`install.sh`, `install.ps1`, `install.mjs`) write and read the same format.
+- Without `--skills`, the default set is `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough`. The `speckit-*` skills are listed too, but they depend on `.specify/`; use the full project installer below for those.
+
+`node install.mjs` (Node 18+) remains for copying the whole `template/` into a project (spec-kit setup, hooks, config) and accepts the same `--agent` / `--skills` / `--check` flags.
 **Skills for every project** (optional): `node install.mjs --user` copies `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough` to `~/.claude/skills`. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
 
 ## Configure
