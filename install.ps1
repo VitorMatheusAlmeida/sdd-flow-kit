@@ -1,7 +1,8 @@
-# sdd-flow-kit skill installer for Windows (also runs on PowerShell 7 everywhere).
+# sdd-flow-kit installer for Windows (also runs on PowerShell 7 everywhere).
 # Needs nothing but PowerShell, which ships with Windows: no Node, no Python.
 #
-#   .\install.ps1                         interactive: pick where, which agents, which skills (checkbox in the terminal)
+#   .\install.ps1                         interactive: the whole kit or only skills; where, which agents, which skills
+#   .\install.ps1 -Template -Project <dir> [-Only <prefix,...>] [-DryRun] [-Force]   the whole template\ into a project
 #   .\install.ps1 -Agent cursor,gemini -Skills mobile-modules [-Project <dir> | -User] [-DryRun] [-Force] [-Check]
 #
 # If scripts are blocked:  powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -9,8 +10,9 @@
 # Agents: claude (.claude\skills), kiro (.kiro\skills), codex and agents (.agents\skills), cursor (.cursor\skills),
 #         copilot (.github\skills), gemini (.gemini\skills); both = claude + kiro; all = every agent.
 # User folders (-User): ~\.claude, $env:KIRO_HOME or ~\.kiro, ~\.agents, ~\.cursor, ~\.copilot, ~\.gemini (all under skills\).
-# Each skill is installed as a unit, with a manifest of hashes (.sdd-flow-kit-manifest.json, the same format as install.sh
-# and install.mjs). A skill you edited, or installed without a manifest, is a conflict and is kept unless -Force.
+# -Template copies template\ without overwriting existing files (listed instead) unless -Force.
+# Each skill is installed as a unit, with a manifest of hashes (.sdd-flow-kit-manifest.json, the same format as install.sh).
+# A skill you edited, or installed without a manifest, is a conflict and is kept unless -Force.
 # Exit codes: 0 ok / conforming, 1 conflict, drift or failure, 2 invalid usage.
 [CmdletBinding()]
 param(
@@ -20,7 +22,9 @@ param(
     [switch]$User,
     [switch]$DryRun,
     [switch]$Force,
-    [switch]$Check
+    [switch]$Check,
+    [switch]$Template,
+    [string[]]$Only = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -186,14 +190,68 @@ function Select-One([string]$Title, [string[]]$Items) {
     }
 }
 
+# ---------------------------------------------------------------- whole kit (template\) into a project
+# Copies every file of template\ that does not exist yet in the project; an existing file is kept and listed
+# (merge it by hand), unless -Force. -Only limits the copy to paths starting with the given prefixes.
+function Install-Template([string]$Target) {
+    $src = Join-Path $Kit 'template'
+    if (-not (Test-Path -LiteralPath $src -PathType Container)) { Stop-Kit "template\ not found at $src. Run this script from a full copy of the kit." }
+    if (-not $Target -or -not (Test-Path -LiteralPath $Target -PathType Container)) { Stop-Kit "Project folder not found: $Target" }
+    $Target = (Resolve-Path -LiteralPath $Target).Path.TrimEnd('\')
+    if ($Target -eq $Kit.TrimEnd('\')) { Stop-Kit 'The target is the kit itself. Pass your repository.' }
+    $prefixes = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim().TrimEnd('/', '\').Replace('\', '/') })
+    $srcFull = (Resolve-Path -LiteralPath $src).Path.TrimEnd('\')
+    $copied = 0; $over = 0; $kept = @()
+    foreach ($file in (Get-ChildItem -LiteralPath $srcFull -Recurse -File -Force | Sort-Object FullName)) {
+        $rel = $file.FullName.Substring($srcFull.Length + 1).Replace('\', '/')
+        if ($prefixes.Count -gt 0 -and -not ($prefixes | Where-Object { $rel -eq $_ -or $rel.StartsWith("$_/") })) { continue }
+        $to = Join-Path $Target $rel
+        if (Test-Path -LiteralPath $to) {
+            if (-not $Force) { $kept += $rel; continue }
+            $over++
+        }
+        $copied++
+        if (-not $DryRun) {
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
+            Copy-Item -LiteralPath $file.FullName -Destination $to -Force
+        }
+    }
+    $verb = if ($DryRun) { 'to copy' } else { 'copied' }
+    $line = "$copied file(s) $verb"
+    if ($over -gt 0) { $line += " ($over overwritten)" }
+    Write-Host "$line."
+    if ($kept.Count -gt 0) {
+        Write-Host ''
+        Write-Host 'These files already exist and were kept (merge by hand, or use -Force):'
+        $kept | ForEach-Object { Write-Host "  - $_" }
+    }
+    Write-Host ''
+    Write-Host 'Next steps (README > Configure):'
+    Write-Host "  1. Fill in $(Join-Path $Target 'sdd.config.json')"
+    Write-Host '  2. Write the project principles with the speckit-constitution skill'
+    exit 0
+}
+
 # ---------------------------------------------------------------- inputs
+if ($Template) { Install-Template $Project }
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { Stop-Kit "Skills not found at $Source. Run this script from a full copy of the kit." }
 $Available = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | Sort-Object Name | ForEach-Object Name)
 
 $needAsk = ($Agent.Count -eq 0) -or ($Skills.Count -eq 0) -or ((-not $User) -and (-not $Project))
 if ($needAsk) {
     if (-not (Test-Interactive)) { Stop-Kit 'Not a terminal: pass -Agent, -Skills and -Project <dir> (or -User). See the header of this script.' }
-    Write-Host 'sdd-flow-kit: install skills into your own repository'
+    Write-Host 'sdd-flow-kit: install into your own repository'
+    if ((-not $User) -and $Agent.Count -eq 0 -and $Skills.Count -eq 0) {
+        $what = Select-One 'What do you want to install?' @('only skills', 'the whole kit (spec-kit, skills, hooks, config)')
+        if ($what -eq 1) {
+            if (-not $Project) {
+                $here = (Get-Location).Path
+                $where = Select-One 'Into which repository?' @("this folder ($here)", 'another folder')
+                $Project = if ($where -eq 0) { $here } else { Read-Host 'Folder of the repository' }
+            }
+            Install-Template $Project
+        }
+    }
     if ((-not $User) -and (-not $Project)) {
         $here = (Get-Location).Path
         $choice = Select-One 'Where do you want the skills?' @("this folder ($here)", 'another folder', 'my user account (every project)')
@@ -218,6 +276,12 @@ if ($needAsk) {
 if ($Agent.Count -eq 0) { $Agent = @('claude') }
 if ($Skills.Count -eq 0) { $Skills = $DefaultSkills }
 $Skills = @($Skills | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() })
+# The module skills and code-analyze link to clean-code: it always goes with them.
+$linksToCleanCode = @($Skills | Where-Object { @('modulos-backend', 'frontend-modules', 'mobile-modules', 'code-analyze') -contains $_ })
+if ($linksToCleanCode.Count -gt 0 -and $Skills -notcontains 'clean-code') {
+    $Skills = @('clean-code') + $Skills
+    Write-Host "Adding clean-code: $($linksToCleanCode[0]) links to it."
+}
 $Agents = Expand-Agents $Agent
 
 $Base = ''

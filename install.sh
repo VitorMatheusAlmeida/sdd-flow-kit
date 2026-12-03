@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# sdd-flow-kit skill installer for macOS and Linux. Needs only bash and the tools every system has
+# sdd-flow-kit installer for macOS and Linux. Needs only bash and the tools every system has
 # (find, awk, sed, a sha256 tool); no Node, no Python.
 #
-#   ./install.sh                         # interactive: pick where, which agents, which skills (checkbox in the terminal)
+#   ./install.sh                         # interactive: the whole kit or only skills; where, which agents, which skills
+#   ./install.sh --template --project <dir> [--only <prefix,...>] [--dry-run] [--force]   # the whole template/ into a project
 #   ./install.sh --agent cursor,gemini --skills mobile-modules [--project <dir> | --user] [--dry-run] [--force] [--check]
 #
 # Agents: claude (.claude/skills), kiro (.kiro/skills), codex and agents (.agents/skills), cursor (.cursor/skills),
 #         copilot (.github/skills), gemini (.gemini/skills); both = claude + kiro; all = every agent.
 # User folders (--user): ~/.claude, $KIRO_HOME or ~/.kiro, ~/.agents, ~/.cursor, ~/.copilot, ~/.gemini (all under skills/).
-# Each skill is installed as a unit, with a manifest of hashes (.sdd-flow-kit-manifest.json, same format as install.mjs).
+# --template copies template/ without overwriting existing files (listed instead) unless --force.
+# Each skill is installed as a unit, with a manifest of hashes (.sdd-flow-kit-manifest.json, same format as install.ps1).
 # A skill you edited, or installed without a manifest, is a conflict and is kept unless --force.
 # Exit codes: 0 ok / conforming, 1 conflict, drift or failure, 2 invalid usage.
 
@@ -156,8 +158,44 @@ write_manifest() { # path agent agents commit dirty entries-file
   } > "$tmp" && mv "$tmp" "$path"
 }
 
+# ---------------------------------------------------------------- whole kit (template/) into a project
+# Copies every file of template/ that does not exist yet in the project; an existing file is kept and listed
+# (merge it by hand), unless --force. --only limits the copy to paths starting with the given prefixes.
+template_install() {
+  local target="$1" src="$KIT/template" copied=0 over=0 kept="" rel p match
+  [ -d "$src" ] || die "template/ not found at $src. Run this script from a full copy of the kit."
+  [ -n "$target" ] && [ -d "$target" ] || die "Project folder not found: ${target:-<none>}"
+  target="$(cd "$target" && pwd)"
+  [ "$target" != "$KIT" ] || die "The target is the kit itself. Pass your repository."
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    if [ -n "$ONLY" ]; then
+      match=0
+      for p in $ONLY; do p="${p%/}"; case "$rel" in "$p"|"$p"/*) match=1;; esac; done
+      [ $match -eq 1 ] || continue
+    fi
+    if [ -e "$target/$rel" ]; then
+      if [ $FORCE -eq 0 ]; then kept="$kept
+  - $rel"; continue; fi
+      over=$((over + 1))
+    fi
+    copied=$((copied + 1))
+    if [ $DRY -eq 0 ]; then
+      mkdir -p "$target/$(dirname "$rel")" && cp "$src/$rel" "$target/$rel" || die "Copy of $rel failed." 1
+    fi
+  done <<LIST
+$(cd "$src" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+LIST
+  if [ $DRY -eq 1 ]; then printf '%s file(s) to copy' "$copied"; else printf '%s file(s) copied' "$copied"; fi
+  [ $over -gt 0 ] && printf ' (%s overwritten)' "$over"
+  printf '.\n'
+  [ -n "$kept" ] && printf '\nThese files already exist and were kept (merge by hand, or use --force):%s\n' "$kept"
+  printf '\nNext steps (README > Configure):\n  1. Fill in %s/sdd.config.json\n  2. Write the project principles with the speckit-constitution skill\n' "$target"
+  exit 0
+}
+
 # ---------------------------------------------------------------- arguments
-PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0
+PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --project) PROJECT="${2:-}"; shift 2;;
@@ -167,11 +205,14 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift;;
     --force) FORCE=1; shift;;
     --check) CHECK=1; shift;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
+    --template) TEMPLATE=1; shift;;
+    --only) ONLY="$(printf '%s' "${2:-}" | tr ',' ' ')"; shift 2;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
     *) if [ -z "$PROJECT" ] && [ -d "$1" ]; then PROJECT="$1"; shift; else die "Unknown argument: $1 (see --help)"; fi;;
   esac
 done
 
+[ $TEMPLATE -eq 1 ] && template_install "$PROJECT"
 [ -d "$SOURCE" ] || die "Skills not found at $SOURCE. Run this script from a full copy of the kit."
 AVAILABLE=""
 for d in "$SOURCE"/*/; do [ -f "${d}SKILL.md" ] && AVAILABLE="$AVAILABLE $(basename "$d")"; done
@@ -189,7 +230,18 @@ if [ $NEED_ASK -eq 1 ] && [ $INTERACTIVE -eq 0 ]; then
 fi
 
 if [ $NEED_ASK -eq 1 ]; then
-  printf 'sdd-flow-kit: install skills into your own repository\n' >&2
+  printf 'sdd-flow-kit: install into your own repository\n' >&2
+  if [ $USER_MODE -eq 0 ] && [ -z "$AGENT$SKILLS" ]; then
+    what="$(select_one "What do you want to install?" "only_skills the_whole_kit_(spec-kit,_skills,_hooks,_config)")"
+    case "$what" in
+      the_whole_kit*)
+        if [ -z "$PROJECT" ]; then
+          where="$(select_one "Into which repository?" "this_folder_($PWD) another_folder")"
+          case "$where" in this_folder*) PROJECT="$PWD";; *) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";; esac
+        fi
+        template_install "$PROJECT";;
+    esac
+  fi
   if [ $USER_MODE -eq 0 ] && [ -z "$PROJECT" ]; then
     scope="$(select_one "Where do you want the skills?" "this_folder_($PWD) another_folder my_user_account_(every_project)")"
     case "$scope" in
@@ -210,6 +262,15 @@ fi
 
 [ -n "$AGENT" ] || AGENT="claude"
 [ -n "$SKILLS" ] || SKILLS="$DEFAULT_SKILLS"
+# The module skills and code-analyze link to clean-code: it always goes with them.
+case " $SKILLS " in
+  *" clean-code "*) ;;
+  *) for s in $SKILLS; do
+       case "$s" in modulos-backend|frontend-modules|mobile-modules|code-analyze)
+         SKILLS="clean-code $SKILLS"; echo "Adding clean-code: $s links to it." >&2; break;;
+       esac
+     done;;
+esac
 AGENTS="$(expand_agents "$AGENT")"
 AGENTS="${AGENTS# }"
 if [ $USER_MODE -eq 0 ]; then
