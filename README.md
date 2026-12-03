@@ -7,7 +7,7 @@ A drop-in **spec-driven development** setup for [Claude Code](https://claude.com
 - **Table diagrams** per feature (`speckit-tables`): one `tabelas.planejado.dbml` to paste into [dbdiagram.io](https://dbdiagram.io), with only the tables of the spec as they will be (new and changed), the tables they reference and the enums they use, so it opens on its own. A checker lists what changes against the current schema; your edits made in dbdiagram are judged before they are kept.
 - **Findings menu** after every analysis (`speckit-triage`): `/speckit-analyze` ends in a selectable menu, one question per finding, explaining what is wrong and why it matters, with the solution options (recommended first); the chosen ones are applied to the feature artifacts.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
-- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security) and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
+- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security, plus the Nx workspace for several frontends), `mobile-modules` (React Native + Expo for iOS and Android: stack choice and tool reliability, scope × type with device adapters, platform boundaries, contract package and compatibility window, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
 - **Project hygiene**: husky hooks that lint and run **only the tests related to the staged files**, Conventional Commits, ESLint architecture rules, issue and PR templates.
 
 Every project fact has one owner: what the code, the seed or an env file already states is read from there, and `sdd.config.json` holds only what no other file owns. No skill hard-codes a path, an account or a rule of your project.
@@ -45,7 +45,7 @@ sdd-flow-kit/
 │   │   ├── speckit-tables/     # dbdiagram tables
 │   │   ├── speckit-triage/     # selectable menu of the analysis findings
 │   │   ├── flow-walkthrough/   # 18 points, matrix, scan scripts (Node, no dependencies)
-│   │   ├── clean-code/  modulos-backend/  frontend-modules/  code-analyze/
+│   │   ├── clean-code/  modulos-backend/  frontend-modules/  mobile-modules/  code-analyze/
 │   ├── .specify/
 │   │   ├── extensions.yml      # hooks that call speckit-flows, speckit-tables and speckit-triage
 │   │   ├── sdd.config.schema.json
@@ -92,7 +92,38 @@ node sdd-flow-kit/install.mjs your-project --only .claude/skills/speckit-flows,.
 
 Then add the hooks of `template/.specify/extensions.yml` to your `.specify/extensions.yml`.
 
-**Skills for every project** (optional): `node install.mjs --user` copies `clean-code`, `modulos-backend`, `frontend-modules`, `code-analyze` and `flow-walkthrough` to `~/.claude/skills`. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
+### Install skills for your agent
+
+The skills are plain folders (`SKILL.md` plus references), so they install into any agent that reads the Agent Skills format. Pick the agent with `--agent`; each skill is installed as a unit, with a manifest of hashes, and a failed install leaves nothing half written.
+
+| `--agent` | Project folder | User folder (`--user`) |
+|---|---|---|
+| `claude` | `.claude/skills` | `~/.claude/skills` |
+| `kiro` | `.kiro/skills` | `$KIRO_HOME/skills`, default `~/.kiro/skills` |
+| `codex` | `.agents/skills` | `~/.agents/skills` |
+| `cursor` | `.cursor/skills` | `~/.cursor/skills` |
+| `copilot` | `.github/skills` | `~/.copilot/skills` |
+| `gemini` | `.gemini/skills` | `~/.gemini/skills` |
+| `agents` | `.agents/skills` (the shared folder; same target as `codex`) | `~/.agents/skills` |
+
+`both` means `claude` plus `kiro`; `all` means every agent above; several agents go separated by commas (`--agent claude,gemini`). Agents that share a folder are installed once.
+
+```bash
+node sdd-flow-kit/install.mjs your-project --agent kiro --skills mobile-modules,frontend-modules --dry-run   # the plan (add --json for a machine-readable plan)
+node sdd-flow-kit/install.mjs your-project --agent kiro --skills mobile-modules,frontend-modules             # installs into your-project/.kiro/skills
+node sdd-flow-kit/install.mjs your-project --agent cursor,copilot --skills mobile-modules                     # several agents at once
+node sdd-flow-kit/install.mjs your-project --agent kiro --skills mobile-modules,frontend-modules --check     # verifies the copy: exit 0 conforming, 1 drift
+node sdd-flow-kit/install.mjs --user --agent codex --skills mobile-modules                                   # into ~/.agents/skills
+```
+
+- Without `--skills`, the installer uses the user list (`clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze`, `flow-walkthrough`); name any other skill (for example `speckit-tables`) explicitly.
+- With several agents, all targets are written or none (rollback on failure).
+- A skill you edited locally, or one installed without a manifest, is a **conflict** and is not overwritten; `--force` replaces it.
+- An update replaces the whole skill and removes files that no longer exist in the kit.
+- `--check` reads only: it compares the exact file set and hashes with the kit, rejects stale files and a missing manifest, and, with several agents, requires the manifests to agree.
+- The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file.
+- Without `--agent` and `--skills`, the installer keeps its original behaviour (copies `template/` into `.claude`).
+**Skills for every project** (optional): `node install.mjs --user` copies `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough` to `~/.claude/skills`. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
 
 ## Configure
 
