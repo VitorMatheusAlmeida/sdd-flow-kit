@@ -2,36 +2,22 @@
 
 ## Principle
 
-Imports are limited along three axes: **platform**, **type** and **scope**. The rules are written so that a linter can enforce them (with Nx, `@nx/enforce-module-boundaries` over project tags), and each one is proven by firing it against a violation before it is adopted. Lint runs at `error`, never `warn`.
+Imports are limited along two axes, **type** and **scope**, and enforced by lint at `error`. Each rule is proven by firing it against a violation before it is adopted. A boundary that only review watches decays.
 
 ## Why
 
-A boundary that only review watches decays. A shared file that imports React Native in a package the web app also uses breaks the web build. A UI component that fetches data cannot be reused or tested. Boundaries make the arrangement survive turnover.
-
-## By platform
-
-| From | May import |
-|---|---|
-| `platform:mobile` | `platform:mobile`, `platform:agnostic` |
-| `platform:web` | `platform:web`, `platform:agnostic` |
-| `platform:agnostic` | `platform:agnostic` only |
-
-**May cross between web and mobile:**
-
-- the published contract package (types and OpenAPI document, no runtime);
-- pure utilities that touch no React, DOM, React Native, network, storage, cache or environment.
-
-**Never shared:** UI, navigation, local authentication, the configured HTTP client, query keys and cache, hooks, forms, features and view models, global state, persistence, analytics, crash reporting, business rules.
+A UI component that fetches data cannot be reused or tested. A `data-access` that reads another scope's cache creates a second owner for the same key. A driver that knows a resource turns shared code into a hidden dependency of one journey.
 
 ## By type
 
 | Type | May import |
 |---|---|
-| `feature` | `ui`, `data-access`, `util`, platform interfaces; **never another `feature`** |
+| `app` | `feature`, `ui`, `util` |
+| `feature` | `ui`, `data-access`, `util`, `platform`; **never another `feature`** |
 | `ui` | `ui`, `util` |
-| `data-access` | `data-access` of the same scope and of `shared`, `util` |
-| `util` | `util` |
-| `platform` | `util`; knows no domain |
+| `data-access` | `data-access` of the same scope and of `shared`, `util`, `platform` |
+| `util` | `util` of the same scope and of `shared` |
+| `platform` | `util` of `shared`; knows no domain and no HTTP client |
 
 A block reused by two journeys goes down to `ui` plus `data-access`, and each journey assembles it.
 
@@ -42,7 +28,37 @@ A block reused by two journeys goes down to `ui` plus `data-access`, and each jo
 - `shared` imports no scope.
 - No cycles. No `index.ts` barrel per folder.
 
-The "feature composes scopes, data-access does not" rule is written with an `allSourceTags` constraint per scope (see `../../frontend-modules/reference/nx-workspace.md`).
+## Configuration (`eslint-plugin-boundaries`)
+
+```js
+// eslint.config.mjs (excerpt)
+settings: {
+  'boundaries/elements': [
+    { type: 'app', pattern: 'src/app/**' },
+    { type: 'platform', pattern: 'src/shared/platform/*/**', capture: ['capability'] },
+    { type: 'feature', pattern: 'src/*/feature-*/**', capture: ['scope', 'name'] },
+    { type: 'ui', pattern: 'src/*/ui/**', capture: ['scope'] },
+    { type: 'data-access', pattern: 'src/*/data-access/**', capture: ['scope'] },
+    { type: 'util', pattern: 'src/*/util/**', capture: ['scope'] },
+  ],
+},
+rules: {
+  'boundaries/element-types': ['error', {
+    default: 'disallow',
+    rules: [
+      { from: 'app', allow: ['feature', 'ui', 'util'] },
+      { from: 'feature', allow: ['ui', 'data-access', 'util', 'platform'] },
+      { from: 'ui', allow: ['ui', 'util'] },
+      { from: 'data-access', allow: [['data-access', { scope: '${from.scope}' }], ['data-access', { scope: 'shared' }], 'util', 'platform'] },
+      { from: 'util', allow: [['util', { scope: '${from.scope}' }], ['util', { scope: 'shared' }]] },
+      { from: 'platform', allow: [['util', { scope: 'shared' }]] },
+    ],
+  }],
+  'import/no-cycle': 'error',
+},
+```
+
+With Nx, the equivalent is `@nx/enforce-module-boundaries` with `scope:*` and `type:*` tags, adding `type:platform`.
 
 ## Numbered violations
 
@@ -53,9 +69,9 @@ The "feature composes scopes, data-access does not" rule is written with an `all
 | MM-02.3 | a `ui` imports `data-access`, `feature` or `platform` |
 | MM-02.4 | a `util` imports anything but `util` |
 | MM-02.5 | `shared` imports a scope |
-| MM-02.6 | a platform adapter imports domain code |
-| MM-02.7 | mobile code imports web code (or a `platform:web` project) |
-| MM-02.8 | a neutral utility imports React Native, DOM, network, storage or cache |
+| MM-02.6 | a `platform` driver imports domain code or the HTTP client |
+| MM-02.7 | the mobile app imports code of another app in the repository |
+| MM-02.8 | code shared with another app touches React Native, DOM, network, storage or environment |
 | MM-02.9 | an import cycle or an `index.ts` barrel |
 
 ## Example
@@ -63,37 +79,30 @@ The "feature composes scopes, data-access does not" rule is written with an `all
 Violation of MM-02.3 (a UI component fetching data):
 
 ```tsx
-// enrollments/ui/enrollment-pass-card.tsx
-import { useEnrollmentPass } from '../data-access/enrollments.queries'; // MM-02.3
+// enrollments/ui/lesson-row.tsx
+import { useLessons } from '../data-access/enrollments.queries'; // MM-02.3
 
-export function EnrollmentPassCard({ id }: { id: string }) {
-  const { data } = useEnrollmentPass(id);
-  return <Text>{data?.courseTitle}</Text>;
+export function LessonRow({ enrollmentId }: { enrollmentId: number }) {
+  const { data } = useLessons(enrollmentId);
+  return <Text>{data?.[0].title}</Text>;
 }
 ```
 
 Conformant: the `feature` fetches and hands props down.
 
 ```tsx
-export function EnrollmentPassCard({ courseTitle, qrPayload, validUntil }: Props) {
+export function LessonRow({ title, durationLabel, completed, onComplete, pending }: Props) {
   return <View>{/* presents only */}</View>;
 }
 ```
 
 ## Checklist
 
-- MM-02.1 to MM-02.9 as numbered above, each firing against its fixture;
-- no tag-less project, so no import escapes the rules (MM-10.4);
-- lint at `error`;
+- MM-02.1 to MM-02.9 as numbered above;
+- MM-10.4 the rules are in the lint at `error`, with cycles forbidden, each fired against a violating fixture;
 - a documented exception carries its reason (`TODO(<axis>): <reason>`).
-
-## Cross-links
-
-- Equivalent web rules: `../../frontend-modules/reference/boundaries.md`.
-- Tags and `depConstraints` configuration: `../../frontend-modules/reference/nx-workspace.md`.
-- Anatomy: [`workspace-and-anatomy.md`](workspace-and-anatomy.md).
 
 ## Sources
 
+- [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries)
 - [Nx module boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Nx project graph](https://nx.dev/docs/features/explore-graph)
