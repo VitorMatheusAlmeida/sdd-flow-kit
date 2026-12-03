@@ -80,4 +80,4 @@ class EnrollmentCheckout { constructor(private readonly gateway: PaymentGateway)
 - `objetos-e-dados.md` — classe coesa esconde dados e expõe comportamento (é "objeto", não saco de dados).
 - `fronteiras.md` — depender de abstração começa por encapsular o terceiro atrás da **sua** interface.
 - `smells.md` — "classe grande", "nome genérico" e "baixa coesão" são cheiros desta peça.
-- `../../modulos-backend/reference/anatomia-do-modulo.md` — o que vai em cada uma das três camadas.
+- `../../modulos-backend/reference/module-anatomy.md` — o que vai em cada uma das três camadas.

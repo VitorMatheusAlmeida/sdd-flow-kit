@@ -96,4 +96,4 @@ const startEditing = (lesson: Lesson) => setEditingLesson(lesson);
 - `nomes.md` — a metáfora do jornal começa num nome de arquivo que já diz do que se trata.
 - `comentarios.md` — banner e separador feitos de comentário são ruído; linha em branco e ordem fixa resolvem.
 - `smells.md` — arquivo gigante e ordem vertical bagunçada são cheiros da família **G**.
-- `../../modulos-backend/reference/submodulos.md` — onde o arquivo grande se divide.
+- `../../modulos-backend/reference/submodules.md` — onde o arquivo grande se divide.

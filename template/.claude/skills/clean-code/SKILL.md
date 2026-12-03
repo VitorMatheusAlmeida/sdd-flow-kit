@@ -19,7 +19,7 @@ Ao mexer num trecho fora do padrão:
 
 **Precedência:** dentro da função — nome, tamanho, comentário, formatação, teste — vale esta skill. Em estrutura de módulo, camadas, fronteiras entre módulos, nomes de operação e erros, vale a `modulos-backend`.
 
-**Idioma:** identificadores em **inglês**; mensagem que chega ao usuário e comentário em **pt-BR**. Todo exemplo das peças usa o domínio fictício de `../modulos-backend/reference/gabarito.md` (cursos, aulas, matrículas).
+**Idioma:** identificadores em **inglês**; mensagem que chega ao usuário e comentário em **pt-BR**. Todo exemplo das peças usa o domínio fictício de `../modulos-backend/reference/worked-example.md` (cursos, aulas, matrículas).
 
 ## Modelo mental
 

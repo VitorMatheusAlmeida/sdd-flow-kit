@@ -36,7 +36,7 @@ interface PaymentGateway {
 class StripePaymentGateway implements PaymentGateway { /* adapta a Stripe */ }
 // NestJS: injeta por token; trocar de gateway não toca em quem usa
 ```
-É o mesmo desenho das portas entre módulos: quem consome declara a interface, quem implementa se adapta a ela (`../../modulos-backend/reference/propriedade-de-tabelas.md`).
+É o mesmo desenho das portas entre módulos: quem consome declara a interface, quem implementa se adapta a ela (`../../modulos-backend/reference/table-ownership.md`).
 
 ### 3. Learning Test: aprenda a lib num teste isolado
 Escreva um teste curto que exercita a API de terceiro **do jeito que você vai usar**. Custa quase nada (você ia aprender a API de qualquer forma) e vira **alarme** quando a lib muda de versão.
@@ -77,4 +77,4 @@ async findById(id: number) {
 - `tratamento-erros.md` — o erro do ORM não atravessa o módulo: o filtro global responde de forma genérica.
 - `objetos-e-dados.md` — o tipo seu na fronteira é a estrutura de dados que você controla.
 - `testes-limpos.md` — learning tests seguem o F.I.R.S.T como qualquer teste.
-- `../../modulos-backend/reference/propriedade-de-tabelas.md` — portas e adapters entre módulos: a mesma fronteira, dentro do sistema.
+- `../../modulos-backend/reference/table-ownership.md` — portas e adapters entre módulos: a mesma fronteira, dentro do sistema.

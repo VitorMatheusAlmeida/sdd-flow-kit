@@ -6,46 +6,46 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Estrutura e camadas (backend) — `modulos-backend`
 
-- [ ] Um controller, um service e um repository por pasta; crescimento virou submódulo nomeado, sem `services/`, `controllers/` ou `repositories/`? → `anatomia-do-modulo.md`, `submodulos.md`
-- [ ] Controller sem regra; service sem client do banco e sem tipos `Prisma.*`; só repositório e `adapters/` tocam o Prisma? → `anatomia-do-modulo.md`
-- [ ] Cada tabela consultada só pelo repositório do dono; dado de outro módulo por porta declarada pelo consumidor, sem `include` atravessando? → `propriedade-de-tabelas.md`
-- [ ] Filho não importa o pai; nenhum `forwardRef`; fluxo que cruza é coordenado pelo pai, com o dado por argumento? → `submodulos.md`
-- [ ] Nomes de operação do vocabulário (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) ou de propósito; privados `assert*`/`compute*`? → `vocabulario-e-ordem.md`
-- [ ] Fila e agendamento entram por `<modulo>.jobs.ts`, que só delega? → `cache-e-filas.md`
-- [ ] Log em JSON com `requestId` (levado também ao job) e `GET /health` com banco e Redis? → `anatomia-do-modulo.md`
+- [ ] Um controller, um service e um repository por pasta; crescimento virou submódulo nomeado, sem `services/`, `controllers/` ou `repositories/`? → `module-anatomy.md`, `submodules.md`
+- [ ] Controller sem regra; service sem client do banco e sem tipos `Prisma.*`; só repositório e `adapters/` tocam o Prisma? → `module-anatomy.md`
+- [ ] Cada tabela consultada só pelo repositório do dono; dado de outro módulo por porta declarada pelo consumidor, sem `include` atravessando? → `table-ownership.md`
+- [ ] Filho não importa o pai; nenhum `forwardRef`; fluxo que cruza é coordenado pelo pai, com o dado por argumento? → `submodules.md`
+- [ ] Nomes de operação do vocabulário (`findAll`, `findOne`, `findById`, `create`, `update`, `delete`) ou de propósito; privados `assert*`/`compute*`? → `operation-vocabulary-and-order.md`
+- [ ] Fila e agendamento entram por `<modulo>.jobs.ts`, que só delega? → `cache-and-queues.md`
+- [ ] Log em JSON com `requestId` (levado também ao job) e `GET /health` com banco e Redis? → `module-anatomy.md`
 
 ## Escrita entre módulos (backend) — `modulos-backend`
 
-- [ ] Cada transação grava as tabelas de um dono só; nenhum `tx`, tipo do ORM ou contexto de transação em service, porta ou adapter? → `escrita-entre-modulos.md`
-- [ ] Agregado pequeno (só a invariante); transação com mais de um agregado tem a invariante escrita no método e na spec? → `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`
-- [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida? → `escrita-entre-modulos.md`
-- [ ] Passo que pode ser recusado por regra de negócio virou etapa própria? → `escrita-entre-modulos.md`
-- [ ] Passo externo irreversível é o pivô: compensáveis com compensação escrita antes, só repetíveis depois? → `escrita-entre-modulos.md`
-- [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente; a que não pode se perder vai pelo outbox na mesma transação, não por fila chamada depois? → `escrita-entre-modulos.md`, `cache-e-filas.md`
-- [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `escrita-entre-modulos.md`, `propriedade-de-tabelas.md`
-- [ ] Entidade editada por tela grava só se o `updatedAt` lido não mudou (409 se mudou); contador por update atômico? → `modelagem-prisma.md`
+- [ ] Cada transação grava as tabelas de um dono só; nenhum `tx`, tipo do ORM ou contexto de transação em service, porta ou adapter? → `cross-module-writes.md`
+- [ ] Agregado pequeno (só a invariante); transação com mais de um agregado tem a invariante escrita no método e na spec? → `table-ownership.md`, `cross-module-writes.md`
+- [ ] Requisição que encadeia donos verifica toda recusa de negócio antes da primeira escrita, deixa estado válido a cada passo e retoma ao ser repetida? → `cross-module-writes.md`
+- [ ] Passo que pode ser recusado por regra de negócio virou etapa própria? → `cross-module-writes.md`
+- [ ] Passo externo irreversível é o pivô: compensáveis com compensação escrita antes, só repetíveis depois? → `cross-module-writes.md`
+- [ ] Consequência (e-mail, aviso, link, convite) depois do commit e idempotente; a que não pode se perder vai pelo outbox na mesma transação, não por fila chamada depois? → `cross-module-writes.md`, `cache-and-queues.md`
+- [ ] Grafo apontando para o módulo mais estável; leitura contra a seta por composição no cliente ou read model declarado? → `cross-module-writes.md`, `table-ownership.md`
+- [ ] Entidade editada por tela grava só se o `updatedAt` lido não mudou (409 se mudou); contador por update atômico? → `prisma-modeling.md`
 
 ## Erros e `null` — `modulos-backend` + `clean-code`
 
-- [ ] Pedido repetido não duplica: chave natural com `@@unique`, ou `Idempotency-Key` onde não há chave natural e repetir custa? → `vocabulario-e-ordem.md`
-- [ ] O service lança a `HttpException` certa (404/409/422/403); o repositório não captura erro do ORM? → `vocabulario-e-ordem.md`
+- [ ] Pedido repetido não duplica: chave natural com `@@unique`, ou `Idempotency-Key` onde não há chave natural e repetir custa? → `operation-vocabulary-and-order.md`
+- [ ] O service lança a `HttpException` certa (404/409/422/403); o repositório não captura erro do ORM? → `operation-vocabulary-and-order.md`
 - [ ] `null` só no retorno de leitura do repositório, convertido em exceção na linha seguinte? → `tratamento-erros.md`
 - [ ] Mensagem em pt-BR, com o conceito de domínio, sem id, nome de campo, constraint ou detalhe do ORM; contexto técnico no log? → `tratamento-erros.md`
 - [ ] Nenhum `catch` vazio; o que não se sabe tratar é relançado? → `tratamento-erros.md`
 
 ## Schema e migration — `modulos-backend`
 
-- [ ] `@@map` em `snake_case` plural, instantes em `Timestamptz`, `createdAt`/`updatedAt` em entidade editável? → `modelagem-prisma.md`
-- [ ] Unicidade e integridade no banco; `onDelete` escolhido pela semântica, `Cascade` sem atravessar domínio? → `modelagem-prisma.md`
-- [ ] Migration faz uma coisa, SQL revisado (sem `DROP` inesperado), compatível para frente quando o deploy não é atômico? → `modelagem-prisma.md`
+- [ ] `@@map` em `snake_case` plural, instantes em `Timestamptz`, `createdAt`/`updatedAt` em entidade editável? → `prisma-modeling.md`
+- [ ] Unicidade e integridade no banco; `onDelete` escolhido pela semântica, `Cascade` sem atravessar domínio? → `prisma-modeling.md`
+- [ ] Migration faz uma coisa, SQL revisado (sem `DROP` inesperado), compatível para frente quando o deploy não é atômico? → `prisma-modeling.md`
 
 ## Consultas e desempenho — `modulos-backend`
 
-- [ ] `select` com o recorte usado; nenhuma consulta dentro de laço; dado alheio em lote? → `consultas.md`
-- [ ] Listagem paginada no banco, `orderBy` determinístico, teto de `pageSize`, `total` com os mesmos filtros? → `consultas.md`
-- [ ] Nenhuma chamada externa dentro de `$transaction`? → `consultas.md`
-- [ ] Cache só com dor medida, no repositório do dono, com chave, prazo e invalidação; nenhuma rota autenticada cacheada por URL? → `cache-e-filas.md`
-- [ ] Job com payload só de ids, `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`), seguro de rodar duas vezes, enfileirado depois do commit? → `cache-e-filas.md`
+- [ ] `select` com o recorte usado; nenhuma consulta dentro de laço; dado alheio em lote? → `queries.md`
+- [ ] Listagem paginada no banco, `orderBy` determinístico, teto de `pageSize`, `total` com os mesmos filtros? → `queries.md`
+- [ ] Nenhuma chamada externa dentro de `$transaction`? → `queries.md`
+- [ ] Cache só com dor medida, no repositório do dono, com chave, prazo e invalidação; nenhuma rota autenticada cacheada por URL? → `cache-and-queues.md`
+- [ ] Job com payload só de ids, `jobId` determinístico com retenção (`removeOnComplete`/`removeOnFail`), seguro de rodar duas vezes, enfileirado depois do commit? → `cache-and-queues.md`
 
 ## Código — `clean-code`
 
@@ -59,32 +59,32 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Testes — `clean-code` + `modulos-backend`
 
-- [ ] Regra nova ou alterada tem teste; o service spec cobre cada exceção; o controller spec só a delegação? → `vocabulario-e-ordem.md`
+- [ ] Regra nova ou alterada tem teste; o service spec cobre cada exceção; o controller spec só a delegação? → `operation-vocabulary-and-order.md`
 - [ ] Testes citados no commit ou no PR existem no diff?
 - [ ] Teste legível, um conceito por `it`, sem relógio real nem rede? → `testes-limpos.md`
 - [ ] Permissão e guarda por rota cobertas no teste de contrato ou no e2e?
 
 ## Dados pessoais e auditoria — `modulos-backend`
 
-- [ ] Escrita relevante grava o rastro na tabela de auditoria do módulo, na mesma transação; o referenciado encerra por estado, sem `DELETE`? → `dados-pessoais.md`
-- [ ] Coluna derivada decidida como referência viva (id) ou retrato (valor congelado, nunca sincronizado)? → `dados-pessoais.md`
-- [ ] Campo pessoal com `@pessoal`/`@sensivel` e finalidade; sensível cifrado pelo `FieldCipher`; guarda e base legal na spec? → `dados-pessoais.md`
+- [ ] Escrita relevante grava o rastro na tabela de auditoria do módulo, na mesma transação; o referenciado encerra por estado, sem `DELETE`? → `personal-data.md`
+- [ ] Coluna derivada decidida como referência viva (id) ou retrato (valor congelado, nunca sincronizado)? → `personal-data.md`
+- [ ] Campo pessoal com `@pessoal`/`@sensivel` e finalidade; sensível cifrado pelo `FieldCipher`; guarda e base legal na spec? → `personal-data.md`
 
 ## Segurança (backend) — `modulos-backend`
 
-- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas? → `seguranca.md`
-- [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)? → `seguranca.md`
-- [ ] Integração externa: tempo limite, resposta validada por schema, nova tentativa só em leitura, falha traduzida para 503? → `seguranca.md`
-- [ ] Autenticação global, rota pública só por marca explícita? → `seguranca.md`
-- [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono; dado alheio tratado como inexistente (404), testado com duas contas? → `seguranca.md`
-- [ ] `ValidationPipe` com `whitelist` + `forbidNonWhitelisted`; DTO sem campo que só a regra muda; limites em texto, lista e número? → `seguranca.md`
-- [ ] Nenhum `$queryRawUnsafe`; ordenação e filtro do cliente por lista fechada? → `seguranca.md`
-- [ ] `select` de saída sem hash, token ou campo interno; erro sem detalhe técnico; "esqueci a senha" com resposta igual? → `seguranca.md`
-- [ ] Segredo só no ambiente, com o config validado ao subir; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `seguranca.md`
-- [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `seguranca.md`
-- [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `seguranca.md`
-- [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `seguranca.md`
-- [ ] Fluxo sensível (cadastro público, compra, convite) protegido como fluxo, além do throttler? → `seguranca.md`
+- [ ] Com várias organizações, toda consulta filtra pela organização, testado com duas? → `security.md`
+- [ ] Trocar a senha ou desativar a pessoa derruba as sessões dela (`sessionVersion`)? → `security.md`
+- [ ] Integração externa: tempo limite, resposta validada por schema, nova tentativa só em leitura, falha traduzida para 503? → `security.md`
+- [ ] Autenticação global, rota pública só por marca explícita? → `security.md`
+- [ ] Toda rota com id confere que **aquele** recurso é da pessoa (BOLA), no service do dono; dado alheio tratado como inexistente (404), testado com duas contas? → `security.md`
+- [ ] `ValidationPipe` com `whitelist` + `forbidNonWhitelisted`; DTO sem campo que só a regra muda; limites em texto, lista e número? → `security.md`
+- [ ] Nenhum `$queryRawUnsafe`; ordenação e filtro do cliente por lista fechada? → `security.md`
+- [ ] `select` de saída sem hash, token ou campo interno; erro sem detalhe técnico; "esqueci a senha" com resposta igual? → `security.md`
+- [ ] Segredo só no ambiente, com o config validado ao subir; nenhum segredo, token ou dado pessoal em código, log, payload de fila ou mensagem? → `security.md`
+- [ ] Senha com bcrypt/argon2; token de uso único como hash, com validade e invalidação? → `security.md`
+- [ ] Cookie `httpOnly`/`Secure`/`SameSite`; CORS com lista de origens; CSRF tratado se houver outra origem? → `security.md`
+- [ ] Throttler nas rotas sensíveis; `helmet()`; chamada para fora só a hosts de lista fechada (SSRF); upload conferido pelo conteúdo? → `security.md`
+- [ ] Fluxo sensível (cadastro público, compra, convite) protegido como fluxo, além do throttler? → `security.md`
 - [ ] Resposta autenticada sai com `no-store`; ação sensível auditada?
 
 ## Estrutura e dados (front) — `frontend-modules`
@@ -140,7 +140,7 @@ Use os eixos que o diff toca. Cada item que falha vira um ponto com prioridade (
 
 ## Peças citadas
 
-- `modulos-backend`: `../../modulos-backend/reference/` — `anatomia-do-modulo.md`, `submodulos.md`, `propriedade-de-tabelas.md`, `escrita-entre-modulos.md`, `dados-pessoais.md`, `vocabulario-e-ordem.md`, `modelagem-prisma.md`, `consultas.md`, `cache-e-filas.md`, `seguranca.md`, `gabarito.md`.
+- `modulos-backend`: `../../modulos-backend/reference/` — `module-anatomy.md`, `submodules.md`, `table-ownership.md`, `cross-module-writes.md`, `personal-data.md`, `operation-vocabulary-and-order.md`, `prisma-modeling.md`, `queries.md`, `cache-and-queues.md`, `security.md`, `worked-example.md`.
 - `frontend-modules`: `../../frontend-modules/reference/` — `module-anatomy.md`, `boundaries.md`, `contract.md`, `data-and-state.md`, `urls-and-routes.md`, `errors-and-feedback.md`, `components.md`, `security.md`, `worked-example.md`.
 - `clean-code`: `../../clean-code/reference/` — `nomes.md`, `funcoes.md`, `comentarios.md`, `tratamento-erros.md`, `fronteiras.md`, `testes-limpos.md`, `padroes-de-projeto.md`, `complexidade-e-dependencias.md`, `refatoracao.md`.
 - `flow-walkthrough`: `../../flow-walkthrough/SKILL.md` e `../../flow-walkthrough/reference/points.md`.

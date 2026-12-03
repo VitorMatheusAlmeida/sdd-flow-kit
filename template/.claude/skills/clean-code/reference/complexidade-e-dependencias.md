@@ -78,4 +78,4 @@ A pergunta é feita quando o plano lista as dependências, antes da primeira lin
 - `padroes-de-projeto.md` — a mesma pergunta para padrão: a alternativa simples resolve?
 - `design-e-concorrencia.md` — "mínimo de classes", a regra que segura o excesso.
 - `smells.md` — *Speculative Generality* e código morto.
-- `../../modulos-backend/reference/cache-e-filas.md` — Redis e fila: dependências que passam pelos critérios quando há dor medida.
+- `../../modulos-backend/reference/cache-and-queues.md` — Redis e fila: dependências que passam pelos critérios quando há dor medida.

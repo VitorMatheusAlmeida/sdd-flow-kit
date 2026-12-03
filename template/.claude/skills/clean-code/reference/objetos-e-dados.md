@@ -57,7 +57,7 @@ const firstLessonTitle = courseDetail.lessons[0].title;
 // cheiro: optional-chaining fundo espalhado acopla a tela inteira à forma
 const title = data?.course?.lessons?.[0]?.title ?? '—'; // isole num seletor reutilizável
 ```
-Navegar dado é diferente de **buscar** dado: a estrutura que se navega foi montada pelo dono de cada parte, nunca por `include` atravessando para a tabela de outro módulo (`../../modulos-backend/reference/propriedade-de-tabelas.md`).
+Navegar dado é diferente de **buscar** dado: a estrutura que se navega foi montada pelo dono de cada parte, nunca por `include` atravessando para a tabela de outro módulo (`../../modulos-backend/reference/table-ownership.md`).
 
 ## Checklist (revisão rápida)
 
@@ -72,4 +72,4 @@ Navegar dado é diferente de **buscar** dado: a estrutura que se navega foi mont
 - `funcoes.md` — *Tell, Don't Ask* empurra a lógica para dentro de quem é dono do dado; a função continua fazendo uma coisa.
 - `nomes.md` — esconder a representação começa por nomear a essência (`amount`), não a forma (`amountInCents` público).
 - `smells.md` — *Feature Envy* e *train wreck* são os cheiros desta peça.
-- `../../modulos-backend/reference/propriedade-de-tabelas.md` — quem monta cada parte do dado que se navega.
+- `../../modulos-backend/reference/table-ownership.md` — quem monta cada parte do dado que se navega.

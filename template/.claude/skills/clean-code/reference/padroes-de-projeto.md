@@ -79,6 +79,6 @@ Um `switch` só, num lugar só, não é cheiro: fica como está. O sinal para o 
 - `smells.md` — G23 (`switch` repetido por tipo) é o gatilho do Strategy.
 - `design-e-concorrencia.md` — "mínimo de classes": a regra de menor prioridade do design simples, e a que segura o excesso de padrão.
 - `classes.md` — depender de abstração injetada, não de concreto.
-- `../../modulos-backend/reference/propriedade-de-tabelas.md` — o adapter do dono que implementa a porta do consumidor.
-- `../../modulos-backend/reference/cache-e-filas.md` — o `CacheStore` como fachada do Redis.
+- `../../modulos-backend/reference/table-ownership.md` — o adapter do dono que implementa a porta do consumidor.
+- `../../modulos-backend/reference/cache-and-queues.md` — o `CacheStore` como fachada do Redis.
 - `refatoracao.md` — refatorar para o padrão em passos seguros, quando a dor aparece.

@@ -1,38 +1,38 @@
-# Gabarito — o conjunto de módulos de onde saem todos os exemplos
+# Worked example — the set of modules every example comes from
 
-## 1. Princípio
+## 1. Principle
 
-Todo exemplo das skills `modulos-backend` e `clean-code` sai **deste** domínio fictício — cursos, aulas e matrículas —, escrito por inteiro e coerente entre si. Nas peças da `modulos-backend`, o exemplo **bom** é um trecho deste arquivo, e o **ruim** é uma variação dele com o defeito à vista. Nas da `clean-code`, o trecho é pequeno e pode não estar aqui, mas usa este domínio, estes nomes e estas convenções. Nenhum exemplo vem de projeto real.
+Every example in the `modulos-backend` and `clean-code` skills comes from **this** fictional domain — courses, lessons and enrollments —, written out in full and consistent with itself. In the `modulos-backend` pieces, the **good** example is a snippet from this file, and the **bad** one is a variation of it with the defect in plain sight. In the `clean-code` pieces, the snippet is small and may not be here, but it uses this domain, these names and these conventions. No example comes from a real project.
 
-## 2. Por quê
+## 2. Why
 
-O agente copia exemplo com mais força do que obedece texto. Exemplo tirado de projeto real carrega o que lá é acidental (um nome fora do padrão, uma exceção que só fazia sentido naquele caso) e prende a régua ao estado daquele código. Com um gabarito único, fictício e consistente, o exemplo e a regra nunca se contradizem, e o código do projeto aberto continua sendo o que deve ser: **medido** contra a régua, nunca copiado.
+The agent copies an example more strongly than it obeys text. An example taken from a real project carries what is accidental there (a name outside the pattern, an exception that only made sense in that case) and ties the ruler to the state of that code. With a single, fictional, consistent worked example, the example and the rule never contradict each other, and the code of the open project stays what it should be: **measured** against the ruler, never copied.
 
-## 3. Exemplo
+## 3. Example
 
-### Convenções que o gabarito fixa
+### Conventions the worked example fixes
 
-- **Idioma:** identificadores, pastas e arquivos em **inglês**; mensagem que chega ao usuário, texto do Swagger e comentário em **pt-BR**.
-- **Erro:** o service lança a `HttpException` certa, com a mensagem do conceito. O repositório não captura erro do ORM; violação de restrição do banco (unicidade, chave estrangeira, registro que sumiu entre ler e escrever) vai para o **filtro global** de `core/`, que responde com status e mensagem **genéricos**. Quando a frase precisa nomear o conceito, o service confere antes e a restrição do banco fica como rede de segurança.
-- **`null`:** só o repositório devolve `T | null`, na leitura por id. O service converte em exceção na linha seguinte; dali para fora, `null` não circula como sinal de erro.
-- **Prisma:** só `*.repository.ts` e `adapters/**` importam o client e os tipos `Prisma.*`. O repositório expõe tipos próprios (`CourseChanges`, `LessonOrder`) para o service.
-- **Cache:** só existe onde a medição mostrou dor. Mora no **repositório do dono da tabela**, atrás da interface `CacheStore` de `core/cache`, e o mesmo repositório o invalida nas próprias escritas. Ausência não é cacheada. Quem consome o dado por porta ganha o cache sem saber dele.
-- **Trabalho lento fora da requisição:** vai para fila (BullMQ, mesmo Redis), com payload só de ids e `jobId` determinístico. A entrada da fila é `<modulo>.jobs.ts`, que recebe e delega ao service, como o controller.
+- **Language:** identifiers, folders and files in **English**; messages that reach the user, Swagger text and comments in **pt-BR**.
+- **Error:** the service throws the right `HttpException`, with the concept's message. The repository does not catch ORM errors; a database constraint violation (uniqueness, foreign key, a record that vanished between read and write) goes to the **global filter** in `core/`, which answers with a **generic** status and message. When the sentence needs to name the concept, the service checks first and the database constraint stays as a safety net.
+- **`null`:** only the repository returns `T | null`, on the read by id. The service turns it into an exception on the next line; from there on, `null` does not circulate as an error signal.
+- **Prisma:** only `*.repository.ts` and `adapters/**` import the client and the `Prisma.*` types. The repository exposes its own types (`CourseChanges`, `LessonOrder`) to the service.
+- **Cache:** only exists where measurement showed pain. It lives in the **repository of the table owner**, behind the `CacheStore` interface of `core/cache`, and the same repository invalidates it in its own writes. Absence is not cached. Whoever consumes the data through a port gets the cache without knowing about it.
+- **Slow work outside the request:** goes to a queue (BullMQ, same Redis), with a payload of ids only and a deterministic `jobId`. The queue's entry point is `<modulo>.jobs.ts`, which receives and delegates to the service, like the controller.
 
-### Árvore
+### Tree
 
 ```text
 src/core/
 ├── cache/
 │   ├── cache.module.ts                   Redis via @nestjs/cache-manager + @keyv/redis
-│   ├── cache-store.ts                    a interface que os repositórios usam, e o token
-│   └── keyv-cache-store.ts               a implementação: single-flight, TTL com variação, sem cachear ausência
+│   ├── cache-store.ts                    the interface the repositories use, and the token
+│   └── keyv-cache-store.ts               the implementation: single-flight, TTL with jitter, does not cache absence
 ├── queue/
-│   └── queue.module.ts                   conexão do BullMQ com o mesmo Redis
+│   └── queue.module.ts                   BullMQ connection to the same Redis
 └── mail/
-    └── mailer.ts                         a interface de envio de e-mail, e o token
+    └── mailer.ts                         the e-mail sending interface, and the token
 src/modules/
-├── courses/                              módulo com submódulo
+├── courses/                              module with a submodule
 │   ├── courses.module.ts
 │   ├── courses.controller.ts
 │   ├── courses.service.ts
@@ -42,8 +42,8 @@ src/modules/
 │   │   ├── update-course.dto.ts
 │   │   └── find-courses.dto.ts
 │   ├── adapters/
-│   │   └── course-catalog.adapter.ts     implementa a porta que enrollments declara
-│   └── lessons/                          submódulo: o pai chama o filho
+│   │   └── course-catalog.adapter.ts     implements the port that enrollments declares
+│   └── lessons/                          submodule: the parent calls the child
 │       ├── lessons.module.ts
 │       ├── lessons.controller.ts
 │       ├── lessons.service.ts
@@ -51,12 +51,12 @@ src/modules/
 │       └── dto/
 │           ├── create-lesson.dto.ts
 │           └── reorder-lessons.dto.ts
-└── enrollments/                          módulo cliente: precisa de dado de courses
+└── enrollments/                          client module: needs data from courses
     ├── enrollments.module.ts
     ├── enrollments.controller.ts
     ├── enrollments.service.ts
     ├── enrollments.repository.ts
-    ├── enrollments.jobs.ts               entrada que não é HTTP: a fila de e-mails da matrícula
+    ├── enrollments.jobs.ts               non-HTTP entry point: the enrollment e-mail queue
     ├── enrollments.tokens.ts
     ├── ports/
     │   └── course-catalog.provider.ts
@@ -65,7 +65,7 @@ src/modules/
         └── find-enrollments.dto.ts
 ```
 
-`courses` não tem `.tokens.ts` porque não declara porta: o arquivo existe quando o módulo **consome** algo por porta.
+`courses` has no `.tokens.ts` because it declares no port: the file exists when the module **consumes** something through a port.
 
 ### Schema
 
@@ -106,11 +106,11 @@ enum EnrollmentStatus {
 
 model Enrollment {
   id                 Int               @id @default(autoincrement())
-  /// @pessoal finalidade: contato sobre o curso
+  /// @pessoal finalidade: contact about the course
   studentEmail       String            @db.VarChar(254)
-  /// @sensivel finalidade: adaptação das aulas (dado de saúde) — cifrado pelo FieldCipher
+  /// @sensivel finalidade: adapting the lessons (health data) — encrypted by the FieldCipher
   accessibilityNeeds String?
-  /// retrato: o preço do curso no momento da matrícula; nunca atualizado
+  /// snapshot: the course price at the moment of enrollment; never updated
   priceCents         Int
   status             EnrollmentStatus  @default(ACTIVE)
   courseId           Int
@@ -123,7 +123,7 @@ model Enrollment {
   @@map("enrollments")
 }
 
-/// Junção com carga, dona: enrollments. A aula é de outro dono: a FK existe, a navegação não.
+/// Join table with payload, owner: enrollments. The lesson belongs to another owner: the FK exists, the navigation does not.
 model CompletedLesson {
   enrollmentId Int
   lessonId     Int
@@ -136,12 +136,12 @@ model CompletedLesson {
   @@map("completed_lessons")
 }
 
-/// Só de inserção, dona: enrollments. Sem FK: ids como valores, antes e depois como retrato.
+/// Insert-only, owner: enrollments. No FK: ids as values, before and after as snapshots.
 model EnrollmentAudit {
   id           Int      @id @default(autoincrement())
   enrollmentId Int
   action       String   @db.VarChar(40)
-  actorId      Int?     // null: matrícula feita pelo próprio aluno, sem conta
+  actorId      Int?     // null: enrollment made by the student themselves, without an account
   before       Json?
   after        Json
   at           DateTime @default(now()) @db.Timestamptz(3)
@@ -151,12 +151,12 @@ model EnrollmentAudit {
 }
 ```
 
-Donos: `courses` é dono de `courses`; `courses/lessons` de `lessons`; `enrollments` de `enrollments`, `completed_lessons` e `enrollment_audit`.
+Owners: `courses` owns `courses`; `courses/lessons` owns `lessons`; `enrollments` owns `enrollments`, `completed_lessons` and `enrollment_audit`.
 
-### `core/` — o que os módulos usam
+### `core/` — what the modules use
 
 ```ts
-// core/cache/cache-store.ts — a interface é nossa; o Redis é detalhe atrás dela
+// core/cache/cache-store.ts — the interface is ours; Redis is a detail behind it
 export interface CacheStore {
   getOrLoad<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T>;
   invalidate(...keys: string[]): Promise<void>;
@@ -197,13 +197,13 @@ export class KeyvCacheStore implements CacheStore {
   }
 
   private computeTtl(ttlMs: number) {
-    // ±10%: chaves gravadas juntas não vencem juntas e não derrubam o banco ao mesmo tempo.
+    // ±10%: keys written together do not expire together and do not take the database down at the same time.
     return Math.round(ttlMs * (0.9 + Math.random() * 0.2));
   }
 }
 ```
 
-`inFlight` é o *single-flight*: requisições simultâneas pela mesma chave ausente esperam uma única carga, em vez de cada uma ir ao banco. Ele vale por instância; com várias instâncias, a mesma ideia exige um lock no Redis (`SET … NX`). Ausência não vai para o cache: um curso criado depois não pode ficar "inexistente" até a chave vencer.
+`inFlight` is the *single-flight*: simultaneous requests for the same missing key wait for a single load, instead of each one going to the database. It holds per instance; with several instances, the same idea requires a lock in Redis (`SET … NX`). Absence does not go into the cache: a course created later cannot stay "nonexistent" until the key expires.
 
 ```ts
 // core/cache/cache.module.ts
@@ -250,16 +250,16 @@ export const MAILER = Symbol('Mailer');
 ```
 
 ```ts
-// core/crypto/field-cipher.ts — campo @sensivel cifrado na aplicação; a chave vem do ambiente, nunca do banco
+// core/crypto/field-cipher.ts — @sensivel field encrypted in the application; the key comes from the environment, never from the database
 export interface FieldCipher {
-  encrypt(plain: string): string; // AES-256-GCM, com o id da chave no prefixo
+  encrypt(plain: string): string; // AES-256-GCM, with the key id as a prefix
   decrypt(stored: string): string;
 }
 
 export const FIELD_CIPHER = Symbol('FieldCipher');
 ```
 
-### `courses/` — o módulo pai
+### `courses/` — the parent module
 
 ```ts
 // courses/courses.module.ts
@@ -407,7 +407,7 @@ const COURSE_SUMMARY = {
 
 export type CourseChanges = Partial<Pick<Course, 'title' | 'description' | 'isPublished'>>;
 
-// Medido: findById está em toda publicação e em toda matrícula (pela porta), e o curso muda pouco.
+// Measured: findById is in every publication and every enrollment (through the port), and the course changes little.
 const COURSE_CACHE_TTL_MS = 10 * 60 * 1000;
 const courseCacheKey = (id: number) => `courses:${id}:summary`;
 
@@ -451,23 +451,23 @@ export class CoursesRepository {
     return course;
   }
 
-  // updatedAt é a versão: só grava se ninguém gravou desde a leitura. Funciona porque a precisão é 3, a do Date.
+  // updatedAt is the version: it only writes if nobody has written since the read. It works because the precision is 3, that of Date.
   async updateIfUnchanged(id: number, expectedUpdatedAt: Date, changes: CourseChanges) {
     const { count } = await this.db.course.updateMany({
       where: { id, updatedAt: expectedUpdatedAt },
       data: { ...changes, updatedAt: new Date() },
     });
-    if (count === 0) return null; // alguém gravou antes: o service responde 409
+    if (count === 0) return null; // someone wrote first: the service answers 409
     await this.cache.invalidate(courseCacheKey(id));
     return this.db.course.findUnique({ where: { id }, select: COURSE_SUMMARY });
   }
 }
 ```
 
-O cache é do dono: só `CoursesRepository` grava na tabela `courses`, então só ele sabe quando a chave ficou velha — e ele a invalida na mesma operação. O service não sabe que há cache; `findById` continua devolvendo `T | null`.
+The cache belongs to the owner: only `CoursesRepository` writes to the `courses` table, so only it knows when the key became stale — and it invalidates it in the same operation. The service does not know there is a cache; `findById` still returns `T | null`.
 
 ```ts
-// courses/adapters/course-catalog.adapter.ts — o dono implementa a porta que o consumidor declarou
+// courses/adapters/course-catalog.adapter.ts — the owner implements the port the consumer declared
 @Injectable()
 export class CourseCatalogDbAdapter implements ICourseCatalogProvider {
   constructor(
@@ -476,7 +476,7 @@ export class CourseCatalogDbAdapter implements ICourseCatalogProvider {
   ) {}
 
   async isOpenForEnrollment(courseId: number): Promise<boolean> {
-    const course = await this.repository.findById(courseId); // a leitura que já existe, com o cache dela
+    const course = await this.repository.findById(courseId); // the read that already exists, with its cache
     return course?.isPublished === true;
   }
 
@@ -490,12 +490,12 @@ export class CourseCatalogDbAdapter implements ICourseCatalogProvider {
 
   async findPriceCents(courseId: number): Promise<number> {
     const course = await this.db.course.findUniqueOrThrow({ where: { id: courseId }, select: { priceCents: true } });
-    return course.priceCents; // o consumidor já confirmou que o curso existe e está aberto
+    return course.priceCents; // the consumer has already confirmed the course exists and is open
   }
 }
 ```
 
-### `courses/lessons/` — o submódulo
+### `courses/lessons/` — the submodule
 
 ```ts
 // courses/lessons/lessons.module.ts
@@ -507,10 +507,10 @@ export class CourseCatalogDbAdapter implements ICourseCatalogProvider {
 export class LessonsModule {}
 ```
 
-O filho exporta o próprio service para o pai: os dois são o mesmo agregado, e entre eles não há porta.
+The child exports its own service to the parent: the two are the same aggregate, and there is no port between them.
 
 ```ts
-// courses/lessons/lessons.controller.ts — só rotas que tocam apenas a tabela do filho
+// courses/lessons/lessons.controller.ts — only routes that touch just the child's table
 @UseGuards(AccessTokenGuard)
 @ApiTags('Lessons')
 @Controller('lessons')
@@ -536,7 +536,7 @@ export class LessonsController {
 }
 ```
 
-A rota literal `order` vem antes de qualquer rota paramétrica do mesmo nível. Criar aula não está aqui: precisa saber se o curso existe, e isso é do pai — a rota é `POST /courses/:id/lessons`, e o pai passa o `courseId` por argumento.
+The literal route `order` comes before any parametric route at the same level. Creating a lesson is not here: it needs to know whether the course exists, and that belongs to the parent — the route is `POST /courses/:id/lessons`, and the parent passes the `courseId` as an argument.
 
 ```ts
 // courses/lessons/lessons.service.ts
@@ -592,7 +592,7 @@ export class LessonsService {
 }
 ```
 
-`assertPositionIsFree` existe para a frase nomear o conceito. O `@@unique([courseId, position])` continua sendo a garantia: duas requisições simultâneas passam pela conferência, e a segunda cai no filtro genérico.
+`assertPositionIsFree` exists so the sentence names the concept. The `@@unique([courseId, position])` remains the guarantee: two simultaneous requests pass the check, and the second one falls into the generic filter.
 
 ```ts
 // courses/lessons/lessons.repository.ts
@@ -644,7 +644,7 @@ export class LessonsRepository {
   }
 
   async applyOrder(order: LessonOrder[]) {
-    // Posições temporárias negativas: o @@unique([courseId, position]) não aceita trocar duas aulas direto.
+    // Temporary negative positions: @@unique([courseId, position]) does not allow swapping two lessons directly.
     await this.db.$transaction([
       ...order.map(({ lessonId }, index) =>
         this.db.lesson.update({ where: { id: lessonId }, data: { position: -(index + 1) } }),
@@ -659,12 +659,12 @@ export class LessonsRepository {
 }
 ```
 
-O service calcula o plano (`computeOrder`, puro, testável sem banco); o repositório aplica numa transação e exporta o tipo do plano. Apagar aula já concluída por algum aluno esbarra no `onDelete: Restrict` de `completed_lessons` e vira o 409 genérico do filtro.
+The service computes the plan (`computeOrder`, pure, testable without a database); the repository applies it in a transaction and exports the plan's type. Deleting a lesson already completed by some student hits the `onDelete: Restrict` of `completed_lessons` and becomes the filter's generic 409.
 
-### `enrollments/` — o módulo cliente
+### `enrollments/` — the client module
 
 ```ts
-// enrollments/ports/course-catalog.provider.ts — arquivo-folha: nenhum import
+// enrollments/ports/course-catalog.provider.ts — leaf file: no imports
 export interface ICourseCatalogProvider {
   isOpenForEnrollment(courseId: number): Promise<boolean>;
   findTitles(courseIds: number[]): Promise<Map<number, string>>;
@@ -673,12 +673,12 @@ export interface ICourseCatalogProvider {
 ```
 
 ```ts
-// enrollments/enrollments.tokens.ts — arquivo-folha
+// enrollments/enrollments.tokens.ts — leaf file
 export const COURSE_CATALOG_PROVIDER = Symbol('ICourseCatalogProvider');
 ```
 
 ```ts
-// enrollments/enrollments.module.ts — importa o dono, que provê e exporta o token
+// enrollments/enrollments.module.ts — imports the owner, which provides and exports the token
 @Module({
   imports: [CoursesModule, BullModule.registerQueue({ name: ENROLLMENT_EMAILS_QUEUE })],
   controllers: [EnrollmentsController],
@@ -688,7 +688,7 @@ export class EnrollmentsModule {}
 ```
 
 ```ts
-// enrollments/enrollments.jobs.ts — entrada que não é HTTP: recebe e delega, como o controller
+// enrollments/enrollments.jobs.ts — non-HTTP entry point: receives and delegates, like the controller
 export const ENROLLMENT_EMAILS_QUEUE = 'enrollment-emails';
 
 @Processor(ENROLLMENT_EMAILS_QUEUE)
@@ -730,7 +730,7 @@ export class EnrollmentsService {
   async create(dto: CreateEnrollmentDto) {
     await this.assertCourseIsOpen(dto.courseId);
     await this.assertNotEnrolled(dto.courseId, dto.studentEmail);
-    const priceCents = await this.courseCatalog.findPriceCents(dto.courseId); // retrato: o preço de hoje
+    const priceCents = await this.courseCatalog.findPriceCents(dto.courseId); // snapshot: today's price
     const enrollment = await this.repository.create({ ...dto, priceCents });
     await this.emails.add('welcome', { enrollmentId: enrollment.id }, { jobId: `welcome-${enrollment.id}` });
     return enrollment;
@@ -763,9 +763,9 @@ export class EnrollmentsService {
 }
 ```
 
-O título do curso chega **em lote** pela porta: uma consulta para a página inteira, sem `include` atravessando para a tabela de outro dono e sem N+1.
+The course title arrives **in a batch** through the port: one query for the whole page, with no `include` crossing into another owner's table and no N+1.
 
-O e-mail de boas-vindas sai da requisição: a matrícula responde sem esperar o servidor de e-mail, e uma falha no envio é repetida pela fila com espera crescente, sem desfazer a matrícula. O payload leva só o id — dado pessoal não fica no Redis — e o `jobId` determinístico faz um segundo `add` da mesma matrícula ser ignorado. `sendWelcome` relê a matrícula para trabalhar com o estado atual. A entrega da fila é *ao menos uma vez*: o job pode rodar duas vezes. Para um e-mail de boas-vindas, a duplicata rara é aceitável; quando não for (cobrança, pagamento, nota), o job grava que já fez e confere antes de fazer.
+The welcome e-mail leaves the request: the enrollment answers without waiting for the e-mail server, and a failure in sending is retried by the queue with growing delays, without undoing the enrollment. The payload carries only the id — personal data does not stay in Redis — and the deterministic `jobId` makes a second `add` for the same enrollment be ignored. `sendWelcome` rereads the enrollment to work with the current state. Queue delivery is *at least once*: the job may run twice. For a welcome e-mail, the rare duplicate is acceptable; when it is not (billing, payment, invoice), the job records that it already did the work and checks before doing it.
 
 ```ts
 // enrollments/enrollments.repository.ts
@@ -834,7 +834,7 @@ export class EnrollmentsRepository {
 }
 ```
 
-`cancel` tem nome de propósito e esconde o enum do Prisma: o service não precisa importar `EnrollmentStatus`. Criar e cancelar gravam o rastro na mesma transação, na tabela de auditoria do módulo; `accessibilityNeeds` é cifrado ao gravar e não sai no recorte (`dados-pessoais.md`).
+`cancel` has its name on purpose and hides the Prisma enum: the service does not need to import `EnrollmentStatus`. Creating and cancelling write the trail in the same transaction, in the module's audit table; `accessibilityNeeds` is encrypted on write and does not come out in the slice (`personal-data.md`).
 
 ### DTOs
 
@@ -869,9 +869,9 @@ export class UpdateCourseDto extends PartialType(CreateCourseDto, { skipNullProp
 }
 ```
 
-`isPublished` não entra no DTO: publicar é a operação `publish`, com regra própria, e não um campo que o cliente edita.
+`isPublished` is not in the DTO: publishing is the `publish` operation, with its own rule, and not a field the client edits.
 
-### Testes
+### Tests
 
 ```ts
 // courses/courses.service.spec.ts
@@ -882,7 +882,7 @@ describe('CoursesService.publish', () => {
 
   beforeEach(() => jest.resetAllMocks());
 
-  it('recusa publicar curso sem aulas', async () => {
+  it('refuses to publish a course without lessons', async () => {
     repository.findById.mockResolvedValue({ id: 1, isPublished: false });
     lessonsService.countByCourse.mockResolvedValue(0);
 
@@ -892,7 +892,7 @@ describe('CoursesService.publish', () => {
     expect(repository.update).not.toHaveBeenCalled();
   });
 
-  it('publica curso com aulas', async () => {
+  it('publishes a course with lessons', async () => {
     repository.findById.mockResolvedValue({ id: 1, isPublished: false });
     lessonsService.countByCourse.mockResolvedValue(3);
 
@@ -904,8 +904,8 @@ describe('CoursesService.publish', () => {
 ```
 
 ```ts
-// courses/courses.controller.spec.ts — só a delegação; a regra é coberta no service
-it('findOne repassa o id', async () => {
+// courses/courses.controller.spec.ts — only the delegation; the rule is covered in the service
+it('findOne passes the id along', async () => {
   const service = { findOne: jest.fn() };
   const controller = new CoursesController(service as never);
 
@@ -917,16 +917,16 @@ it('findOne repassa o id', async () => {
 
 ## 4. Checklist
 
-- [ ] O exemplo novo de uma peça é um trecho deste gabarito, sem nome, regra ou tabela de projeto real?
-- [ ] Mudou uma convenção (erro, `null`, idioma, porta)? O gabarito mudou junto, e as peças que o citam também?
-- [ ] O código do projeto aberto está sendo **medido** contra o gabarito, e não o contrário?
+- [ ] Is a piece's new example a snippet from this worked example, with no name, rule or table from a real project?
+- [ ] Did a convention change (error, `null`, language, port)? Did the worked example change along with it, and the pieces that cite it too?
+- [ ] Is the code of the open project being **measured** against the worked example, and not the other way around?
 
 ## 5. Cross-links
 
-- O porquê de cada arquivo do conjunto: `anatomia-do-modulo.md`.
-- `courses` × `courses/lessons` × `enrollments`: `submodulos.md`.
-- A porta de `enrollments` e o adapter de `courses`: `propriedade-de-tabelas.md`.
-- Vocabulário, look-before, erros, DTO e testes: `vocabulario-e-ordem.md`.
-- O schema acima, regra a regra: `modelagem-prisma.md`.
-- Recorte, lote, paginação e índice das consultas acima: `consultas.md`.
-- O cache de `CoursesRepository` e a fila de `enrollments`: `cache-e-filas.md`.
+- Why each file of the set exists: `module-anatomy.md`.
+- `courses` × `courses/lessons` × `enrollments`: `submodules.md`.
+- The port of `enrollments` and the adapter of `courses`: `table-ownership.md`.
+- Vocabulary, look-before, errors, DTO and tests: `operation-vocabulary-and-order.md`.
+- The schema above, rule by rule: `prisma-modeling.md`.
+- Trimming, batching, pagination and indexing of the queries above: `queries.md`.
+- The cache of `CoursesRepository` and the queue of `enrollments`: `cache-and-queues.md`.

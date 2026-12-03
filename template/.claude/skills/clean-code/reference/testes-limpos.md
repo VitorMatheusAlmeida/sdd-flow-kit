@@ -85,5 +85,5 @@ expect(isEnrollmentWindowOpen(course)).toBe(true);
 - `nomes.md` — o nome do `it` é a frase que descreve o comportamento; capriche como em qualquer nome.
 - `fronteiras.md` — learning tests também seguem o F.I.R.S.T; e dublar a **sua** interface (não a lib) vem de lá.
 - `smells.md` — "teste frágil", "teste insuficiente" e "setup duplicado" são cheiros desta peça.
-- `../../modulos-backend/reference/vocabulario-e-ordem.md` — o que cada spec cobre (service com cada exceção, controller só delegação).
+- `../../modulos-backend/reference/operation-vocabulary-and-order.md` — o que cada spec cobre (service com cada exceção, controller só delegação).
 - `refatoracao.md` — teste como pré-requisito para refatorar com segurança.

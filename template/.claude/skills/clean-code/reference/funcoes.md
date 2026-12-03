@@ -134,5 +134,5 @@ Lógica duplicada é um lugar a mais para esquecer de corrigir o bug. Extraia pa
 - `comentarios.md` — extrair uma função bem nomeada costuma apagar o comentário que explicava o bloco.
 - `tratamento-erros.md` — "exceção, não código de erro" aprofundado; tratamento de erro também é "uma coisa".
 - `smells.md` — função longa, lista de argumentos longa e código duplicado são cheiros da família **F/G**.
-- `../../modulos-backend/reference/vocabulario-e-ordem.md` — `assert*` e `compute*`: o prefixo diz se a função pode interromper o fluxo.
+- `../../modulos-backend/reference/operation-vocabulary-and-order.md` — `assert*` e `compute*`: o prefixo diz se a função pode interromper o fluxo.
 - `refatoracao.md` — a mecânica de *Extract Function* em passos seguros.

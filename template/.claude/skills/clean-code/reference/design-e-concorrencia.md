@@ -59,5 +59,5 @@ Conferência prévia no service (o look-before que dá a frase do conceito) **n�
 - `classes.md` — "roda os testes" empurra para SRP e injeção de dependência.
 - `testes-limpos.md` — a regra nº 1 do design simples depende de testes limpos.
 - `smells.md` — duplicação e código especulativo são cheiros desta peça.
-- `../../modulos-backend/reference/modelagem-prisma.md` — onde cada invariante é garantida (DTO, service, banco).
+- `../../modulos-backend/reference/prisma-modeling.md` — onde cada invariante é garantida (DTO, service, banco).
 - `padroes-de-projeto.md` — "mínimo de classes" = não introduzir padrão sem problema real.

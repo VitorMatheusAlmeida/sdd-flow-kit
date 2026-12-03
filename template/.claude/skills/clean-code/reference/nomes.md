@@ -104,4 +104,4 @@ function moveLesson(lessonId: number, target: LessonSlot) {}   // target.courseI
 - `funcoes.md` — função pequena e com uma só tarefa é muito mais fácil de nomear.
 - `comentarios.md` — o melhor jeito de apagar um comentário é melhorar o nome.
 - `smells.md` — os cheiros da família **N** (nomes) se conectam a estas regras.
-- `../../modulos-backend/reference/vocabulario-e-ordem.md` — o vocabulário fixo de operações e os prefixos `assert*`/`compute*`.
+- `../../modulos-backend/reference/operation-vocabulary-and-order.md` — o vocabulário fixo de operações e os prefixos `assert*`/`compute*`.
