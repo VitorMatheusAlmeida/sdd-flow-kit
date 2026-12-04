@@ -2,7 +2,7 @@
 # Needs nothing but PowerShell, which ships with Windows: no Node, no Python.
 #
 #   .\install.ps1                         interactive: the whole kit or only skills; where, which agents, which skills
-#   .\install.ps1 -Template -Project <dir> -Agent <integration> [-InstallNode | -SkipNode] [-DryRun] [-Force]
+#   .\install.ps1 -Template -Project <dir> -Agent <integration> [-ProjectModules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [-InstallNode | -SkipNode] [-DryRun] [-Force]
 #   .\install.ps1 -Agent cursor,gemini -Skills mobile-modules [-Project <dir> | -User] [-DryRun] [-Force] [-Check]
 #
 # If scripts are blocked:  powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -29,6 +29,7 @@ param(
     [switch]$ListIntegrations,
     [switch]$InstallNode,
     [switch]$SkipNode,
+    [string[]]$ProjectModules = @(),
     [string[]]$Only = @()
 )
 
@@ -270,9 +271,58 @@ function Confirm-NodeForFullInstall([bool]$MayPrompt) {
     else { Write-Host 'Continuing without Node.js. The native installer and Markdown skills still work.' }
 }
 
+$ProjectModuleNames = @('ci', 'commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
+$ProjectModulesExplicit = $PSBoundParameters.ContainsKey('ProjectModules')
+
+function Write-ProjectModuleHelp {
+    Write-Host '  ci: diff-hygiene workflow baseline; needs GitHub Actions and full project gates configured afterwards'
+    Write-Host '  commit-message: commit-msg hook + Commitlint; needs Node.js, Husky, Commitlint CLI, and config-conventional'
+    Write-Host '  pre-commit: staged formatting hook + lint-staged + Prettier; needs Node.js, Husky, lint-staged, and Prettier'
+    Write-Host '  pre-push: calls a required repository-owned npm script named prepush; needs Node.js, Husky, and scripts.prepush'
+    Write-Host '  github-issues: GitHub issue forms; needs a GitHub repository, no runtime dependency'
+    Write-Host '  github-pr: GitHub pull-request template; needs a GitHub repository, no runtime dependency'
+    Write-Host '  adr: records durable architecture decisions and trade-offs; needs only Markdown and team review'
+    Write-Host '  boundaries: NestJS + Prisma import-boundary example; needs ESLint and eslint-plugin-import'
+    Write-Host '  aliases: husky = all three hook modules; github-templates = github-issues + github-pr'
+}
+
+function Resolve-ProjectModules([bool]$MayPrompt) {
+    if ($MayPrompt -and -not $ProjectModulesExplicit) {
+        Write-ProjectModuleHelp
+        $picked = Select-Multi 'Which optional project modules should be installed?' $ProjectModuleNames @('commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
+        $script:ProjectModules = @($picked)
+    } elseif (-not $MayPrompt -and -not $ProjectModulesExplicit) {
+        # Preserve the modules installed by automated full-install commands before modular selection existed.
+        $script:ProjectModules = @('commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
+    }
+
+    $flat = @($ProjectModules | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+    if ($flat -contains 'none') {
+        if ($flat.Count -ne 1) { Stop-Kit 'Project module `none` cannot be combined with another module.' }
+        $script:ProjectModules = @()
+        return
+    }
+
+    $expanded = New-Object System.Collections.Generic.List[string]
+    foreach ($name in $flat) {
+        $names = switch ($name) {
+            'husky' { @('commit-message', 'pre-commit', 'pre-push') }
+            'github-templates' { @('github-issues', 'github-pr') }
+            { $ProjectModuleNames -contains $_ } { @($name) }
+            default { Stop-Kit "Unknown project module `"$name`". Use: $($ProjectModuleNames -join ', '), husky, github-templates, none." }
+        }
+        foreach ($resolvedName in $names) { if (-not $expanded.Contains($resolvedName)) { $expanded.Add($resolvedName) } }
+    }
+    $script:ProjectModules = @($expanded.ToArray())
+
+    if (-not $Json -and $script:ProjectModules.Count -gt 0) {
+        Write-Host "Selected optional modules: $($script:ProjectModules -join ', ')"
+        Write-ProjectModuleHelp
+    }
+}
 # ---------------------------------------------------------------- whole kit (template\) into a project
-# Copies every file of template\ that does not exist yet in the project; an existing file is kept and listed
-# (merge it by hand), unless -Force. -Only limits the copy to paths starting with the given prefixes.
+# Copies the Spec Kit core, selected integration skills, and selected optional project modules as one transaction.
+# Existing files are conflicts unless -Force is explicit.
 function Resolve-Integration([string]$Name) {
     foreach ($i in $Registry.integrations) { if ($i.id -eq $Name -or $i.aliases -contains $Name) { return $i } }
     return $null
@@ -288,6 +338,15 @@ function Install-Template([string]$Target) {
     if(-not $integration -or -not $integration.full){Stop-Kit "Unsupported full integration. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))"}
     $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
     $ops=New-Object 'System.Collections.Generic.List[object]'; Copy-TreePlan (Join-Path $Kit 'template/common/project') $Target '' $ops; Copy-TreePlan $Source $Target $integration.projectSkillsDir $ops
+    foreach ($module in $ProjectModules) {
+        if ($module -eq 'ci') {
+            $ciSource = Join-Path $Kit 'template/optional/ci/.github/workflows/ci.yml'
+            $ciRelative = '.github/workflows/ci.yml'
+            $ops.Add([pscustomobject]@{Source=$ciSource;Relative=$ciRelative;Destination=(Join-Path $Target $ciRelative)})
+        } else {
+            Copy-TreePlan (Join-Path $Kit "template/optional/$module") $Target '' $ops
+        }
+    }
     $overlay=Join-Path $Kit "template/integrations/$($integration.id)"; foreach($f in Get-ChildItem $overlay -File){if($f.Name -eq '.manifest.json'){continue};$rel=if($integration.id -eq 'kiro'){'.kiro/steering/sdd-flow-kit.md'}elseif($integration.id -eq 'cursor'){'.cursor/rules/sdd-flow-kit.md'}elseif($integration.id -eq 'copilot'){'.github/copilot-instructions.md'}else{$f.Name};$ops.Add([pscustomobject]@{Source=$f.FullName;Relative=$rel;Destination=(Join-Path $Target $rel)})}
     $meta=@{integration=$integration.id;skillsDir=$integration.projectSkillsDir;instructionFile=$integration.instructionFile;invocation=$integration.invocation;scriptFamily=$ScriptFamily}|ConvertTo-Json
     $generated=@(@{Relative='.specify/integration.json';Text=$meta},@{Relative='.specify/init-options.json';Text=(@{ai=$integration.id;script=$ScriptFamily}|ConvertTo-Json)})
@@ -336,7 +395,7 @@ function Install-Template([string]$Target) {
 }
 # ---------------------------------------------------------------- inputs
 if ($ListIntegrations) { $Registry.integrations | ForEach-Object { Write-Host "$($_.id): full=$($_.full) skills=$($_.skills)" }; exit 0 }
-if ($Template) { Confirm-NodeForFullInstall $false; Install-Template $Project }
+if ($Template) { Confirm-NodeForFullInstall $false; Resolve-ProjectModules $false; Install-Template $Project }
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { Stop-Kit "Skills not found at $Source. Run this script from a full copy of the kit." }
 $Available = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | Sort-Object Name | ForEach-Object Name)
 
@@ -357,6 +416,7 @@ if ($needAsk) {
                 $Agent = @($AllAgents[$integrationIndex])
             }
             Confirm-NodeForFullInstall $true
+            Resolve-ProjectModules $true
             Install-Template $Project
         }
     }
