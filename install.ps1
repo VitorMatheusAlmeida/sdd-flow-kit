@@ -1,4 +1,4 @@
-# sdd-flow-kit installer for Windows (also runs on PowerShell 7 everywhere).
+# sdd-flow-kit installer for Windows. Linux and macOS use install.sh.
 # Needs nothing but PowerShell, which ships with Windows: no Node, no Python.
 #
 #   .\install.ps1                         interactive: the whole kit or only skills; where, which agents, which skills
