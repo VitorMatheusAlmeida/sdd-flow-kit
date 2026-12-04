@@ -1,11 +1,221 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,writeFile,access,readdir} from 'node:fs/promises';
+import { access, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import {tempProject,cleanup,run,root} from './helpers/install.mjs';
-const ps=process.platform==='win32'?'powershell':'pwsh';
-function invoke(args,env={}){return run(ps,['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'install.ps1'),...args],{cwd:root,env:{...process.env,...env}})}
-test('PowerShell full install, dry-run, conflict and JSON output',{skip:process.platform!=='win32'},async()=>{const d=await tempProject();try{let r=invoke(['-Template','-Project',d,'-Agent','kiro','-DryRun','-Json']);assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).resultClass,0);r=invoke(['-Template','-Project',d,'-Agent','kiro']);assert.equal(r.status,0,r.stderr||r.stdout);const meta=JSON.parse(await readFile(path.join(d,'.specify/integration.json')));assert.equal(meta.integration,'kiro');await access(path.join(d,'.kiro/skills/clean-code/SKILL.md'));r=invoke(['-Template','-Project',d,'-Agent','kiro']);assert.equal(r.status,3);r=invoke(['-Template','-Project',d,'-Agent','kiro','-DryRun']);assert.equal(r.status,3)}finally{await cleanup(d)}});
-test('PowerShell full-template failure restores every applied file',{skip:process.platform!=='win32'},async()=>{const d=await tempProject();try{await writeFile(path.join(d,'commitlint.config.mjs'),'local\n');const r=invoke(['-Template','-Project',d,'-Agent','kiro','-Force','-Json'],{SDD_INSTALL_FAIL_AFTER:'3'});assert.equal(r.status,5);const result=JSON.parse(r.stdout);assert.equal(result.rollback.succeeded,true);assert.equal(await readFile(path.join(d,'commitlint.config.mjs'),'utf8'),'local\n');assert.deepEqual((await readdir(d)).sort(),['commitlint.config.mjs'])}finally{await cleanup(d)}});
-test('PowerShell accepts an intact CRLF skill checkout as unchanged',async()=>{const d=await tempProject();try{const a=['-Project',d,'-Agent','claude','-Skills','clean-code'];let r=invoke(a);assert.equal(r.status,0,r.stderr);const dir=path.join(d,'.claude/skills/clean-code');for(const name of await readdir(dir,{recursive:true})){const file=path.join(dir,name);try{const text=await readFile(file,'utf8');await writeFile(file,text.replace(/\r?\n/g,'\r\n'))}catch{}}r=invoke([...a,'-DryRun','-Json']);assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).operations.find(x=>x.skill==='clean-code').action,'unchanged');assert.equal(invoke([...a,'-Check']).status,0)}finally{await cleanup(d)}});
-test('PowerShell skills create, reinstall, update, conflict, force, check and rollback',async()=>{const d=await tempProject();try{const a=['-Project',d,'-Agent','claude','-Skills','clean-code'];let r=invoke([...a,'-DryRun','-Json']);assert.equal(r.status,0,r.stderr||r.stdout);assert.equal(JSON.parse(r.stdout).operations[0].action,'create');r=invoke(a);assert.equal(r.status,0,r.stderr);r=invoke(a);assert.equal(r.status,0,r.stderr);r=invoke([...a,'-Check']);assert.equal(r.status,0,r.stderr);const f=path.join(d,'.claude/skills/clean-code/SKILL.md');await writeFile(f,(await readFile(f,'utf8'))+'\nlocal');r=invoke(a);assert.equal(r.status,3);r=invoke([...a,'-Check','-Json']);assert.equal(r.status,4);assert.equal(JSON.parse(r.stdout).status,'drift');r=invoke([...a,'-Force']);assert.equal(r.status,0);const before=await readFile(f);r=invoke(['-Project',d,'-Agent','claude,cursor','-Skills','clean-code','-Force','-Json'],{SDD_INSTALL_FAIL_ON:'cursor'});assert.equal(r.status,5);assert.equal(JSON.parse(r.stdout).rollback.succeeded,true);assert.deepEqual(await readFile(f),before)}finally{await cleanup(d)}});
+import { tempProject, cleanup, run, root } from './helpers/install.mjs';
+
+const ps = process.platform === 'win32' ? 'powershell' : 'pwsh';
+const script = path.join(root, 'install.ps1');
+const allModules = 'ci,husky,github-templates,adr,boundaries';
+
+function invoke(args, env = {}) {
+  return run(ps, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], {
+    cwd: root,
+    env: { ...process.env, ...env },
+  });
+}
+
+test(
+  'PowerShell installs only selected project modules and reports conflicts',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const args = [
+        '-Template',
+        '-Project',
+        project,
+        '-Agent',
+        'kiro',
+        '-ProjectModules',
+        allModules,
+      ];
+      let result = invoke([...args, '-DryRun', '-Json']);
+      assert.equal(result.status, 0, result.stderr);
+      const plan = JSON.parse(result.stdout);
+      assert.equal(plan.resultClass, 0);
+      assert.ok(plan.operations.some((operation) => operation.path === '.github/workflows/ci.yml'));
+      assert.ok(plan.operations.some((operation) => operation.path === '.husky/pre-commit'));
+
+      result = invoke(args);
+      assert.equal(result.status, 0, result.stderr || result.stdout);
+      const metadata = JSON.parse(await readFile(path.join(project, '.specify/integration.json')));
+      assert.equal(metadata.integration, 'kiro');
+      await access(path.join(project, '.kiro/skills/clean-code/SKILL.md'));
+      await access(path.join(project, '.github/workflows/ci.yml'));
+      await access(path.join(project, '.github/pull_request_template.md'));
+      await access(path.join(project, '.husky/pre-push'));
+      await access(path.join(project, 'docs/adr/0000-template.md'));
+      await access(path.join(project, 'eslint.boundaries.mjs'));
+
+      assert.equal(invoke(args).status, 3);
+      assert.equal(invoke([...args, '-DryRun']).status, 3);
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell automated full install preserves pre-modular defaults when selection is omitted',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const result = invoke(['-Template', '-Project', project, '-Agent', 'claude']);
+      assert.equal(result.status, 0, result.stderr);
+      await access(path.join(project, '.husky/commit-msg'));
+      await access(path.join(project, '.husky/pre-commit'));
+      await access(path.join(project, '.husky/pre-push'));
+      await access(path.join(project, '.github/ISSUE_TEMPLATE/bug.md'));
+      await access(path.join(project, '.github/pull_request_template.md'));
+      await access(path.join(project, 'docs/adr/README.md'));
+      await access(path.join(project, 'eslint.boundaries.mjs'));
+      await assert.rejects(access(path.join(project, '.github/workflows/ci.yml')));
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell core-only installation excludes every optional project module',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const result = invoke([
+        '-Template',
+        '-Project',
+        project,
+        '-Agent',
+        'claude',
+        '-ProjectModules',
+        'none',
+      ]);
+      assert.equal(result.status, 0, result.stderr);
+      await access(path.join(project, '.specify/integration.json'));
+      await assert.rejects(access(path.join(project, '.github/workflows/ci.yml')));
+      await assert.rejects(access(path.join(project, '.husky/pre-commit')));
+      await assert.rejects(access(path.join(project, '.github/pull_request_template.md')));
+      await assert.rejects(access(path.join(project, 'docs/adr/README.md')));
+      await assert.rejects(access(path.join(project, 'eslint.boundaries.mjs')));
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell installs an individual GitHub template without sibling templates',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const result = invoke([
+        '-Template',
+        '-Project',
+        project,
+        '-Agent',
+        'claude',
+        '-ProjectModules',
+        'github-pr',
+      ]);
+      assert.equal(result.status, 0, result.stderr);
+      await access(path.join(project, '.github/pull_request_template.md'));
+      await assert.rejects(access(path.join(project, '.github/ISSUE_TEMPLATE/bug.md')));
+      await assert.rejects(access(path.join(project, '.husky/pre-commit')));
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell full-template failure restores every applied file',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      await writeFile(path.join(project, 'commitlint.config.mjs'), 'local\n');
+      const result = invoke(
+        [
+          '-Template',
+          '-Project',
+          project,
+          '-Agent',
+          'kiro',
+          '-ProjectModules',
+          'husky',
+          '-Force',
+          '-Json',
+        ],
+        { SDD_INSTALL_FAIL_AFTER: '3' },
+      );
+      assert.equal(result.status, 5);
+      assert.equal(JSON.parse(result.stdout).rollback.succeeded, true);
+      assert.equal(await readFile(path.join(project, 'commitlint.config.mjs'), 'utf8'), 'local\n');
+      assert.deepEqual((await readdir(project)).sort(), ['commitlint.config.mjs']);
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test('PowerShell accepts an intact CRLF skill checkout as unchanged', async () => {
+  const project = await tempProject();
+  try {
+    const args = ['-Project', project, '-Agent', 'claude', '-Skills', 'clean-code'];
+    let result = invoke(args);
+    assert.equal(result.status, 0, result.stderr);
+    const directory = path.join(project, '.claude/skills/clean-code');
+    for (const name of await readdir(directory, { recursive: true })) {
+      const file = path.join(directory, name);
+      try {
+        const text = await readFile(file, 'utf8');
+        await writeFile(file, text.replace(/\r?\n/g, '\r\n'));
+      } catch {}
+    }
+    result = invoke([...args, '-DryRun', '-Json']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      JSON.parse(result.stdout).operations.find((operation) => operation.skill === 'clean-code').action,
+      'unchanged',
+    );
+    assert.equal(invoke([...args, '-Check']).status, 0);
+  } finally {
+    await cleanup(project);
+  }
+});
+
+test('PowerShell skills create, reinstall, update, conflict, force, check and rollback', async () => {
+  const project = await tempProject();
+  try {
+    const args = ['-Project', project, '-Agent', 'claude', '-Skills', 'clean-code'];
+    let result = invoke([...args, '-DryRun', '-Json']);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(JSON.parse(result.stdout).operations[0].action, 'create');
+    assert.equal(invoke(args).status, 0);
+    assert.equal(invoke(args).status, 0);
+    assert.equal(invoke([...args, '-Check']).status, 0);
+
+    const skill = path.join(project, '.claude/skills/clean-code/SKILL.md');
+    await writeFile(skill, `${await readFile(skill, 'utf8')}\nlocal`);
+    assert.equal(invoke(args).status, 3);
+    result = invoke([...args, '-Check', '-Json']);
+    assert.equal(result.status, 4);
+    assert.equal(JSON.parse(result.stdout).status, 'drift');
+    assert.equal(invoke([...args, '-Force']).status, 0);
+
+    const before = await readFile(skill);
+    result = invoke(
+      ['-Project', project, '-Agent', 'claude,cursor', '-Skills', 'clean-code', '-Force', '-Json'],
+      { SDD_INSTALL_FAIL_ON: 'cursor' },
+    );
+    assert.equal(result.status, 5);
+    assert.equal(JSON.parse(result.stdout).rollback.succeeded, true);
+    assert.deepEqual(await readFile(skill), before);
+  } finally {
+    await cleanup(project);
+  }
+});
