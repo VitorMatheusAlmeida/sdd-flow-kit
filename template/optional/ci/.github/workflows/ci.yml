@@ -1,0 +1,106 @@
+# Optional, stack-neutral pull-request baseline from sdd-flow-kit.
+#
+# This workflow is intentionally useful before a language is configured: it checks the proposed
+# diff and conflict markers. It is NOT a substitute for project gates. Configure the commented
+# sections below so the required check also runs the repository's typecheck, lint, unit, integration,
+# E2E, and production-build commands.
+#
+# Keep commands in the repository (for example `ci:verify`, `make ci`, or a task-runner target).
+# The workflow should orchestrate those commands instead of duplicating their implementation.
+
+name: Pull request diff hygiene
+
+on:
+  pull_request:
+    branches: [main]
+
+# A newer commit to the same PR makes the older run irrelevant.
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Start with the least privilege. Add permissions only for a documented job requirement.
+permissions:
+  contents: read
+
+jobs:
+  diff-hygiene:
+    name: PR / Diff hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Add disposable services only when integration/E2E tests require them.
+    # services:
+    #   postgres:
+    #     image: postgres:17-alpine
+    #     env:
+    #       POSTGRES_USER: test
+    #       POSTGRES_PASSWORD: test
+    #       POSTGRES_DB: project_test
+    #     ports: [5432:5432]
+    #     options: >-
+    #       --health-cmd "pg_isready -U test -d project_test"
+    #       --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      # Pinned to actions/checkout v4.2.2. Dependabot can propose verified updates.
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      - name: Reject unresolved merge markers
+        shell: bash
+        run: |
+          if git grep -n -I -E '^(<<<<<<< |>>>>>>> )' -- .; then
+            echo 'Unresolved merge markers found.' >&2
+            exit 1
+          fi
+
+      - name: Reject whitespace errors in the pull-request diff
+        shell: bash
+        run: git diff --check "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}"
+
+      # Configure the stack below. Prefer immutable action SHAs and a lockfile-based install.
+      #
+      # Node.js example:
+      # - name: Set up Node.js
+      #   uses: actions/setup-node@<verified-full-commit-sha>
+      #   with:
+      #     node-version: 22
+      #     cache: npm # pnpm and yarn are also supported
+      # - name: Install locked dependencies
+      #   run: npm ci
+      # - name: Validate the complete project
+      #   run: npm run ci:verify
+      #
+      # Python example:
+      # - name: Set up Python
+      #   uses: actions/setup-python@<verified-full-commit-sha>
+      #   with:
+      #     python-version: '3.13'
+      #     cache: pip
+      # - run: python -m pip install --require-hashes -r requirements.txt
+      # - run: make ci
+      #
+      # Java example:
+      # - name: Set up Java
+      #   uses: actions/setup-java@<verified-full-commit-sha>
+      #   with:
+      #     distribution: temurin
+      #     java-version: '21'
+      #     cache: gradle
+      # - run: ./gradlew check
+      #
+      # Minimum project gates to configure:
+      # 1. clean, lockfile-based dependency installation;
+      # 2. typecheck or compile;
+      # 3. non-mutating lint and formatting check;
+      # 4. complete unit test suite;
+      # 5. integration and E2E suites with disposable services and test-only credentials;
+      # 6. production build/package;
+      # 7. dependency and secret checks appropriate to the repository's threat model.
+
+      - name: Diff hygiene complete; configure project gates
+        run: >-
+          echo 'Diff hygiene passed. This check does not validate the project; configure repository-owned full-CI commands.'

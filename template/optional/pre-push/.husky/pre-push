@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -eu
+
+# Keep the implementation in package.json so developers and CI can run the same behavior.
+# The hook fails closed until the repository defines the script instead of silently skipping checks.
+node -e "const p=require('./package.json'); if(!p.scripts?.prepush){console.error('Define scripts.prepush before using the sdd-flow-kit pre-push hook.');process.exit(1)}"
+npm run prepush

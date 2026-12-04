@@ -3,7 +3,7 @@
 # (find, awk, sed, a sha256 tool); no Node, no Python.
 #
 #   ./install.sh                         # interactive: the whole kit or only skills; where, which agents, which skills
-#   ./install.sh --template --project <dir> --agent <integration> [--install-node | --skip-node] [--dry-run] [--force]
+#   ./install.sh --template --project <dir> --agent <integration> [--project-modules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [--install-node | --skip-node] [--dry-run] [--force]
 #   ./install.sh --agent cursor,gemini --skills mobile-modules [--project <dir> | --user] [--dry-run] [--force] [--check]
 #
 # Agents: claude (.claude/skills), kiro (.kiro/skills), codex and agents (.agents/skills), cursor (.cursor/skills),
@@ -200,6 +200,49 @@ confirm_node_for_full_install() { # 1 allows an interactive prompt; 0 only honor
   else echo 'Continuing without Node.js. The native installer and Markdown skills still work.' >&2; fi
 }
 
+print_project_module_help() {
+  printf '%s\n' \
+    '  ci: diff-hygiene workflow baseline; needs GitHub Actions and full project gates configured afterwards' \
+    '  commit-message: commit-msg hook + Commitlint; needs Node.js, Husky, Commitlint CLI, and config-conventional' \
+    '  pre-commit: staged formatting hook + lint-staged + Prettier; needs Node.js, Husky, lint-staged, and Prettier' \
+    '  pre-push: calls a required repository-owned npm script named prepush; needs Node.js, Husky, and scripts.prepush' \
+    '  github-issues: GitHub issue forms; needs a GitHub repository, no runtime dependency' \
+    '  github-pr: GitHub pull-request template; needs a GitHub repository, no runtime dependency' \
+    '  adr: records durable architecture decisions and trade-offs; needs only Markdown and team review' \
+    '  boundaries: NestJS + Prisma import-boundary example; needs ESLint and eslint-plugin-import' \
+    '  aliases: husky = all three hook modules; github-templates = github-issues + github-pr' >&2
+}
+
+resolve_project_modules() { # 1 allows an interactive prompt; 0 validates automation
+  local may_prompt="$1" raw module expanded out=""
+  if [ "$may_prompt" -eq 1 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
+    print_project_module_help
+    PROJECT_MODULES="$(select_multi 'Which optional project modules should be installed?' 'ci commit-message pre-commit pre-push github-issues github-pr adr boundaries' 'commit-message pre-commit pre-push github-issues github-pr adr boundaries')"
+  elif [ "$may_prompt" -eq 0 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
+    # Preserve the modules installed by automated full-install commands before modular selection existed.
+    PROJECT_MODULES='commit-message pre-commit pre-push github-issues github-pr adr boundaries'
+  fi
+
+  raw="$(printf '%s' "$PROJECT_MODULES" | tr ',' ' ')"
+  case " $raw " in *' none '*)
+    [ "$(printf '%s' "$raw" | awk '{print NF}')" -eq 1 ] || die 'Project module "none" cannot be combined with another module.'
+    PROJECT_MODULES=""; return;;
+  esac
+  for module in $raw; do
+    case "$module" in
+      husky) expanded='commit-message pre-commit pre-push';;
+      github-templates) expanded='github-issues github-pr';;
+      ci|commit-message|pre-commit|pre-push|github-issues|github-pr|adr|boundaries) expanded="$module";;
+      *) die "Unknown project module \"$module\". Use: ci, commit-message, pre-commit, pre-push, github-issues, github-pr, adr, boundaries, husky, github-templates, none.";;
+    esac
+    for module in $expanded; do case " $out " in *" $module "*) ;; *) out="$out $module";; esac; done
+  done
+  PROJECT_MODULES="${out# }"
+  if [ "$JSON" -eq 0 ] && [ -n "$PROJECT_MODULES" ]; then
+    echo "Selected optional modules: $PROJECT_MODULES" >&2
+    print_project_module_help
+  fi
+}
 # ---------------------------------------------------------------- manifest
 # "skill<TAB>relative-path<TAB>hash" for every skill recorded in manifest $1
 manifest_entries() {
@@ -208,10 +251,10 @@ manifest_entries() {
     /^[[:space:]]*"files":[[:space:]]*\{/ { skill=last; infiles=1; next }
     match($0, /^[[:space:]]*"[^"]+":[[:space:]]*\{[[:space:]]*$/) { s=$0; sub(/^[[:space:]]*"/, "", s); sub(/".*$/, "", s); last=s; next }
     infiles && /^[[:space:]]*\}/ { infiles=0; next }
-    infiles && match($0, /"[^"]+":[[:space:]]*"[0-9a-f]{64}"/) {
+    infiles && match($0, /"[^"]+":[[:space:]]*"[0-9a-f]+"/) {
       line=$0; sub(/^[[:space:]]*"/, "", line); rel=line; sub(/".*$/, "", rel)
       h=line; sub(/^[^"]*"[[:space:]]*:[[:space:]]*"/, "", h); sub(/".*$/, "", h)
-      printf "%s\t%s\t%s\n", skill, rel, h }
+      if (length(h) == 64) printf "%s\t%s\t%s\n", skill, rel, h }
   ' "$1"
 }
 
@@ -231,12 +274,12 @@ write_manifest() { # path agent agents commit dirty entries-file
 }
 
 # ---------------------------------------------------------------- whole kit (template/) into a project
-# Copies every file of template/ that does not exist yet in the project; an existing file is kept and listed
-# (merge it by hand), unless --force. --only limits the copy to paths starting with the given prefixes.
+# Copies the Spec Kit core, selected integration skills, and selected optional project modules as one transaction.
+# Existing files are conflicts unless --force is explicit.
 registry_record() { grep -E "\"id\":\"$1\"|\"aliases\":\[[^]]*\"$1\"" "$REGISTRY" | head -n1; }
 registry_value() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p"; }
 template_install() {
-  local target="$1" requested="${AGENT%%,*}" rec id skills instruction invocation src rel to conflicts="" count=0
+  local target="$1" requested="${AGENT%%,*}" rec id skills instruction invocation src rel to module conflicts="" count=0
   [ -n "$requested" ] || die "Full installation requires --agent <integration>."
   rec="$(registry_record "$requested")"; [ -n "$rec" ] || die "Unsupported full integration. Run --list-integrations."
   printf '%s' "$rec" | grep -q '"full":true' || die "Integration $requested does not support full installation."
@@ -245,6 +288,22 @@ template_install() {
   for src in "$KIT/template/common/project" "$SOURCE"; do while IFS= read -r rel; do [ -n "$rel" ] || continue; if [ "$src" = "$SOURCE" ]; then to="$skills/$rel"; else to="$rel"; fi; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
 $(cd "$src" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
 EOF
+  done
+  for module in $PROJECT_MODULES; do
+    src="$KIT/template/optional/$module"
+    if [ "$module" = ci ]; then
+      rel='.github/workflows/ci.yml'; to="$rel"
+      [ -e "$target/$to" ] && conflicts="$conflicts\n$to"
+      count=$((count+1))
+    else
+      while IFS= read -r rel; do
+        [ -n "$rel" ] || continue; to="$rel"
+        [ -e "$target/$to" ] && conflicts="$conflicts\n$to"
+        count=$((count+1))
+      done <<EOF
+$(cd "$src" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
+EOF
+    fi
   done
   [ -e "$target/$instruction" ] && conflicts="$conflicts\n$instruction"
   if [ -n "$conflicts" ] && [ "$FORCE" -eq 0 ]; then printf 'Managed-content conflict; nothing was written:%b\n' "$conflicts" >&2; exit 3; fi
@@ -255,6 +314,14 @@ EOF
   local txn stage backup applied overlay f rel existed rollback_ok=true
   txn="$(mktemp -d)" || exit 5; stage="$txn/stage"; backup="$txn/backup"; applied="$txn/applied"; mkdir -p "$stage" "$backup"; : > "$applied"
   cp -R "$KIT/template/common/project/." "$stage/" || exit 5; mkdir -p "$stage/$skills" || exit 5; cp -R "$SOURCE/." "$stage/$skills/" || exit 5
+  for module in $PROJECT_MODULES; do
+    if [ "$module" = ci ]; then
+      mkdir -p "$stage/.github/workflows" || exit 5
+      cp "$KIT/template/optional/ci/.github/workflows/ci.yml" "$stage/.github/workflows/ci.yml" || exit 5
+    else
+      cp -R "$KIT/template/optional/$module/." "$stage/" || exit 5
+    fi
+  done
   mkdir -p "$stage/$(dirname "$instruction")" "$stage/.specify" || exit 5
   case "$id" in kiro|cursor) overlay=sdd-flow-kit.md;; copilot) overlay=copilot-instructions.md;; *) overlay="$(basename "$instruction")";; esac
   cp "$KIT/template/integrations/$id/$overlay" "$stage/$instruction" || exit 5
@@ -284,7 +351,7 @@ EOF
   exit 0
 }
 # ---------------------------------------------------------------- arguments
-PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash" ; INSTALL_NODE=0 ; SKIP_NODE=0
+PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash" ; INSTALL_NODE=0 ; SKIP_NODE=0 ; PROJECT_MODULES="" ; PROJECT_MODULES_SET=0
 need_value() { [ $# -ge 2 ] && [ -n "$2" ] || die "Missing value for $1."; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -296,6 +363,7 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift;;
     --check) CHECK=1; shift;;
     --template) TEMPLATE=1; shift;;
+    --project-modules) need_value "$@"; PROJECT_MODULES="$2"; PROJECT_MODULES_SET=1; shift 2;;
     --install-node) INSTALL_NODE=1; shift;;
     --skip-node) SKIP_NODE=1; shift;;
     --json) JSON=1; shift;;
@@ -307,7 +375,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ $TEMPLATE -eq 1 ]; then confirm_node_for_full_install 0; template_install "$PROJECT"; fi
+if [ $TEMPLATE -eq 1 ]; then confirm_node_for_full_install 0; resolve_project_modules 0; template_install "$PROJECT"; fi
 [ -d "$SOURCE" ] || die "Skills not found at $SOURCE. Run this script from a full copy of the kit."
 AVAILABLE=""
 for d in "$SOURCE"/*/; do [ -f "${d}SKILL.md" ] && AVAILABLE="$AVAILABLE $(basename "$d")"; done
@@ -338,6 +406,7 @@ if [ $NEED_ASK -eq 1 ]; then
           AGENT="$(select_one 'Which agent should the full kit configure?' 'claude kiro codex cursor copilot gemini')"
         fi
         confirm_node_for_full_install 1
+        resolve_project_modules 1
         template_install "$PROJECT";;
     esac
   fi
