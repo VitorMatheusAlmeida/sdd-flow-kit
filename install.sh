@@ -31,9 +31,16 @@ die() { if [ "$JSON" -eq 1 ]; then emit_json error "${2:-2}" '[]' '[]' null "[\"
 
 # ---------------------------------------------------------------- helpers
 sha256_of() {
-  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
-  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
-  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | awk '{print $NF}'
+  local input="$1"
+  # Git may check text files out with CRLF. Hash their canonical LF form so an
+  # otherwise intact installation does not look locally edited across systems.
+  if [ ! -s "$1" ] || LC_ALL=C grep -Iq . "$1"; then
+    sed 's/\r$//' "$1" > "$TMP/hash-input" 2>/dev/null || return 1
+    input="$TMP/hash-input"
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$input" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$input" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$input" | awk '{print $NF}'
   else die "No sha256 tool found (sha256sum, shasum or openssl)." 1; fi
 }
 

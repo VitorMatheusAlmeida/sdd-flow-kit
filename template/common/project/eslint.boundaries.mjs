@@ -1,4 +1,4 @@
-// Architecture rules of the modulos-backend skill, as ESLint flat-config blocks (NestJS + Prisma).
+// Architecture rules of the backend-modules skill, as ESLint flat-config blocks (NestJS + Prisma).
 // Add them to eslint.config.mjs:
 //   import boundaries from './eslint.boundaries.mjs';
 //   export default [...yourConfig, ...boundaries];

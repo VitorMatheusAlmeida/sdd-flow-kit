@@ -1,1 +1,2 @@
-# SDD Flow Kit`nUse the installed skills and start with `speckit-specify`.
+# SDD Flow Kit
+Use the installed skills and start with `speckit-specify`.

@@ -35,7 +35,7 @@ assignees: ''
 
 <!-- Delete what does not apply. -->
 
-- [ ] New or changed module: <!-- which? Structure follows the `modulos-backend` skill; differences from the current module listed here -->
+- [ ] New or changed module: <!-- which? Structure follows the `backend-modules` skill; differences from the current module listed here -->
 - [ ] New or changed route: <!-- method and path -->
 - [ ] Contract used by another app changed (expand first, contract later)
 - [ ] New or changed table (migration): <!-- which module owns it? -->
@@ -51,7 +51,7 @@ assignees: ''
 
 ### Starting points
 
-<!-- The structure reference is the `modulos-backend` skill and the code standard is `clean-code` — not the neighbouring module. -->
+<!-- The structure reference is the `backend-modules` skill and the code standard is `clean-code` — not the neighbouring module. -->
 
 ## 🧪 Validation
 

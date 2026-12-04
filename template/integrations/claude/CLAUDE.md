@@ -19,14 +19,14 @@ This project uses **sdd-flow-kit**: spec-driven development with spec-kit, flowc
 
 - **Names** reveal intent; **functions** do one thing at one level of abstraction → `clean-code`.
 - **Errors**: exceptions, not error codes; `null` only from a repository read, turned into an exception right away → `clean-code`.
-- **Backend structure**: flat module set (`<module>.{module,controller,service,repository}.ts` + `dto/`, `ports/`, `adapters/`), one of each per folder, `Controller → Service → Repository`, only repositories and adapters touch the database, every table has one owner, foreign data through a port → `modulos-backend`. The reference is the skill, never a neighbouring module.
-- **Cross-module writes**: a transaction never crosses modules; two owners writing together is solved in the design (aggregate, steps, or a consequence after the commit) → `modulos-backend`.
+- **Backend structure**: flat module set (`<module>.{module,controller,service,repository}.ts` + `dto/`, `ports/`, `adapters/`), one of each per folder, `Controller → Service → Repository`, only repositories and adapters touch the database, every table has one owner, foreign data through a port → `backend-modules`. The reference is the skill, never a neighbouring module.
+- **Cross-module writes**: a transaction never crosses modules; two owners writing together is solved in the design (aggregate, steps, or a consequence after the commit) → `backend-modules`.
 - **Frontend structure**: scope × type (`src/<scope>/{feature-<journey>,data-access,ui,util}/`, `src/shared/`, `src/app/` only routes and shells); `feature` never imports `feature`; contract generated from OpenAPI; server by default, server data on the client only through TanStack Query; no list of ids in the URL; the backend owns the rules and the frontend reads permission and action state from the API → `frontend-modules`. The reference is the skill, never a neighbouring screen.
 - **Mobile structure** (React Native + Expo): the same scope × type plus `shared/platform` drivers that know no domain; `feature` never imports `feature`; types generated from OpenAPI; the API owns the rules; offline only when the spec decides it, private and per account; permissions are journey states; review items `MM-01`..`MM-10` → `mobile-modules`.
-- **Security**: authorization by resource, input through a closed DTO, secrets out of the code, no token where JavaScript can persist or read it back from storage (web: `httpOnly` cookie; mobile: refresh token in Keychain/Keystore, access token only in memory), redirects and links validated → `modulos-backend`, `frontend-modules` and `mobile-modules`.
-- **Queries and performance**: measure first; no N+1, lean `select`, pagination, index where the query hurts; cache and queues only with measured pain → `modulos-backend`.
+- **Security**: authorization by resource, input through a closed DTO, secrets out of the code, no token where JavaScript can persist or read it back from storage (web: `httpOnly` cookie; mobile: refresh token in Keychain/Keystore, access token only in memory), redirects and links validated → `backend-modules`, `frontend-modules` and `mobile-modules`.
+- **Queries and performance**: measure first; no N+1, lean `select`, pagination, index where the query hurts; cache and queues only with measured pain → `backend-modules`.
 - **Dependencies**: the language and platform first, then the framework, then what is installed, and only then a new package (e.g. native `fetch` before `axios`) — decided at planning → `clean-code`.
-- **Schema** changes are compatible forwards and backwards → `modulos-backend`.
+- **Schema** changes are compatible forwards and backwards → `backend-modules`.
 - **Refactoring** only with tests covering the behaviour first, in small steps, never mixed with a behaviour change → `clean-code`.
 - **Screens** go through the walkthrough points → `flow-walkthrough`. Reviews use `code-analyze`.
 

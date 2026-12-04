@@ -96,12 +96,16 @@ function Expand-Agents([string[]]$Values) {
 
 # ---------------------------------------------------------------- hashes and manifest
 function Get-Sha256([string]$Path) {
-    $stream = [IO.File]::OpenRead($Path)
-    try {
-        $sha = [Security.Cryptography.SHA256]::Create()
-        try { return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
-        finally { $sha.Dispose() }
-    } finally { $stream.Dispose() }
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    # Git may check text files out with CRLF. Hash their canonical LF form so
+    # an otherwise intact installation does not look edited across systems.
+    if ([Array]::IndexOf($bytes, [byte]0) -lt 0) {
+        $text = [Text.Encoding]::UTF8.GetString($bytes).Replace("`r`n", "`n")
+        $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLowerInvariant() }
+    finally { $sha.Dispose() }
 }
 function Get-Hashes([string]$Dir) {
     # returns an ordered list of "relative/path<TAB>hash"; paths are relative to $Dir (short 8.3 and long path forms both work)
