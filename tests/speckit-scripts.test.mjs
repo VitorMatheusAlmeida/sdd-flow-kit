@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const node = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'template', '.specify', 'scripts', 'node');
+const node = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'template', 'common', 'project', '.specify', 'scripts', 'node');
 const run = (cwd, script, ...args) => spawnSync(process.execPath, [path.join(node, script), ...args], { cwd, encoding: 'utf8' });
 const git = (cwd, ...args) => spawnSync('git', ['-c', 'user.name=kit', '-c', 'user.email=kit@example.test', ...args], { cwd, encoding: 'utf8' });
 

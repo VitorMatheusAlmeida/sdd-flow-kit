@@ -5,10 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { verifyMatrix } from '../template/.claude/skills/flow-walkthrough/scripts/lib/matrix.mjs';
+import { verifyMatrix } from '../template/common/skills/flow-walkthrough/scripts/lib/matrix.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const scripts = path.join(here, '..', 'template', '.claude', 'skills', 'flow-walkthrough', 'scripts');
+const scripts = path.join(here, '..', 'template', 'common', 'skills', 'flow-walkthrough', 'scripts');
 
 function fixtureCopy() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-kit-'));
@@ -113,7 +113,7 @@ test('a missing sdd.config.json stops with a clear message', () => {
 });
 
 test('the project .env fills unset variables (testEmailEnv, password) and the shell wins', async () => {
-  const { loadProject } = await import('../template/.claude/skills/flow-walkthrough/scripts/lib/context.mjs');
+  const { loadProject } = await import('../template/common/skills/flow-walkthrough/scripts/lib/context.mjs');
   const dir = fixtureCopy();
   const configFile = path.join(dir, 'sdd.config.json');
   const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
@@ -166,7 +166,7 @@ test('a NestJS backend gives prefix, docs, health, login and error shape from it
 });
 
 test('the test password comes from --password, then the variable, then accounts.password', async () => {
-  const { testPassword } = await import('../template/.claude/skills/flow-walkthrough/scripts/lib/scenario.mjs');
+  const { testPassword } = await import('../template/common/skills/flow-walkthrough/scripts/lib/scenario.mjs');
   const project = { accounts: { passwordEnv: 'KIT_FIXTURE_PASSWORD', password: 'Seed@123' } };
   delete process.env.KIT_FIXTURE_PASSWORD;
   assert.equal(testPassword(project, {}), 'Seed@123');

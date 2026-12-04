@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const script = path.join(here, '..', 'template', '.claude', 'skills', 'flow-walkthrough', 'scripts', 'scan-accounts.mjs');
+const script = path.join(here, '..', 'template', 'common', 'skills', 'flow-walkthrough', 'scripts', 'scan-accounts.mjs');
 
 /** API that answers a foreign course and a nonexistent one with different messages (the leak parity must catch). */
 function fakeApi() {
