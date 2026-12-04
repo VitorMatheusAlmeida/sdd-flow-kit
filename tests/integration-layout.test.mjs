@@ -9,11 +9,61 @@ test('registry records have unique aliases and advertised overlays',async()=>{co
 test('integration overlays contain real newlines and no escaped newline placeholder',async()=>{const registry=JSON.parse(await readFile(path.join(root,'template/integrations/registry.json'),'utf8'));for(const integration of registry.integrations.filter(x=>x.id!=='claude')){const dir=path.join(root,'template/integrations',integration.id);const markdown=(await readdir(dir)).filter(x=>x.endsWith('.md'));assert.equal(markdown.length,1);const text=await readFile(path.join(dir,markdown[0]),'utf8');assert.match(text,/^# SDD Flow Kit\r?\nUse /);assert.doesNotMatch(text,/`n/)}});
 test('active distributed docs use the canonical backend-modules name',async()=>{const active=[path.join(root,'template/common/project'),path.join(root,'template/integrations'),path.join(root,'template/optional')];const stale=[];for(const dir of active)for(const file of await filesUnder(dir)){if(!/\.(?:md|mjs)$/.test(file))continue;const text=await readFile(file,'utf8');if(text.includes('modulos-backend'))stale.push(path.relative(root,file))}assert.deepEqual(stale,[])});
 test('distributed text is valid UTF-8 and every JSON document parses',async()=>{const decoder=new TextDecoder('utf-8',{fatal:true});for(const file of await filesUnder(path.join(root,'template'))){const bytes=await readFile(file);let text;assert.doesNotThrow(()=>{text=decoder.decode(bytes)},file);if(file.endsWith('.json'))assert.doesNotThrow(()=>JSON.parse(text),file)}});
+test('both installers expose Enter-to-toggle module navigation with explicit confirmation',async()=>{
+  const [powerShell,bash]=await Promise.all([readFile(path.join(root,'install.ps1'),'utf8'),readFile(path.join(root,'install.sh'),'utf8')]);
+  for(const source of [powerShell,bash]){
+    assert.match(source,/Continue and confirm/);
+    assert.match(source,/Architecture module skills/);
+    assert.match(source,/clean-code is always installed/);
+    assert.match(source,/Module:/);
+    assert.match(source,/Purpose/);
+    assert.match(source,/Requirements/);
+    assert.match(source,/Input ended before selection was confirmed/);
+    assert.match(source,/SDD_TERMINAL_WIDTH/);
+  }
+  assert.match(powerShell,/Escape/);
+  assert.match(bash,/\$'\\033'\) die/);
+  assert.match(powerShell,/'Enter'[\s\S]*selected\[\$cursor\] = -not \$selected\[\$cursor\]/);
+  assert.match(bash,/''\)[\s\S]*selected\[\$cursor\]=0/);
+});
+
+test('core review instructions treat architecture skills as optional packages',async()=>{
+  const [claude,analyze]=await Promise.all([
+    readFile(path.join(root,'template/integrations/claude/CLAUDE.md'),'utf8'),
+    readFile(path.join(root,'template/common/skills/code-analyze/SKILL.md'),'utf8'),
+  ]);
+  assert.match(claude,/Architecture skills are conditional/);
+  assert.match(analyze,/architecture skills apply only when their package exists/i);
+  assert.match(analyze,/Do not report the absence itself as a finding/i);
+});
+
+test('architecture skill catalog documents selectable module skills and mandatory clean-code',async()=>{
+  const catalog=await readFile(path.join(root,'template/module-skills.md'),'utf8');
+  assert.match(catalog,/clean-code.*always installed/is);
+  for(const module of ['backend','frontend','mobile']){
+    const section=catalog.match(new RegExp(`^## ${module}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`,'m'))?.[1]??'';
+    assert.match(section,/### Purpose/);
+    assert.match(section,/### Best for/);
+    assert.match(section,/### Includes/);
+    assert.match(section,/### Requirements/);
+    assert.match(section,/clean-code.*installed automatically/is);
+  }
+});
+
 test('portable skills contain no operational vendor-specific skill paths',async()=>{const bad=[];for(const p of await filesUnder(path.join(root,'template/common/skills'))){const text=await readFile(p,'utf8');if(/\.(?:claude|kiro|cursor|agents|gemini)[\\/]skills/.test(text))bad.push(p)}assert.deepEqual(bad,[])});
 
 test('optional project modules are isolated and the CI baseline stays stack-neutral',async()=>{
   const optional=path.join(root,'template/optional');
-  assert.deepEqual((await readdir(optional)).sort(),['adr','boundaries','ci','commit-message','github-issues','github-pr','pre-commit','pre-push']);
+  const modules=['ci','commit-message','pre-commit','pre-push','github-issues','github-pr','adr','boundaries'];
+  assert.deepEqual((await readdir(optional,{withFileTypes:true})).filter(entry=>entry.isDirectory()).map(entry=>entry.name).sort(),modules.slice().sort());
+  const catalog=await readFile(path.join(optional,'catalog.md'),'utf8');
+  for(const module of modules){
+    const section=catalog.match(new RegExp(`^## ${module}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`,'m'))?.[1]??'';
+    assert.match(section,/### Purpose/);
+    assert.match(section,/### Installs/);
+    assert.match(section,/### Requirements/);
+    assert.match(section,/### Configure after installation/);
+  }
   const expected={
     adr:['docs/adr/0000-template.md','docs/adr/README.md'],
     boundaries:['eslint.boundaries.mjs'],
