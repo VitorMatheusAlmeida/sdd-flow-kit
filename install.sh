@@ -4,12 +4,12 @@
 #
 #   ./install.sh                         # interactive: the whole kit or only skills; where, which agents, which skills
 #   ./install.sh --template --project <dir> --agent <integration> [--module-skills backend,frontend,mobile] [--project-modules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [--install-node | --skip-node] [--dry-run] [--force]
-#   ./install.sh --agent cursor,gemini --skills mobile-modules [--project <dir> | --user] [--dry-run] [--force] [--check]
+#   ./install.sh --agent cursor,gemini [--module-skills mobile | --skills <custom,...>] [--project <dir> | --user] [--dry-run] [--force] [--check]
 #
 # Agents: claude (.claude/skills), kiro (.kiro/skills), codex and agents (.agents/skills), cursor (.cursor/skills),
 #         copilot (.github/skills), gemini (.gemini/skills); both = claude + kiro; all = every agent.
 # User folders (--user): ~/.claude, $KIRO_HOME or ~/.kiro, ~/.agents, ~/.cursor, ~/.copilot, ~/.gemini (all under skills/).
-# --template copies template/ without overwriting existing files (listed instead) unless --force.
+# --template installs the Spec Kit core for one or more agents without overwriting existing files unless --force.
 # Each skill is installed as a unit, with a manifest of hashes (.sdd-flow-kit-manifest.json, same format as install.ps1).
 # A skill you edited, or installed without a manifest, is a conflict and is kept unless --force.
 # Exit codes: 0 ok / conforming, 1 conflict, drift or failure, 2 invalid usage.
@@ -22,7 +22,7 @@ MODULE_CATALOG="$KIT/template/optional/catalog.md"
 ARCHITECTURE_SKILL_CATALOG="$KIT/template/module-skills.md"
 MANIFEST=".sdd-flow-kit-manifest.json"
 ALL_AGENTS="claude kiro codex cursor copilot gemini"
-DEFAULT_SKILLS="clean-code backend-modules frontend-modules mobile-modules code-analyze flow-walkthrough"
+BASELINE_SKILLS="clean-code code-analyze flow-walkthrough"
 
 JSON=0
 json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g'; }
@@ -96,61 +96,55 @@ read_selection_key() {
 # ---------------------------------------------------------------- interactive checkbox
 # usage: select_multi "title" "item1 item2 ..." "preselected items"   -> prints chosen items (space separated) on fd 3
 # keys: up/down or k/j move, space toggles, a toggles all, enter confirms, q quits
-select_multi() {
-  local title="$1" items=($2) pre=" $3 " n i key rest cur=0 first=1
-  n=${#items[@]}
-  local sel=()
-  for ((i = 0; i < n; i++)); do case "$pre" in *" ${items[$i]} "*) sel[$i]=1;; *) sel[$i]=0;; esac; done
-  printf '\n%s\n  (up/down move, space select, a all, enter confirm, q quit)\n' "$title" >&2
+select_multi() { # title, items, preselected -> selected IDs on stdout
+  local title="$1" items=($2) pre=" $3 " cursor=0 i key any chosen
+  local n=${#items[@]}
+  local confirm=$n selected=()
+  for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
   while true; do
-    if [ $first -eq 0 ]; then printf '\033[%dA' "$n" >&2; fi
-    first=0
-    for ((i = 0; i < n; i++)); do
-      local mark="[ ]" ptr=" "
-      [ "${sel[$i]}" = 1 ] && mark="[x]"
-      [ $i -eq $cur ] && ptr=">"
-      printf '\033[2K%s %s %s\n' "$ptr" "$mark" "${items[$i]}" >&2
+    printf '\033[H\033[J' >&2
+    printf '%s\n' "$title" >&2
+    printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel\n' >&2
+    printf 'Move to "Continue and confirm" and press Enter when ready.\n\n' >&2
+    for ((i=0;i<n;i++)); do
+      local pointer=' ' mark='[ ]'; [ "$i" -eq "$cursor" ] && pointer='>'; [ "${selected[$i]}" -eq 1 ] && mark='[x]'
+      printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]//_/ }" >&2
+    done
+    printf '\n' >&2; if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
+    read_selection_key
+    case "$key" in
+      $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
+      $'\033[B'|j|J) cursor=$(((cursor+1)%(n+1)));;
+      ' ') [ "$cursor" -lt "$n" ] && { if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi; };;
+      a|A) any=0; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 0 ] && any=1; done; for ((i=0;i<n;i++)); do selected[$i]=$any; done;;
+      $'\033') die 'Cancelled.' 1;; q|Q) die 'Cancelled.' 1;;
+      '')
+        if [ "$cursor" -eq "$confirm" ]; then chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done; echo "${chosen# }"; return; fi
+        if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi;;
+    esac
+  done
+}
+
+select_one() { # title, choices -> selected index
+  local title="$1" items=($2) cursor=0 i key
+  local n=${#items[@]}
+  while true; do
+    printf '\033[H\033[J' >&2
+    printf '%s\n' "$title" >&2
+    printf 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel\n\n' >&2
+    for ((i=0;i<n;i++)); do
+      local pointer=' ' mark='[ ]'; [ "$i" -eq "$cursor" ] && { pointer='>'; mark='[x]'; }
+      printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]//_/ }" >&2
     done
     read_selection_key
     case "$key" in
-      $'\033[A'|k) cur=$(((cur + n - 1) % n));;
-      $'\033[B'|j) cur=$(((cur + 1) % n));;
-      " ") if [ "${sel[$cur]}" = 1 ]; then sel[$cur]=0; else sel[$cur]=1; fi;;
-      a|A) local any=0; for ((i = 0; i < n; i++)); do [ "${sel[$i]}" = 0 ] && any=1; done
-           for ((i = 0; i < n; i++)); do sel[$i]=$any; done;;
-      $'\033') die "Cancelled." 1;;
-      q|Q) die "Cancelled." 1;;
-      "") break;;
+      $'\033[A'|k|K) cursor=$(((cursor+n-1)%n));;
+      $'\033[B'|j|J) cursor=$(((cursor+1)%n));;
+      $'\033') die 'Cancelled.' 1;; q|Q) die 'Cancelled.' 1;;
+      '') echo "${items[$cursor]}"; return;;
     esac
   done
-  local out=""
-  for ((i = 0; i < n; i++)); do [ "${sel[$i]}" = 1 ] && out="$out ${items[$i]}"; done
-  echo "${out# }"
 }
-
-select_one() { # title, choices (space separated) -> prints the choice
-  local title="$1" items=($2) n i key rest cur=0 first=1
-  n=${#items[@]}
-  printf '\n%s\n  (up/down move, enter confirm, q quit)\n' "$title" >&2
-  while true; do
-    if [ $first -eq 0 ]; then printf '\033[%dA' "$n" >&2; fi
-    first=0
-    for ((i = 0; i < n; i++)); do
-      local mark="( )"; [ $i -eq $cur ] && mark="(*)"
-      printf '\033[2K%s %s\n' "$mark" "${items[$i]//_/ }" >&2
-    done
-    read_selection_key
-    case "$key" in
-      $'\033[A'|k) cur=$(((cur + n - 1) % n));;
-      $'\033[B'|j) cur=$(((cur + 1) % n));;
-      $'\033') die "Cancelled." 1;;
-      q|Q) die "Cancelled." 1;;
-      "") break;;
-    esac
-  done
-  echo "${items[$cur]}"
-}
-
 module_document() {
   awk -v target="$1" '
     $0 == "## " target { printing=1; next }
@@ -201,7 +195,7 @@ select_project_modules() { # preselected IDs -> selected IDs on stdout
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
 
   while true; do
-    printf '\033[2J\033[H' >&2
+    printf '\033[H\033[J' >&2
     printf 'Optional project modules\n' >&2
     printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
     printf 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel\n\n' >&2
@@ -276,7 +270,7 @@ select_architecture_skills() { # preselected IDs -> selected IDs on stdout
   local confirm=$n selected=()
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
   while true; do
-    printf '\033[2J\033[H' >&2
+    printf '\033[H\033[J' >&2
     printf 'Architecture module skills\n' >&2
     printf 'clean-code is always installed and is not part of this selection.\n' >&2
     printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
@@ -469,82 +463,101 @@ write_manifest() { # path agent agents commit dirty entries-file
 registry_record() { grep -E "\"id\":\"$1\"|\"aliases\":\[[^]]*\"$1\"" "$REGISTRY" | head -n1; }
 registry_value() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p"; }
 template_install() {
-  local target="$1" requested="${AGENT%%,*}" rec id skills instruction invocation src rel to module skill_name conflicts="" count=0
-  [ -n "$requested" ] || die "Full installation requires --agent <integration>."
-  rec="$(registry_record "$requested")"; [ -n "$rec" ] || die "Unsupported full integration. Run --list-integrations."
-  printf '%s' "$rec" | grep -q '"full":true' || die "Integration $requested does not support full installation."
-  id="$(registry_value "$rec" id)"; skills="$(registry_value "$rec" projectSkillsDir)"; instruction="$(registry_value "$rec" instructionFile)"; invocation="$(registry_value "$rec" invocation)"
-  [ -d "$target" ] || die "Project folder not found: $target"; target="$(cd "$target" && pwd)"; [ "$target" != "$KIT" ] || die "The target is the kit itself."
-  for src in "$KIT/template/common/project" "$SOURCE"; do while IFS= read -r rel; do [ -n "$rel" ] || continue; if [ "$src" = "$SOURCE" ]; then skill_name="${rel%%/*}"; include_full_install_skill "$skill_name" || continue; to="$skills/$rel"; else to="$rel"; fi; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
-$(cd "$src" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
-EOF
+  local target="$1" agents records='' seen='' a rec id skills instruction invocation src rel to module skill_name conflicts='' count=0
+  local primary_id='' primary_skills='' primary_instruction='' primary_invocation='' tab
+  [ -n "$AGENT" ] || die 'Full installation requires at least one --agent integration.'
+  agents="$(expand_agents "$AGENT")"; agents="${agents# }"; tab="$(printf '\t')"
+  for a in $agents; do
+    rec="$(registry_record "$a")"; [ -n "$rec" ] || die "Unsupported full integration: $a. Run --list-integrations."
+    printf '%s' "$rec" | grep -q '"full":true' || die "Integration $a does not support full installation."
+    id="$(registry_value "$rec" id)"
+    case " $seen " in *" $id "*) continue;; esac; seen="$seen $id"
+    skills="$(registry_value "$rec" projectSkillsDir)"; instruction="$(registry_value "$rec" instructionFile)"; invocation="$(registry_value "$rec" invocation)"
+    records="$records$id$tab$skills$tab$instruction$tab$invocation
+"
+    if [ -z "$primary_id" ]; then primary_id="$id"; primary_skills="$skills"; primary_instruction="$instruction"; primary_invocation="$invocation"; fi
   done
+  [ -n "$primary_id" ] || die 'No supported full integration selected.'
+  [ -d "$target" ] || die "Project folder not found: $target"; target="$(cd "$target" && pwd)"; [ "$target" != "$KIT" ] || die 'The target is the kit itself.'
+
+  while IFS= read -r rel; do [ -n "$rel" ] || continue; to="$rel"; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
+$(cd "$KIT/template/common/project" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
+EOF
+  while IFS="$tab" read -r id skills instruction invocation; do
+    [ -n "$id" ] || continue
+    while IFS= read -r rel; do [ -n "$rel" ] || continue; skill_name="${rel%%/*}"; include_full_install_skill "$skill_name" || continue; to="$skills/$rel"; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
+$(cd "$SOURCE" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
+EOF
+    [ -e "$target/$instruction" ] && conflicts="$conflicts\n$instruction"; count=$((count+1))
+  done <<EOF
+$records
+EOF
   for module in $PROJECT_MODULES; do
     src="$KIT/template/optional/$module"
-    if [ "$module" = ci ]; then
-      rel='.github/workflows/ci.yml'; to="$rel"
-      [ -e "$target/$to" ] && conflicts="$conflicts\n$to"
-      count=$((count+1))
-    else
-      while IFS= read -r rel; do
-        [ -n "$rel" ] || continue; to="$rel"
-        [ -e "$target/$to" ] && conflicts="$conflicts\n$to"
-        count=$((count+1))
-      done <<EOF
+    if [ "$module" = ci ]; then rel='.github/workflows/ci.yml'; [ -e "$target/$rel" ] && conflicts="$conflicts\n$rel"; count=$((count+1))
+    else while IFS= read -r rel; do [ -n "$rel" ] || continue; [ -e "$target/$rel" ] && conflicts="$conflicts\n$rel"; count=$((count+1)); done <<EOF
 $(cd "$src" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
 EOF
     fi
   done
-  [ -e "$target/$instruction" ] && conflicts="$conflicts\n$instruction"
+  for rel in '.specify/integration.json' '.specify/init-options.json'; do [ -e "$target/$rel" ] && conflicts="$conflicts\n$rel"; done
   if [ -n "$conflicts" ] && [ "$FORCE" -eq 0 ]; then printf 'Managed-content conflict; nothing was written:%b\n' "$conflicts" >&2; exit 3; fi
   if [ "$DRY" -eq 1 ]; then
-    if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' null "[\"$count files planned\"]"; else echo "$count files planned for $id at $target"; fi
+    if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' null "[\"$count files planned for $(json_escape "${seen# }")\"]"; else echo "$count files planned for ${seen# } at $target"; fi
     exit 0
   fi
-  local txn stage backup applied overlay f rel existed rollback_ok=true skill_dir
+
+  local txn stage backup applied overlay existed rollback_ok=true skill_dir integrations_json='[' ids_json='[' settings_json='{' sep=''
+  local spec_version state_schema speckit_version feature_numbering spec_script ai_skills here_value
   txn="$(mktemp -d)" || exit 5; stage="$txn/stage"; backup="$txn/backup"; applied="$txn/applied"; mkdir -p "$stage" "$backup"; : > "$applied"
   cp -R "$KIT/template/common/project/." "$stage/" || exit 5
-  mkdir -p "$stage/$skills" || exit 5
-  for skill_dir in "$SOURCE"/*; do
-    [ -d "$skill_dir" ] || continue
-    skill_name="$(basename "$skill_dir")"
-    include_full_install_skill "$skill_name" || continue
-    cp -R "$skill_dir" "$stage/$skills/$skill_name" || exit 5
-  done
   for module in $PROJECT_MODULES; do
-    if [ "$module" = ci ]; then
-      mkdir -p "$stage/.github/workflows" || exit 5
-      cp "$KIT/template/optional/ci/.github/workflows/ci.yml" "$stage/.github/workflows/ci.yml" || exit 5
-    else
-      cp -R "$KIT/template/optional/$module/." "$stage/" || exit 5
-    fi
+    if [ "$module" = ci ]; then mkdir -p "$stage/.github/workflows" || exit 5; cp "$KIT/template/optional/ci/.github/workflows/ci.yml" "$stage/.github/workflows/ci.yml" || exit 5
+    else cp -R "$KIT/template/optional/$module/." "$stage/" || exit 5; fi
   done
-  mkdir -p "$stage/$(dirname "$instruction")" "$stage/.specify" || exit 5
-  case "$id" in kiro|cursor) overlay=sdd-flow-kit.md;; copilot) overlay=copilot-instructions.md;; *) overlay="$(basename "$instruction")";; esac
-  cp "$KIT/template/integrations/$id/$overlay" "$stage/$instruction" || exit 5
-  printf '{"integration":"%s","skillsDir":"%s","instructionFile":"%s","invocation":"%s","scriptFamily":"%s"}\n' "$id" "$skills" "$instruction" "$invocation" "$SCRIPT_FAMILY" > "$stage/.specify/integration.json"
-  printf '{"ai":"%s","script":"%s"}\n' "$id" "$SCRIPT_FAMILY" > "$stage/.specify/init-options.json"
+  spec_version="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$KIT/template/common/project/.specify/integration.json" | head -n1)"
+  state_schema="$(sed -n 's/^[[:space:]]*"integration_state_schema":[[:space:]]*\([0-9]*\).*/\1/p' "$KIT/template/common/project/.specify/integration.json" | head -n1)"
+  speckit_version="$(sed -n 's/^[[:space:]]*"speckit_version":[[:space:]]*"\([^"]*\)".*/\1/p' "$KIT/template/common/project/.specify/init-options.json" | head -n1)"
+  feature_numbering="$(sed -n 's/^[[:space:]]*"feature_numbering":[[:space:]]*"\([^"]*\)".*/\1/p' "$KIT/template/common/project/.specify/init-options.json" | head -n1)"
+  ai_skills="$(sed -n 's/^[[:space:]]*"ai_skills":[[:space:]]*\(true\|false\).*/\1/p' "$KIT/template/common/project/.specify/init-options.json" | head -n1)"
+  here_value="$(sed -n 's/^[[:space:]]*"here":[[:space:]]*\(true\|false\).*/\1/p' "$KIT/template/common/project/.specify/init-options.json" | head -n1)"
+  case "$SCRIPT_FAMILY" in powershell) spec_script=ps;; bash) spec_script=sh;; *) spec_script="$SCRIPT_FAMILY";; esac
+  while IFS="$tab" read -r id skills instruction invocation; do
+    [ -n "$id" ] || continue
+    mkdir -p "$stage/$skills" "$stage/$(dirname "$instruction")" || exit 5
+    for skill_dir in "$SOURCE"/*; do [ -d "$skill_dir" ] || continue; skill_name="$(basename "$skill_dir")"; include_full_install_skill "$skill_name" || continue; cp -R "$skill_dir" "$stage/$skills/$skill_name" || exit 5; done
+    case "$id" in kiro|cursor) overlay=sdd-flow-kit.md;; copilot) overlay=copilot-instructions.md;; *) overlay="$(basename "$instruction")";; esac
+    cp "$KIT/template/integrations/$id/$overlay" "$stage/$instruction" || exit 5
+    integrations_json="$integrations_json$sep{\"id\":\"$id\",\"skillsDir\":\"$skills\",\"instructionFile\":\"$instruction\",\"invocation\":\"$(json_escape "$invocation")\"}"
+    ids_json="$ids_json$sep\"$id\""
+    settings_json="$settings_json$sep\"$id\":{\"script\":\"$spec_script\",\"invoke_separator\":\"-\"}"
+    sep=','
+  done <<EOF
+$records
+EOF
+  integrations_json="$integrations_json]"; ids_json="$ids_json]"; settings_json="$settings_json}"; mkdir -p "$stage/.specify" || exit 5
+  printf '{"version":"%s","integration_state_schema":%s,"installed_integrations":%s,"integration_settings":%s,"integration":"%s","default_integration":"%s","sdd_flow_kit":{"scriptFamily":"%s","integrations":%s}}\n' "$spec_version" "$state_schema" "$ids_json" "$settings_json" "$primary_id" "$primary_id" "$SCRIPT_FAMILY" "$integrations_json" > "$stage/.specify/integration.json"
+  printf '{"ai":"%s","ai_skills":%s,"feature_numbering":"%s","here":%s,"integration":"%s","integrations":%s,"script":"%s","speckit_version":"%s"}\n' "$primary_id" "$ai_skills" "$feature_numbering" "$here_value" "$primary_id" "$ids_json" "$spec_script" "$speckit_version" > "$stage/.specify/init-options.json"
+
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue; existed=0
     if [ -f "$target/$rel" ]; then existed=1; mkdir -p "$backup/$(dirname "$rel")"; cp "$target/$rel" "$backup/$rel" || break; fi
     printf '%s\t%s\n' "$existed" "$rel" >> "$applied"
     mkdir -p "$target/$(dirname "$rel")" || break
     cp "$stage/$rel" "$target/$rel" || break
+    if [ -n "${SDD_INSTALL_FAIL_ON_PATH_PREFIX:-}" ]; then case "$rel" in "$SDD_INSTALL_FAIL_ON_PATH_PREFIX"*) break;; esac; fi
     if [ -n "${SDD_INSTALL_FAIL_AFTER:-}" ] && [ "$(wc -l < "$applied" | tr -d ' ')" -ge "$SDD_INSTALL_FAIL_AFTER" ]; then break; fi
   done <<EOF
 $(cd "$stage" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
 EOF
   if [ "$(wc -l < "$applied" | tr -d ' ')" -ne "$(cd "$stage" && find . -type f | wc -l | tr -d ' ')" ] || { [ -n "${SDD_INSTALL_FAIL_AFTER:-}" ] && [ "$(wc -l < "$applied" | tr -d ' ')" -ge "$SDD_INSTALL_FAIL_AFTER" ]; }; then
-    awk '{a[NR]=$0} END{for(i=NR;i>0;i--)print a[i]}' "$applied" | while IFS="$(printf '\t')" read -r existed rel; do
-      if [ "$existed" -eq 1 ]; then cp "$backup/$rel" "$target/$rel" || rollback_ok=false; else rm -f "$target/$rel" || rollback_ok=false; fi
-    done
-    find "$target" -mindepth 1 -depth -type d -empty -delete 2>/dev/null || true
-    rm -rf "$txn"
-    if [ "$JSON" -eq 1 ]; then emit_json error 5 '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo "Application failure; rollback attempted." >&2; fi
+    awk '{a[NR]=$0} END{for(i=NR;i>0;i--)print a[i]}' "$applied" | while IFS="$tab" read -r existed rel; do if [ "$existed" -eq 1 ]; then cp "$backup/$rel" "$target/$rel" || rollback_ok=false; else rm -f "$target/$rel" || rollback_ok=false; fi; done
+    find "$target" -mindepth 1 -depth -type d -empty -delete 2>/dev/null || true; rm -rf "$txn"
+    if [ "$JSON" -eq 1 ]; then emit_json error 5 '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo 'Application failure; rollback attempted.' >&2; fi
     exit 5
   fi
   rm -rf "$txn"
-  if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' '{"attempted":false,"succeeded":true,"errors":[]}' "[\"Run $(json_escape "$invocation")\"]"; else echo "Installed full kit for $id at $target. Validate the environment, then run $invocation."; fi
+  if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' '{"attempted":false,"succeeded":true,"errors":[]}' "[\"Installed integrations: $(json_escape "${seen# }")\"]"; else echo "Installed full kit for ${seen# } at $target."; fi
   exit 0
 }
 # ---------------------------------------------------------------- arguments
@@ -575,19 +588,16 @@ done
 
 if [ $TEMPLATE -eq 1 ]; then confirm_node_for_full_install 0; resolve_architecture_skills 0; resolve_project_modules 0; template_install "$PROJECT"; fi
 [ -d "$SOURCE" ] || die "Skills not found at $SOURCE. Run this script from a full copy of the kit."
-AVAILABLE=""
-for d in "$SOURCE"/*/; do [ -f "${d}SKILL.md" ] && AVAILABLE="$AVAILABLE $(basename "$d")"; done
-AVAILABLE="${AVAILABLE# }"
 
 # interactive input device
 INPUT_FD=0
 INTERACTIVE=0
 if [ -t 0 ]; then INTERACTIVE=1; elif [ -r /dev/tty ] && ( : </dev/tty ) 2>/dev/null; then exec 4</dev/tty; INPUT_FD=4; INTERACTIVE=1; elif [ "${SDD_ALLOW_STDIN:-}" = 1 ]; then INTERACTIVE=1; fi
 NEED_ASK=0
-{ [ -z "$AGENT" ] || [ -z "$SKILLS" ] || { [ $USER_MODE -eq 0 ] && [ -z "$PROJECT" ]; }; } && NEED_ASK=1
+ONLY_SKILLS_INTERACTIVE=0
+{ [ -z "$AGENT" ] || { [ $USER_MODE -eq 0 ] && [ -z "$PROJECT" ]; }; } && NEED_ASK=1
 if [ $NEED_ASK -eq 1 ] && [ $INTERACTIVE -eq 0 ]; then
-  # piped input (scripted use): accept the answers from stdin lines is not supported; require flags
-  die "Not a terminal: pass --agent, --skills and --project <dir> (or --user). See --help."
+  die "Not a terminal: pass --agent and --project <dir> (or --user). Use --module-skills for the standard selection or --skills for a custom list."
 fi
 
 if [ $NEED_ASK -eq 1 ]; then
@@ -595,13 +605,16 @@ if [ $NEED_ASK -eq 1 ]; then
   if [ $USER_MODE -eq 0 ] && [ -z "$AGENT$SKILLS" ]; then
     what="$(select_one "What do you want to install?" "only_skills the_whole_kit_(spec-kit,_skills,_hooks,_config)")" || exit $?
     case "$what" in
+      only_skills) ONLY_SKILLS_INTERACTIVE=1;;
       the_whole_kit*)
         if [ -z "$PROJECT" ]; then
           where="$(select_one "Into which repository?" "this_folder_($PWD) another_folder")" || exit $?
           case "$where" in this_folder*) PROJECT="$PWD";; *) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";; esac
         fi
         if [ -z "$AGENT" ]; then
-          AGENT="$(select_one 'Which agent should the full kit configure?' 'claude kiro codex cursor copilot gemini')" || exit $?
+          PICKED="$(select_multi 'Which agents should the full kit configure?' "$ALL_AGENTS" 'claude')" || exit $?
+          [ -n "$PICKED" ] || die 'No agent selected.' 1
+          AGENT="$(printf '%s' "$PICKED" | tr ' ' ',')"
         fi
         confirm_node_for_full_install 1
         resolve_architecture_skills 1
@@ -623,13 +636,18 @@ if [ $NEED_ASK -eq 1 ]; then
     [ -n "$AGENT" ] || die "No agent selected." 1
   fi
   if [ -z "$SKILLS" ]; then
-    SKILLS="$(select_multi "Which skills?" "$AVAILABLE" "$DEFAULT_SKILLS")" || exit $?
-    [ -n "$SKILLS" ] || die "No skill selected." 1
+    resolve_architecture_skills "$ONLY_SKILLS_INTERACTIVE"
+    SKILLS="$BASELINE_SKILLS"
+    for s in $MODULE_SKILLS; do case "$s" in backend) SKILLS="$SKILLS backend-modules";; frontend) SKILLS="$SKILLS frontend-modules";; mobile) SKILLS="$SKILLS mobile-modules";; esac; done
   fi
 fi
 
 [ -n "$AGENT" ] || AGENT="claude"
-[ -n "$SKILLS" ] || SKILLS="$DEFAULT_SKILLS"
+if [ -z "$SKILLS" ]; then
+  resolve_architecture_skills 0
+  SKILLS="$BASELINE_SKILLS"
+  for s in $MODULE_SKILLS; do case "$s" in backend) SKILLS="$SKILLS backend-modules";; frontend) SKILLS="$SKILLS frontend-modules";; mobile) SKILLS="$SKILLS mobile-modules";; esac; done
+fi
 read -r -a SKILL_VALUES <<< "$SKILLS"
 # Resolve legacy names to the one canonical package.
 for i in "${!SKILL_VALUES[@]}"; do

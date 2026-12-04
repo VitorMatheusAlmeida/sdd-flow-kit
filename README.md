@@ -13,7 +13,7 @@ An agent-neutral **spec-driven development** setup with full project integration
 | Copilot | yes | yes | `.github/skills` |
 | Gemini | yes | yes | `.gemini/skills` |
 
-Full installation requires an explicit integration (`--agent` / `-Agent`) and creates `.specify/integration.json` plus `.specify/init-options.json`. Use `--list-integrations` / `-ListIntegrations` to inspect capabilities. Result classes are: `0` success, `2` invalid input or unsupported capability, `3` managed-content conflict, `4` check drift, and `5` application failure. Existing files are preserved unless `--force` / `-Force` is explicit. Node.js is not required by either native installer. During an interactive full installation, the installer offers to install the latest Node.js LTS when version 22 or newer is unavailable. Automated runs can use `--install-node` / `-InstallNode` or opt out explicitly with `--skip-node` / `-SkipNode`.
+Full installation accepts one or more integrations (`--agent claude,kiro` / `-Agent claude,kiro`), installs each selected skill set and instruction overlay, and records the complete list in `.specify/integration.json` and `.specify/init-options.json`. The first selected integration remains the compatibility default for tools that understand only one `ai` value. Use `--list-integrations` / `-ListIntegrations` to inspect capabilities. Result classes are: `0` success, `2` invalid input or unsupported capability, `3` managed-content conflict, `4` check drift, and `5` application failure. Existing files are preserved unless `--force` / `-Force` is explicit. Node.js is not required by either native installer. During an interactive full installation, the installer offers to install the latest Node.js LTS when version 22 or newer is unavailable. Automated runs can use `--install-node` / `-InstallNode` or opt out explicitly with `--skip-node` / `-SkipNode`.
 
 The kit includes:
 
@@ -88,13 +88,13 @@ The code-quality skills assume a **NestJS + Prisma** backend and a React/Next fr
 
 ```bash
 git clone https://github.com/VitorMatheusAlmeida/sdd-flow-kit.git
-./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --module-skills mobile --project-modules ci,husky,github-templates,adr --dry-run
-./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --module-skills mobile --project-modules ci,husky,github-templates,adr --install-node
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent claude,kiro --module-skills mobile --project-modules ci,husky,github-templates,adr --dry-run
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent claude,kiro --module-skills mobile --project-modules ci,husky,github-templates,adr --install-node
 ```
 
 ```powershell
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -ModuleSkills mobile -ProjectModules ci,husky,github-templates,adr -DryRun
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -ModuleSkills mobile -ProjectModules ci,husky,github-templates,adr -InstallNode
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent claude,kiro -ModuleSkills mobile -ProjectModules ci,husky,github-templates,adr -DryRun
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent claude,kiro -ModuleSkills mobile -ProjectModules ci,husky,github-templates,adr -InstallNode
 ```
 
 Run without flags, the installer asks whether you want the whole kit or only skills. Interactive full installation first selects architecture skills and then presents every optional project item separately. Automation uses `--module-skills` / `-ModuleSkills` for `backend`, `frontend`, and `mobile`, and `--project-modules` / `-ProjectModules` for project files. Omitting either option preserves its former automated defaults; pass `none` for no architecture skill or for core-only project files. `clean-code` and the Spec Kit workflow skills remain installed regardless of architecture selection. Existing files are never overwritten unless `--force` / `-Force` is explicit.
@@ -131,7 +131,7 @@ Then add the hooks of `template/.specify/extensions.yml` to your `.specify/exten
 
 ### Install skills for your agent (no Node, no Python)
 
-Download or clone this repository and run the installer for your system. It asks, with a checkbox list in the terminal, **where** to install (the current folder, another folder or your user account), **which agents** you use and **which skills** you want. It needs nothing but what the system already has: PowerShell on Windows, bash on macOS and Linux.
+Download or clone this repository and run the installer for your system. In **only skills** mode it asks where to install, which agents should receive the same selection, and which architecture skills (`backend`, `frontend`, `mobile`) apply. `clean-code`, `code-analyze`, and `flow-walkthrough` are always included; there is no final generic list of every Spec Kit command. It needs only PowerShell on Windows or Bash on macOS/Linux.
 
 ```powershell
 # Windows (PowerShell 5.1 or 7)
@@ -144,7 +144,7 @@ Download or clone this repository and run the installer for your system. It asks
 ./install.sh
 ```
 
-Keys: up/down move, space selects, `a` toggles all, enter confirms, `q` quits.
+Keys: Up/Down or J/K move; Enter or Space toggles a multi-select item; move to **Continue and confirm** and press Enter to proceed; `A` toggles all; `Q` or Escape cancels.
 
 The skills are plain folders (`SKILL.md` plus references), so they install into any agent that reads the Agent Skills format:
 
@@ -158,17 +158,17 @@ The skills are plain folders (`SKILL.md` plus references), so they install into 
 | `gemini` | `.gemini/skills` | `~/.gemini/skills` |
 | `agents` | `.agents/skills` (the shared folder; same target as `codex`) | `~/.agents/skills` |
 
-To skip the questions, pass flags (bash: `--project`, `--agent`, `--skills`, `--user`, `--dry-run`, `--force`, `--check`; PowerShell: `-Project`, `-Agent`, `-Skills`, `-User`, `-DryRun`, `-Force`, `-Check`):
+To skip the questions, use `--module-skills` / `-ModuleSkills`. The lower-level `--skills` / `-Skills` option remains available only for an explicit custom package list:
 
 ```bash
-./install.sh --project ~/code/my-app --agent cursor,gemini --skills mobile-modules,frontend-modules
-./install.sh --project ~/code/my-app --agent cursor,gemini --skills mobile-modules,frontend-modules --check   # exit 0 conforming, 1 drift
-./install.sh --user --agent codex --skills mobile-modules --dry-run                                           # the plan, nothing written
+./install.sh --project ~/code/my-app --agent cursor,gemini --module-skills mobile
+./install.sh --project ~/code/my-app --agent cursor,gemini --module-skills mobile --check
+./install.sh --user --agent codex --module-skills none --dry-run
 ```
 
 ```powershell
-.\install.ps1 -Project C:\code\my-app -Agent cursor,gemini -Skills mobile-modules,frontend-modules
-.\install.ps1 -Project C:\code\my-app -Agent cursor,gemini -Skills mobile-modules,frontend-modules -Check
+.\install.ps1 -Project C:\code\my-app -Agent cursor,gemini -ModuleSkills mobile
+.\install.ps1 -Project C:\code\my-app -Agent cursor,gemini -ModuleSkills mobile -Check
 ```
 
 `both` means `claude` plus `kiro`; `all` means every agent above. Agents that share a folder are installed once.
@@ -178,8 +178,8 @@ To skip the questions, pass flags (bash: `--project`, `--agent`, `--skills`, `--
 - A skill you edited locally, or one installed without a manifest, is a **conflict** and is not overwritten; `--force` / `-Force` replaces it.
 - `--check` / `-Check` only reads: it compares the exact file set and hashes with the kit, rejects stale files and a missing manifest.
 - The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file. Both installers (`install.sh`, `install.ps1`) write and read the same format.
-- Without `--skills`, the default set is `clean-code`, `backend-modules`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough`. The `speckit-*` skills are listed too, but they depend on `.specify/`; use the whole-kit install (`--template` / `-Template`) for those.
-- `backend-modules`, `frontend-modules`, `mobile-modules` and `code-analyze` link to `clean-code`; choosing any of them installs `clean-code` too.
+- Without `--skills`, only-skills mode installs `clean-code`, `code-analyze`, `flow-walkthrough`, and the architecture skills selected by `--module-skills`. Spec Kit command skills depend on `.specify/` and belong to full installation.
+- `clean-code` is always added when a custom list contains an architecture skill or `code-analyze`.
 
 **Skills for every project** (optional): `--user` / `-User` installs the chosen skills in your user account instead of a project. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
 
