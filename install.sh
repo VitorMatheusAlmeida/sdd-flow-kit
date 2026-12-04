@@ -3,7 +3,7 @@
 # (find, awk, sed, a sha256 tool); no Node, no Python.
 #
 #   ./install.sh                         # interactive: the whole kit or only skills; where, which agents, which skills
-#   ./install.sh --template --project <dir> --agent <integration> [--project-modules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [--install-node | --skip-node] [--dry-run] [--force]
+#   ./install.sh --template --project <dir> --agent <integration> [--module-skills backend,frontend,mobile] [--project-modules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [--install-node | --skip-node] [--dry-run] [--force]
 #   ./install.sh --agent cursor,gemini --skills mobile-modules [--project <dir> | --user] [--dry-run] [--force] [--check]
 #
 # Agents: claude (.claude/skills), kiro (.kiro/skills), codex and agents (.agents/skills), cursor (.cursor/skills),
@@ -18,6 +18,8 @@ set -u
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE="$KIT/template/common/skills"
 REGISTRY="$KIT/template/integrations/registry.json"
+MODULE_CATALOG="$KIT/template/optional/catalog.md"
+ARCHITECTURE_SKILL_CATALOG="$KIT/template/module-skills.md"
 MANIFEST=".sdd-flow-kit-manifest.json"
 ALL_AGENTS="claude kiro codex cursor copilot gemini"
 DEFAULT_SKILLS="clean-code backend-modules frontend-modules mobile-modules code-analyze flow-walkthrough"
@@ -83,6 +85,14 @@ expand_agents() { # comma list -> space list, validated and deduplicated
   echo "$out"
 }
 
+read_selection_key() {
+  if ! IFS= read -rsn1 key <&"$INPUT_FD"; then die 'Input ended before selection was confirmed.' 1; fi
+  if [ "$key" = $'\033' ]; then
+    rest=''
+    if IFS= read -rsn2 -t 1 rest <&"$INPUT_FD"; then key="$key$rest"; fi
+  fi
+}
+
 # ---------------------------------------------------------------- interactive checkbox
 # usage: select_multi "title" "item1 item2 ..." "preselected items"   -> prints chosen items (space separated) on fd 3
 # keys: up/down or k/j move, space toggles, a toggles all, enter confirms, q quits
@@ -101,14 +111,14 @@ select_multi() {
       [ $i -eq $cur ] && ptr=">"
       printf '\033[2K%s %s %s\n' "$ptr" "$mark" "${items[$i]}" >&2
     done
-    IFS= read -rsn1 key <&"$INPUT_FD" || key=$'\n'
-    if [ "$key" = $'\033' ]; then IFS= read -rsn2 -t 1 rest <&"$INPUT_FD" || rest=""; key="$key$rest"; fi
+    read_selection_key
     case "$key" in
       $'\033[A'|k) cur=$(((cur + n - 1) % n));;
       $'\033[B'|j) cur=$(((cur + 1) % n));;
       " ") if [ "${sel[$cur]}" = 1 ]; then sel[$cur]=0; else sel[$cur]=1; fi;;
       a|A) local any=0; for ((i = 0; i < n; i++)); do [ "${sel[$i]}" = 0 ] && any=1; done
            for ((i = 0; i < n; i++)); do sel[$i]=$any; done;;
+      $'\033') die "Cancelled." 1;;
       q|Q) die "Cancelled." 1;;
       "") break;;
     esac
@@ -129,16 +139,173 @@ select_one() { # title, choices (space separated) -> prints the choice
       local mark="( )"; [ $i -eq $cur ] && mark="(*)"
       printf '\033[2K%s %s\n' "$mark" "${items[$i]//_/ }" >&2
     done
-    IFS= read -rsn1 key <&"$INPUT_FD" || key=$'\n'
-    if [ "$key" = $'\033' ]; then IFS= read -rsn2 -t 1 rest <&"$INPUT_FD" || rest=""; key="$key$rest"; fi
+    read_selection_key
     case "$key" in
       $'\033[A'|k) cur=$(((cur + n - 1) % n));;
       $'\033[B'|j) cur=$(((cur + 1) % n));;
+      $'\033') die "Cancelled." 1;;
       q|Q) die "Cancelled." 1;;
       "") break;;
     esac
   done
   echo "${items[$cur]}"
+}
+
+module_document() {
+  awk -v target="$1" '
+    $0 == "## " target { printing=1; next }
+    printing && /^## / { exit }
+    printing { print }
+  ' "$MODULE_CATALOG"
+}
+
+wrap_module_text() { # prefix, text
+  local prefix="$1" text="$2" width="${SDD_TERMINAL_WIDTH:-${COLUMNS:-}}" available
+  if [ -z "$width" ] && command -v tput >/dev/null 2>&1; then width="$(tput cols 2>/dev/null || true)"; fi
+  [ -n "$width" ] || width=96
+  available=$((width-${#prefix}-1))
+  [ "$available" -lt 12 ] && available=12
+  if command -v fold >/dev/null 2>&1; then
+    printf '%s\n' "$text" | fold -s -w "$available" | while IFS= read -r line; do printf '%s%s\n' "$prefix" "$line" >&2; done
+  else printf '%s%s\n' "$prefix" "$text" >&2; fi
+}
+
+render_module_details() {
+  local name="$1" line trimmed
+  printf 'Module: %s\n' "$name" >&2
+  module_document "$name" | while IFS= read -r line; do
+    trimmed="$(printf '%s' "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+    if [ -z "$trimmed" ]; then printf '\n' >&2
+    else case "$trimmed" in
+      '### '*) printf '%s:\n' "${trimmed#'### '}" >&2;;
+      '- '*) wrap_module_text '  - ' "${trimmed#'- '}";;
+      *) wrap_module_text '  ' "$trimmed";;
+    esac; fi
+  done
+}
+
+print_module_brief() {
+  local name="$1" purpose requirements
+  purpose="$(module_document "$name" | awk '/^### Purpose/{p=1;next} /^### /{if(p)exit} p&&NF{printf "%s%s",(out?" ":""),$0;out=1}')"
+  requirements="$(module_document "$name" | awk '/^### Requirements/{p=1;next} /^### /{if(p)exit} p&&NF{gsub(/^- /,"");printf "%s%s",(out?"; ":""),$0;out=1}')"
+  printf '  %s\n' "$name" >&2
+  wrap_module_text '    ' "$purpose"
+  wrap_module_text '    ' "Needs: $requirements"
+}
+
+select_project_modules() { # preselected IDs -> selected IDs on stdout
+  local pre=" $1 " items=(ci commit-message pre-commit pre-push github-issues github-pr adr boundaries)
+  local n=${#items[@]} cursor=0 i key rest any chosen
+  local confirm=$n
+  local selected=()
+  for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
+
+  while true; do
+    printf '\033[2J\033[H' >&2
+    printf 'Optional project modules\n' >&2
+    printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
+    printf 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel\n\n' >&2
+    for ((i=0;i<n;i++)); do
+      local pointer=' ' mark='[ ]'
+      [ "$i" -eq "$cursor" ] && pointer='>'
+      [ "${selected[$i]}" -eq 1 ] && mark='[x]'
+      printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]}" >&2
+    done
+    printf '\n' >&2
+    if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
+    printf '\n------------------------------------------------------------------------\n' >&2
+    if [ "$cursor" -eq "$confirm" ]; then
+      chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done
+      printf 'Review selection\n' >&2
+      if [ -n "$chosen" ]; then wrap_module_text '  ' "${chosen# }"; else wrap_module_text '  ' 'No optional modules. Only the core and selected agent integration will be installed.'; fi
+      printf '\n' >&2; wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
+    else render_module_details "${items[$cursor]}"; fi
+
+    read_selection_key
+    case "$key" in
+      $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
+      $'\033[B'|j|J) cursor=$(((cursor+1)%(n+1)));;
+      ' ') [ "$cursor" -lt "$n" ] && { if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi; };;
+      a|A) any=0; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 0 ] && any=1; done; for ((i=0;i<n;i++)); do selected[$i]=$any; done;;
+      $'\033') die 'Cancelled.' 1;;
+      q|Q) die 'Cancelled.' 1;;
+      '')
+        if [ "$cursor" -eq "$confirm" ]; then
+          chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done
+          echo "${chosen# }"; return
+        fi
+        if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi;;
+    esac
+  done
+}
+
+architecture_skill_document() {
+  awk -v target="$1" '
+    $0 == "## " target { printing=1; next }
+    printing && /^## / { exit }
+    printing { print }
+  ' "$ARCHITECTURE_SKILL_CATALOG"
+}
+
+render_architecture_skill_details() {
+  local name="$1" line trimmed
+  printf 'Architecture skill: %s\n' "$name" >&2
+  architecture_skill_document "$name" | while IFS= read -r line; do
+    trimmed="$(printf '%s' "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+    if [ -z "$trimmed" ]; then printf '\n' >&2
+    else case "$trimmed" in
+      '### '*) printf '%s:\n' "${trimmed#'### '}" >&2;;
+      '- '*) wrap_module_text '  - ' "${trimmed#'- '}";;
+      *) wrap_module_text '  ' "$trimmed";;
+    esac; fi
+  done
+}
+
+print_architecture_skill_brief() {
+  local name="$1" purpose requirements installed
+  purpose="$(architecture_skill_document "$name" | awk '/^### Purpose/{p=1;next} /^### /{if(p)exit} p&&NF{printf "%s%s",(out?" ":""),$0;out=1}')"
+  requirements="$(architecture_skill_document "$name" | awk '/^### Requirements/{p=1;next} /^### /{if(p)exit} p&&NF{gsub(/^- /,"");printf "%s%s",(out?"; ":""),$0;out=1}')"
+  case "$name" in backend) installed=backend-modules;; frontend) installed=frontend-modules;; mobile) installed=mobile-modules;; esac
+  printf '  %s -> %s\n' "$name" "$installed" >&2
+  wrap_module_text '    ' "$purpose"
+  wrap_module_text '    ' "Needs: $requirements"
+}
+
+select_architecture_skills() { # preselected IDs -> selected IDs on stdout
+  local pre=" $1 " items=(backend frontend mobile) n=${#items[@]} cursor=0 i key rest any chosen
+  local confirm=$n selected=()
+  for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
+  while true; do
+    printf '\033[2J\033[H' >&2
+    printf 'Architecture module skills\n' >&2
+    printf 'clean-code is always installed and is not part of this selection.\n' >&2
+    printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
+    printf 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel\n\n' >&2
+    for ((i=0;i<n;i++)); do
+      local pointer=' ' mark='[ ]'; [ "$i" -eq "$cursor" ] && pointer='>'; [ "${selected[$i]}" -eq 1 ] && mark='[x]'
+      printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]}" >&2
+    done
+    printf '\n' >&2; if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
+    printf '\n------------------------------------------------------------------------\n' >&2
+    if [ "$cursor" -eq "$confirm" ]; then
+      chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done
+      printf 'Review selection\n' >&2
+      if [ -n "$chosen" ]; then wrap_module_text '  ' "${chosen# }"; else wrap_module_text '  ' 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.'; fi
+      printf '\n' >&2; wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
+    else render_architecture_skill_details "${items[$cursor]}"; fi
+    read_selection_key
+    case "$key" in
+      $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
+      $'\033[B'|j|J) cursor=$(((cursor+1)%(n+1)));;
+      ' ') [ "$cursor" -lt "$n" ] && { if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi; };;
+      a|A) any=0; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 0 ] && any=1; done; for ((i=0;i<n;i++)); do selected[$i]=$any; done;;
+      $'\033') die 'Cancelled.' 1;;
+      q|Q) die 'Cancelled.' 1;;
+      '')
+        if [ "$cursor" -eq "$confirm" ]; then chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done; echo "${chosen# }"; return; fi
+        if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi;;
+    esac
+  done
 }
 
 node_major_version() {
@@ -195,29 +362,43 @@ confirm_node_for_full_install() { # 1 allows an interactive prompt; 0 only honor
   { [ "${major:-0}" -ge 22 ] 2>/dev/null || [ "$SKIP_NODE" -eq 1 ]; } && return
   if [ "$INSTALL_NODE" -eq 1 ]; then install_latest_node_lts; return; fi
   [ "$may_prompt" -eq 1 ] || return
-  choice="$(select_one 'Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' 'yes no,_continue_without_Node.js')"
+  choice="$(select_one 'Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' 'yes no,_continue_without_Node.js')" || exit $?
   if [ "$choice" = yes ]; then install_latest_node_lts
   else echo 'Continuing without Node.js. The native installer and Markdown skills still work.' >&2; fi
 }
 
-print_project_module_help() {
-  printf '%s\n' \
-    '  ci: diff-hygiene workflow baseline; needs GitHub Actions and full project gates configured afterwards' \
-    '  commit-message: commit-msg hook + Commitlint; needs Node.js, Husky, Commitlint CLI, and config-conventional' \
-    '  pre-commit: staged formatting hook + lint-staged + Prettier; needs Node.js, Husky, lint-staged, and Prettier' \
-    '  pre-push: calls a required repository-owned npm script named prepush; needs Node.js, Husky, and scripts.prepush' \
-    '  github-issues: GitHub issue forms; needs a GitHub repository, no runtime dependency' \
-    '  github-pr: GitHub pull-request template; needs a GitHub repository, no runtime dependency' \
-    '  adr: records durable architecture decisions and trade-offs; needs only Markdown and team review' \
-    '  boundaries: NestJS + Prisma import-boundary example; needs ESLint and eslint-plugin-import' \
-    '  aliases: husky = all three hook modules; github-templates = github-issues + github-pr' >&2
+resolve_architecture_skills() { # 1 allows interactive prompt; 0 preserves automation defaults
+  local may_prompt="$1" raw name canonical out=""
+  if [ "$may_prompt" -eq 1 ] && [ "$MODULE_SKILLS_SET" -eq 0 ]; then
+    MODULE_SKILLS="$(select_architecture_skills 'backend frontend mobile')" || exit $?
+  elif [ "$may_prompt" -eq 0 ] && [ "$MODULE_SKILLS_SET" -eq 0 ]; then
+    MODULE_SKILLS='backend frontend mobile'
+  fi
+  raw="$(printf '%s' "$MODULE_SKILLS" | tr ',' ' ')"
+  case " $raw " in *' none '*)
+    [ "$(printf '%s' "$raw" | awk '{print NF}')" -eq 1 ] || die 'Architecture skill "none" cannot be combined with another skill.'
+    MODULE_SKILLS=''; [ "$JSON" -eq 0 ] && echo 'Selected architecture skills: none (clean-code remains installed).' >&2; return;;
+  esac
+  for name in $raw; do
+    case "$name" in
+      backend|backend-modules) canonical=backend;;
+      frontend|frontend-modules) canonical=frontend;;
+      mobile|mobile-modules) canonical=mobile;;
+      *) die "Unknown architecture skill \"$name\". Use: backend, frontend, mobile, none.";;
+    esac
+    case " $out " in *" $canonical "*) ;; *) out="$out $canonical";; esac
+  done
+  MODULE_SKILLS="${out# }"
+  if [ "$JSON" -eq 0 ]; then
+    if [ -z "$MODULE_SKILLS" ]; then echo 'Selected architecture skills: none (clean-code remains installed).' >&2
+    else echo 'Selected architecture skills:' >&2; for name in $MODULE_SKILLS; do print_architecture_skill_brief "$name"; done; fi
+  fi
 }
 
 resolve_project_modules() { # 1 allows an interactive prompt; 0 validates automation
   local may_prompt="$1" raw module expanded out=""
   if [ "$may_prompt" -eq 1 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
-    print_project_module_help
-    PROJECT_MODULES="$(select_multi 'Which optional project modules should be installed?' 'ci commit-message pre-commit pre-push github-issues github-pr adr boundaries' 'commit-message pre-commit pre-push github-issues github-pr adr boundaries')"
+    PROJECT_MODULES="$(select_project_modules 'commit-message pre-commit pre-push github-issues github-pr adr boundaries')" || exit $?
   elif [ "$may_prompt" -eq 0 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
     # Preserve the modules installed by automated full-install commands before modular selection existed.
     PROJECT_MODULES='commit-message pre-commit pre-push github-issues github-pr adr boundaries'
@@ -226,7 +407,7 @@ resolve_project_modules() { # 1 allows an interactive prompt; 0 validates automa
   raw="$(printf '%s' "$PROJECT_MODULES" | tr ',' ' ')"
   case " $raw " in *' none '*)
     [ "$(printf '%s' "$raw" | awk '{print NF}')" -eq 1 ] || die 'Project module "none" cannot be combined with another module.'
-    PROJECT_MODULES=""; return;;
+    PROJECT_MODULES=""; [ "$JSON" -eq 0 ] && echo 'Selected optional project modules: none (core and selected agent integration only).' >&2; return;;
   esac
   for module in $raw; do
     case "$module" in
@@ -239,10 +420,19 @@ resolve_project_modules() { # 1 allows an interactive prompt; 0 validates automa
   done
   PROJECT_MODULES="${out# }"
   if [ "$JSON" -eq 0 ] && [ -n "$PROJECT_MODULES" ]; then
-    echo "Selected optional modules: $PROJECT_MODULES" >&2
-    print_project_module_help
+    echo 'Selected optional modules:' >&2
+    for module in $PROJECT_MODULES; do print_module_brief "$module"; done
   fi
 }
+include_full_install_skill() {
+  case "$1" in
+    backend-modules) case " $MODULE_SKILLS " in *' backend '*) return 0;; *) return 1;; esac;;
+    frontend-modules) case " $MODULE_SKILLS " in *' frontend '*) return 0;; *) return 1;; esac;;
+    mobile-modules) case " $MODULE_SKILLS " in *' mobile '*) return 0;; *) return 1;; esac;;
+    *) return 0;;
+  esac
+}
+
 # ---------------------------------------------------------------- manifest
 # "skill<TAB>relative-path<TAB>hash" for every skill recorded in manifest $1
 manifest_entries() {
@@ -279,13 +469,13 @@ write_manifest() { # path agent agents commit dirty entries-file
 registry_record() { grep -E "\"id\":\"$1\"|\"aliases\":\[[^]]*\"$1\"" "$REGISTRY" | head -n1; }
 registry_value() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p"; }
 template_install() {
-  local target="$1" requested="${AGENT%%,*}" rec id skills instruction invocation src rel to module conflicts="" count=0
+  local target="$1" requested="${AGENT%%,*}" rec id skills instruction invocation src rel to module skill_name conflicts="" count=0
   [ -n "$requested" ] || die "Full installation requires --agent <integration>."
   rec="$(registry_record "$requested")"; [ -n "$rec" ] || die "Unsupported full integration. Run --list-integrations."
   printf '%s' "$rec" | grep -q '"full":true' || die "Integration $requested does not support full installation."
   id="$(registry_value "$rec" id)"; skills="$(registry_value "$rec" projectSkillsDir)"; instruction="$(registry_value "$rec" instructionFile)"; invocation="$(registry_value "$rec" invocation)"
   [ -d "$target" ] || die "Project folder not found: $target"; target="$(cd "$target" && pwd)"; [ "$target" != "$KIT" ] || die "The target is the kit itself."
-  for src in "$KIT/template/common/project" "$SOURCE"; do while IFS= read -r rel; do [ -n "$rel" ] || continue; if [ "$src" = "$SOURCE" ]; then to="$skills/$rel"; else to="$rel"; fi; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
+  for src in "$KIT/template/common/project" "$SOURCE"; do while IFS= read -r rel; do [ -n "$rel" ] || continue; if [ "$src" = "$SOURCE" ]; then skill_name="${rel%%/*}"; include_full_install_skill "$skill_name" || continue; to="$skills/$rel"; else to="$rel"; fi; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
 $(cd "$src" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
 EOF
   done
@@ -311,9 +501,16 @@ EOF
     if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' null "[\"$count files planned\"]"; else echo "$count files planned for $id at $target"; fi
     exit 0
   fi
-  local txn stage backup applied overlay f rel existed rollback_ok=true
+  local txn stage backup applied overlay f rel existed rollback_ok=true skill_dir
   txn="$(mktemp -d)" || exit 5; stage="$txn/stage"; backup="$txn/backup"; applied="$txn/applied"; mkdir -p "$stage" "$backup"; : > "$applied"
-  cp -R "$KIT/template/common/project/." "$stage/" || exit 5; mkdir -p "$stage/$skills" || exit 5; cp -R "$SOURCE/." "$stage/$skills/" || exit 5
+  cp -R "$KIT/template/common/project/." "$stage/" || exit 5
+  mkdir -p "$stage/$skills" || exit 5
+  for skill_dir in "$SOURCE"/*; do
+    [ -d "$skill_dir" ] || continue
+    skill_name="$(basename "$skill_dir")"
+    include_full_install_skill "$skill_name" || continue
+    cp -R "$skill_dir" "$stage/$skills/$skill_name" || exit 5
+  done
   for module in $PROJECT_MODULES; do
     if [ "$module" = ci ]; then
       mkdir -p "$stage/.github/workflows" || exit 5
@@ -351,7 +548,7 @@ EOF
   exit 0
 }
 # ---------------------------------------------------------------- arguments
-PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash" ; INSTALL_NODE=0 ; SKIP_NODE=0 ; PROJECT_MODULES="" ; PROJECT_MODULES_SET=0
+PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash" ; INSTALL_NODE=0 ; SKIP_NODE=0 ; MODULE_SKILLS="" ; MODULE_SKILLS_SET=0 ; PROJECT_MODULES="" ; PROJECT_MODULES_SET=0
 need_value() { [ $# -ge 2 ] && [ -n "$2" ] || die "Missing value for $1."; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -363,6 +560,7 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift;;
     --check) CHECK=1; shift;;
     --template) TEMPLATE=1; shift;;
+    --module-skills) need_value "$@"; MODULE_SKILLS="$2"; MODULE_SKILLS_SET=1; shift 2;;
     --project-modules) need_value "$@"; PROJECT_MODULES="$2"; PROJECT_MODULES_SET=1; shift 2;;
     --install-node) INSTALL_NODE=1; shift;;
     --skip-node) SKIP_NODE=1; shift;;
@@ -375,7 +573,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ $TEMPLATE -eq 1 ]; then confirm_node_for_full_install 0; resolve_project_modules 0; template_install "$PROJECT"; fi
+if [ $TEMPLATE -eq 1 ]; then confirm_node_for_full_install 0; resolve_architecture_skills 0; resolve_project_modules 0; template_install "$PROJECT"; fi
 [ -d "$SOURCE" ] || die "Skills not found at $SOURCE. Run this script from a full copy of the kit."
 AVAILABLE=""
 for d in "$SOURCE"/*/; do [ -f "${d}SKILL.md" ] && AVAILABLE="$AVAILABLE $(basename "$d")"; done
@@ -395,23 +593,24 @@ fi
 if [ $NEED_ASK -eq 1 ]; then
   printf 'sdd-flow-kit: install into your own repository\n' >&2
   if [ $USER_MODE -eq 0 ] && [ -z "$AGENT$SKILLS" ]; then
-    what="$(select_one "What do you want to install?" "only_skills the_whole_kit_(spec-kit,_skills,_hooks,_config)")"
+    what="$(select_one "What do you want to install?" "only_skills the_whole_kit_(spec-kit,_skills,_hooks,_config)")" || exit $?
     case "$what" in
       the_whole_kit*)
         if [ -z "$PROJECT" ]; then
-          where="$(select_one "Into which repository?" "this_folder_($PWD) another_folder")"
+          where="$(select_one "Into which repository?" "this_folder_($PWD) another_folder")" || exit $?
           case "$where" in this_folder*) PROJECT="$PWD";; *) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";; esac
         fi
         if [ -z "$AGENT" ]; then
-          AGENT="$(select_one 'Which agent should the full kit configure?' 'claude kiro codex cursor copilot gemini')"
+          AGENT="$(select_one 'Which agent should the full kit configure?' 'claude kiro codex cursor copilot gemini')" || exit $?
         fi
         confirm_node_for_full_install 1
+        resolve_architecture_skills 1
         resolve_project_modules 1
         template_install "$PROJECT";;
     esac
   fi
   if [ $USER_MODE -eq 0 ] && [ -z "$PROJECT" ]; then
-    scope="$(select_one "Where do you want the skills?" "this_folder_($PWD) another_folder my_user_account_(every_project)")"
+    scope="$(select_one "Where do you want the skills?" "this_folder_($PWD) another_folder my_user_account_(every_project)")" || exit $?
     case "$scope" in
       this_folder*) PROJECT="$PWD";;
       another_folder) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";;
@@ -419,11 +618,12 @@ if [ $NEED_ASK -eq 1 ]; then
     esac
   fi
   if [ -z "$AGENT" ]; then
-    AGENT="$(select_multi "Which agents do you use?" "$ALL_AGENTS agents" "claude" | tr ' ' ',')"
+    PICKED="$(select_multi "Which agents do you use?" "$ALL_AGENTS agents" "claude")" || exit $?
+    AGENT="$(printf '%s' "$PICKED" | tr ' ' ',')"
     [ -n "$AGENT" ] || die "No agent selected." 1
   fi
   if [ -z "$SKILLS" ]; then
-    SKILLS="$(select_multi "Which skills?" "$AVAILABLE" "$DEFAULT_SKILLS")"
+    SKILLS="$(select_multi "Which skills?" "$AVAILABLE" "$DEFAULT_SKILLS")" || exit $?
     [ -n "$SKILLS" ] || die "No skill selected." 1
   fi
 fi

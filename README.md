@@ -22,7 +22,7 @@ The kit includes:
 - **Table diagrams** per feature (`speckit-tables`): one `tabelas.planejado.dbml` to paste into [dbdiagram.io](https://dbdiagram.io), with only the tables of the spec as they will be (new and changed), the tables they reference and the enums they use, so it opens on its own. A checker lists what changes against the current schema; your edits made in dbdiagram are judged before they are kept.
 - **Findings menu** after every analysis (`speckit-triage`): `/speckit-analyze` ends in a selectable menu, one question per finding, explaining what is wrong and why it matters, with the solution options (recommended first); the chosen ones are applied to the feature artifacts.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
-- **Code-quality skills**: `clean-code`, `backend-modules` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three module skills never depend on one another; each uses `clean-code` as its only skill baseline, which holds the rules inside a function and never mentions them — and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
+- **Code-quality skills**: `clean-code`, `backend-modules` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three architecture skills never depend on one another; each uses `clean-code` as its only skill baseline — and `code-analyze` (reviews bugs and flow problems against `clean-code` plus only the architecture skills installed for that repository).
 - **Selectable project hygiene**: independent modules for ADRs, Prettier-on-staged-files, Conventional Commit messages, a repository-owned pre-push gate, GitHub issue/PR templates, architecture boundaries, and PR diff hygiene.
 
 Every project fact has one owner: what the code, the seed or an env file already states is read from there, and `sdd.config.json` holds only what no other file owns. No skill hard-codes a path, an account or a rule of your project.
@@ -55,6 +55,7 @@ sdd-flow-kit/
 │   ├── common/
 │   │   ├── project/             # Spec Kit core, scripts, templates, and sdd.config.json
 │   │   └── skills/              # one canonical, agent-neutral skill source
+│   ├── module-skills.md        # descriptions used by the architecture-skill selector
 │   ├── integrations/            # Claude, Kiro, Codex, Cursor, Copilot, and Gemini overlays
 │   └── optional/
 │       ├── ci/                  # stack-neutral pull-request workflow baseline
@@ -87,16 +88,27 @@ The code-quality skills assume a **NestJS + Prisma** backend and a React/Next fr
 
 ```bash
 git clone https://github.com/VitorMatheusAlmeida/sdd-flow-kit.git
-./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --project-modules ci,husky,github-templates,adr --dry-run
-./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --project-modules ci,husky,github-templates,adr --install-node
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --module-skills mobile --project-modules ci,husky,github-templates,adr --dry-run
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --module-skills mobile --project-modules ci,husky,github-templates,adr --install-node
 ```
 
 ```powershell
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -ProjectModules ci,husky,github-templates,adr -DryRun
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -ProjectModules ci,husky,github-templates,adr -InstallNode
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -ModuleSkills mobile -ProjectModules ci,husky,github-templates,adr -DryRun
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -ModuleSkills mobile -ProjectModules ci,husky,github-templates,adr -InstallNode
 ```
 
-Run without flags, the installer asks whether you want the whole kit or only skills. Interactive full installation presents every optional item separately. Automation uses `--project-modules` / `-ProjectModules`; aliases `husky` and `github-templates` select their complete groups. To preserve existing automation, omitting the option installs the former defaults (all hook/template/ADR/boundary modules, but not CI); pass `none` for core only. Existing files are never overwritten unless `--force` / `-Force` is explicit.
+Run without flags, the installer asks whether you want the whole kit or only skills. Interactive full installation first selects architecture skills and then presents every optional project item separately. Automation uses `--module-skills` / `-ModuleSkills` for `backend`, `frontend`, and `mobile`, and `--project-modules` / `-ProjectModules` for project files. Omitting either option preserves its former automated defaults; pass `none` for no architecture skill or for core-only project files. `clean-code` and the Spec Kit workflow skills remain installed regardless of architecture selection. Existing files are never overwritten unless `--force` / `-Force` is explicit.
+
+| Architecture selection | Installs | Intended repository |
+|---|---|---|
+| `backend` | `backend-modules` | NestJS + Prisma API/server |
+| `frontend` | `frontend-modules` | React + Next.js App Router web app |
+| `mobile` | `mobile-modules` | React Native + Expo mobile app |
+| `none` | no architecture module skill; `clean-code` remains | repositories that need only the neutral baseline and workflow skills |
+
+Each architecture item shows its Purpose, Best for, Included files, and Requirements from `template/module-skills.md` while the cursor is over it. Project-module aliases `husky` and `github-templates` select their complete groups.
+
+Interactive selectors use Up/Down or J/K to move. Enter or Space selects/deselects the item under the cursor; selection does not close the screen. Move to **Continue and confirm** and press Enter to proceed. `A` toggles all items, and `Q` or Escape cancels. The details panel wraps to the active terminal width.
 
 | Module | Adds | Needs after installation |
 |---|---|---|

@@ -8,10 +8,11 @@ const ps = process.platform === 'win32' ? 'powershell' : 'pwsh';
 const script = path.join(root, 'install.ps1');
 const allModules = 'ci,husky,github-templates,adr,boundaries';
 
-function invoke(args, env = {}) {
+function invoke(args, env = {}, input) {
   return run(ps, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], {
     cwd: root,
     env: { ...process.env, ...env },
+    input,
   });
 }
 
@@ -57,6 +58,59 @@ test(
 );
 
 test(
+  'PowerShell installs only the selected architecture skill and always keeps clean-code',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const result = invoke([
+        '-Template',
+        '-Project',
+        project,
+        '-Agent',
+        'claude',
+        '-ModuleSkills',
+        'mobile',
+        '-ProjectModules',
+        'none',
+      ]);
+      assert.equal(result.status, 0, result.stderr);
+      await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
+      await access(path.join(project, '.claude/skills/mobile-modules/SKILL.md'));
+      await access(path.join(project, '.claude/skills/speckit-specify/SKILL.md'));
+      assert.match(await readFile(path.join(project, '.claude/skills/code-analyze/SKILL.md'),'utf8'),/architecture skills apply only when their package exists/i);
+      await assert.rejects(access(path.join(project, '.claude/skills/backend-modules/SKILL.md')));
+      await assert.rejects(access(path.join(project, '.claude/skills/frontend-modules/SKILL.md')));
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell architecture skill none still installs clean-code',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const result = invoke([
+        '-Template', '-Project', project, '-Agent', 'claude',
+        '-ModuleSkills', 'none', '-ProjectModules', 'none',
+      ]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Selected architecture skills: none \(clean-code remains installed\)/);
+      assert.match(result.stdout, /Selected optional project modules: none/);
+      await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
+      for (const skill of ['backend-modules', 'frontend-modules', 'mobile-modules']) {
+        await assert.rejects(access(path.join(project, `.claude/skills/${skill}/SKILL.md`)));
+      }
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
   'PowerShell automated full install preserves pre-modular defaults when selection is omitted',
   { skip: process.platform !== 'win32' },
   async () => {
@@ -65,6 +119,9 @@ test(
       const result = invoke(['-Template', '-Project', project, '-Agent', 'claude']);
       assert.equal(result.status, 0, result.stderr);
       await access(path.join(project, '.husky/commit-msg'));
+      for (const skill of ['backend-modules', 'frontend-modules', 'mobile-modules']) {
+        await access(path.join(project, `.claude/skills/${skill}/SKILL.md`));
+      }
       await access(path.join(project, '.husky/pre-commit'));
       await access(path.join(project, '.husky/pre-push'));
       await access(path.join(project, '.github/ISSUE_TEMPLATE/bug.md'));
@@ -125,6 +182,71 @@ test(
       await access(path.join(project, '.github/pull_request_template.md'));
       await assert.rejects(access(path.join(project, '.github/ISSUE_TEMPLATE/bug.md')));
       await assert.rejects(access(path.join(project, '.husky/pre-commit')));
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell interactive selector uses Enter, J/K, and explicit confirmation',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const down = '\u001b[B';
+      const input = `${down}\n\nj\njj\nk\n`;
+      const result = invoke(['-Project', project], { SDD_ALLOW_STDIN: '1' }, input);
+      assert.equal(result.status, 0, result.stderr);
+      await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
+      await access(path.join(project, '.claude/skills/backend-modules/SKILL.md'));
+      await access(path.join(project, '.claude/skills/mobile-modules/SKILL.md'));
+      await assert.rejects(access(path.join(project, '.claude/skills/frontend-modules/SKILL.md')));
+      assert.match(result.stdout, /Continue and confirm/);
+      assert.match(result.stdout, /Architecture skill: frontend/);
+    } finally {
+      await cleanup(project);
+    }
+  },
+);
+
+test(
+  'PowerShell interactive selector cancels on Escape and truncated input',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const down = '\u001b[B';
+    for (const input of [`${down}\n\n\u001b`, `${down}\n\n`]) {
+      const project = await tempProject();
+      try {
+        const result = invoke(['-Project', project], { SDD_ALLOW_STDIN: '1' }, input);
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /Cancelled|Input ended before selection was confirmed/i);
+        await assert.rejects(access(path.join(project, '.specify/integration.json')));
+      } finally {
+        await cleanup(project);
+      }
+    }
+  },
+);
+
+test(
+  'PowerShell details wrap to a narrow terminal width',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const project = await tempProject();
+    try {
+      const down = '\u001b[B';
+      const result = invoke(
+        ['-Project', project],
+        { SDD_ALLOW_STDIN: '1', SDD_TERMINAL_WIDTH: '32' },
+        `${down}\n\nq`,
+      );
+      assert.equal(result.status, 1);
+      const plain = result.stdout.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+      const lines = plain.split(/\r?\n/);
+      const start = lines.indexOf('Architecture skill: backend');
+      assert(start >= 0);
+      for (const line of lines.slice(start).filter(Boolean)) assert(line.length <= 32, line);
     } finally {
       await cleanup(project);
     }

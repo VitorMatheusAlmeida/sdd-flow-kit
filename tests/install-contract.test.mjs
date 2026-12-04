@@ -79,6 +79,20 @@ test('project module selection rejects unknown and contradictory values before w
     ]);
     assert.equal(result.status, 2);
     assert.match(result.stderr, /cannot be combined/i);
+
+    result = invoke([
+      '-Template', '-Project', project, '-Agent', 'claude',
+      '-ModuleSkills', 'unknown', '-ProjectModules', 'none',
+    ]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Unknown architecture skill/i);
+
+    result = invoke([
+      '-Template', '-Project', project, '-Agent', 'claude',
+      '-ModuleSkills', 'none,mobile', '-ProjectModules', 'none',
+    ]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /cannot be combined/i);
   } finally {
     await cleanup(project);
   }
@@ -98,12 +112,17 @@ test('selected project modules explain their utility and requirements in termina
       '-DryRun',
     ]);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /ci: diff-hygiene workflow baseline/i);
-    assert.match(result.stdout, /full project gates configured afterwards/i);
-    assert.match(result.stdout, /commit-message: commit-msg hook \+ Commitlint/i);
-    assert.match(result.stdout, /pre-commit: staged formatting hook \+ lint-staged \+ Prettier/i);
-    assert.match(result.stdout, /pre-push: calls a required repository-owned npm script named prepush/i);
-    assert.match(result.stdout, /adr: records durable architecture decisions/i);
+    assert.match(result.stdout, /Selected architecture skills/i);
+    assert.match(result.stdout, /backend -> backend-modules/i);
+    assert.match(result.stdout, /frontend -> frontend-modules/i);
+    assert.match(result.stdout, /mobile -> mobile-modules/i);
+    assert.match(result.stdout, /clean-code.*installed automatically/is);
+    assert.match(result.stdout, /ci\s+Adds an honest pull-request diff-hygiene baseline/i);
+    assert.match(result.stdout, /Needs: A GitHub repository with GitHub Actions enabled/i);
+    assert.match(result.stdout, /commit-message\s+Rejects commit messages that do not follow Conventional Commits/i);
+    assert.match(result.stdout, /pre-commit\s+Formats supported staged text files/i);
+    assert.match(result.stdout, /pre-push\s+Runs the repository-owned validation selected for push time/i);
+    assert.match(result.stdout, /adr\s+Adds a lightweight Architecture Decision Record process/i);
   } finally {
     await cleanup(project);
   }

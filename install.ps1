@@ -2,7 +2,7 @@
 # Needs nothing but PowerShell, which ships with Windows: no Node, no Python.
 #
 #   .\install.ps1                         interactive: the whole kit or only skills; where, which agents, which skills
-#   .\install.ps1 -Template -Project <dir> -Agent <integration> [-ProjectModules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [-InstallNode | -SkipNode] [-DryRun] [-Force]
+#   .\install.ps1 -Template -Project <dir> -Agent <integration> [-ModuleSkills backend,frontend,mobile] [-ProjectModules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [-InstallNode | -SkipNode] [-DryRun] [-Force]
 #   .\install.ps1 -Agent cursor,gemini -Skills mobile-modules [-Project <dir> | -User] [-DryRun] [-Force] [-Check]
 #
 # If scripts are blocked:  powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -29,6 +29,7 @@ param(
     [switch]$ListIntegrations,
     [switch]$InstallNode,
     [switch]$SkipNode,
+    [string[]]$ModuleSkills = @(),
     [string[]]$ProjectModules = @(),
     [string[]]$Only = @()
 )
@@ -161,58 +162,260 @@ function Write-Manifest([string]$Path, [string]$AgentLabel, [string[]]$AgentsHer
 }
 
 # ---------------------------------------------------------------- interactive checkbox
-function Test-Interactive { return (-not [Console]::IsInputRedirected) }
+function Test-Interactive { return ((-not [Console]::IsInputRedirected) -or $env:SDD_ALLOW_STDIN -eq '1') }
+
+function Read-SelectionKey {
+    if (-not [Console]::IsInputRedirected) { return ([Console]::ReadKey($true).Key.ToString()) }
+    $value = [Console]::In.Read()
+    if ($value -lt 0) { Stop-Kit 'Input ended before selection was confirmed.' 1 }
+    $char = [char]$value
+    if ($char -eq [char]27) {
+        if ([Console]::In.Peek() -eq [int][char]'[') {
+            [void][Console]::In.Read()
+            $direction = [Console]::In.Read()
+            if ($direction -eq [int][char]'A') { return 'UpArrow' }
+            if ($direction -eq [int][char]'B') { return 'DownArrow' }
+        }
+        return 'Escape'
+    }
+    if ($char -eq "`r" -or $char -eq "`n") { return 'Enter' }
+    if ($char -eq ' ') { return 'Spacebar' }
+    return $char.ToString().ToUpperInvariant()
+}
+
+function Clear-SelectionScreen {
+    if ([Console]::IsOutputRedirected) { [Console]::Out.Write("`e[2J`e[H") }
+    else { Clear-Host }
+}
 
 function Select-Multi([string]$Title, [string[]]$Items, [string[]]$Preselected) {
-    $sel = @($Items | ForEach-Object { $Preselected -contains $_ })
-    $cur = 0
-    Write-Host ""
-    Write-Host $Title
-    Write-Host "  (up/down move, space select, a all, enter confirm, q quit)"
-    $top = [Console]::CursorTop
+    $selected = @($Items | ForEach-Object { $Preselected -contains $_ })
+    $cursor = 0
     while ($true) {
-        [Console]::SetCursorPosition(0, $top)
+        Clear-SelectionScreen
+        Write-Host $Title -ForegroundColor Cyan
+        Write-Host 'Up/Down or J/K: move  |  Enter: confirm  |  Space: toggle  |  A: toggle all  |  Q/Escape: cancel' -ForegroundColor DarkGray
+        Write-Host ''
         for ($i = 0; $i -lt $Items.Count; $i++) {
-            $mark = if ($sel[$i]) { '[x]' } else { '[ ]' }
-            $ptr = if ($i -eq $cur) { '>' } else { ' ' }
-            $line = "$ptr $mark $($Items[$i])"
-            Write-Host ($line + (' ' * [Math]::Max(0, [Console]::WindowWidth - $line.Length - 1)))
+            $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
+            $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
+            Write-Host "$pointer $mark $($Items[$i])"
         }
-        $key = [Console]::ReadKey($true)
-        switch ($key.Key) {
-            'UpArrow'   { $cur = ($cur + $Items.Count - 1) % $Items.Count }
-            'DownArrow' { $cur = ($cur + 1) % $Items.Count }
-            'K'         { $cur = ($cur + $Items.Count - 1) % $Items.Count }
-            'J'         { $cur = ($cur + 1) % $Items.Count }
-            'Spacebar'  { $sel[$cur] = -not $sel[$cur] }
-            'A'         { $any = $sel -contains $false; for ($i = 0; $i -lt $sel.Count; $i++) { $sel[$i] = $any } }
-            'Q'         { Stop-Kit 'Cancelled.' 1 }
-            'Escape'    { Stop-Kit 'Cancelled.' 1 }
-            'Enter'     { return , @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($sel[$i]) { $Items[$i] } }) }
+        $key = Read-SelectionKey
+        switch ($key) {
+            'UpArrow' { $cursor = ($cursor + $Items.Count - 1) % $Items.Count }
+            'DownArrow' { $cursor = ($cursor + 1) % $Items.Count }
+            'K' { $cursor = ($cursor + $Items.Count - 1) % $Items.Count }
+            'J' { $cursor = ($cursor + 1) % $Items.Count }
+            'Spacebar' { $selected[$cursor] = -not $selected[$cursor] }
+            'A' { $selectAll = $selected -contains $false; for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll } }
+            'Q' { Stop-Kit 'Cancelled.' 1 }
+            'Escape' { Stop-Kit 'Cancelled.' 1 }
+            'Enter' { return , @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } }) }
         }
     }
 }
 
 function Select-One([string]$Title, [string[]]$Items) {
-    $cur = 0
-    Write-Host ""
-    Write-Host $Title
-    Write-Host "  (up/down move, enter confirm, q quit)"
-    $top = [Console]::CursorTop
+    $cursor = 0
     while ($true) {
-        [Console]::SetCursorPosition(0, $top)
+        Clear-SelectionScreen
+        Write-Host $Title -ForegroundColor Cyan
+        Write-Host 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel' -ForegroundColor DarkGray
+        Write-Host ''
         for ($i = 0; $i -lt $Items.Count; $i++) {
-            $mark = if ($i -eq $cur) { '(*)' } else { '( )' }
-            $line = "$mark $($Items[$i])"
-            Write-Host ($line + (' ' * [Math]::Max(0, [Console]::WindowWidth - $line.Length - 1)))
+            $mark = if ($i -eq $cursor) { '(*)' } else { '( )' }
+            Write-Host "$mark $($Items[$i])"
         }
-        $key = [Console]::ReadKey($true)
-        switch ($key.Key) {
-            'UpArrow'   { $cur = ($cur + $Items.Count - 1) % $Items.Count }
-            'DownArrow' { $cur = ($cur + 1) % $Items.Count }
-            'Q'         { Stop-Kit 'Cancelled.' 1 }
-            'Escape'    { Stop-Kit 'Cancelled.' 1 }
-            'Enter'     { return $cur }
+        $key = Read-SelectionKey
+        switch ($key) {
+            'UpArrow' { $cursor = ($cursor + $Items.Count - 1) % $Items.Count }
+            'DownArrow' { $cursor = ($cursor + 1) % $Items.Count }
+            'K' { $cursor = ($cursor + $Items.Count - 1) % $Items.Count }
+            'J' { $cursor = ($cursor + 1) % $Items.Count }
+            'Q' { Stop-Kit 'Cancelled.' 1 }
+            'Escape' { Stop-Kit 'Cancelled.' 1 }
+            'Enter' { return $cursor }
+        }
+    }
+}
+function Get-ProjectModuleDocument([string]$Name) {
+    $catalog = Join-Path $Kit 'template/optional/catalog.md'
+    $text = [IO.File]::ReadAllText($catalog)
+    $pattern = "(?ms)^## $([regex]::Escape($Name))\r?\n(.*?)(?=^## |\z)"
+    $match = [regex]::Match($text, $pattern)
+    if (-not $match.Success) { Stop-Kit "Project module documentation not found: $Name" }
+    return $match.Groups[1].Value.Trim()
+}
+
+function Write-WrappedModuleLine([string]$Text, [string]$Prefix = '  ', [ConsoleColor]$Color = [ConsoleColor]::Gray) {
+    $width = 96
+    if ($env:SDD_TERMINAL_WIDTH -match '^\d+$') { $width = [int]$env:SDD_TERMINAL_WIDTH }
+    else { try { if ([Console]::WindowWidth -gt 0) { $width = [Console]::WindowWidth - 2 } } catch {} }
+    $available = [Math]::Max(12, $width - $Prefix.Length - 1)
+    $rawWords = @($Text -split '\s+' | Where-Object { $_ })
+    $words = New-Object System.Collections.Generic.List[string]
+    foreach ($rawWord in $rawWords) {
+        $remaining = $rawWord
+        while ($remaining.Length -gt $available) {
+            $words.Add($remaining.Substring(0, $available))
+            $remaining = $remaining.Substring($available)
+        }
+        if ($remaining) { $words.Add($remaining) }
+    }
+    if ($words.Count -eq 0) { Write-Host ''; return }
+    $line = ''
+    foreach ($word in $words) {
+        if ($line -and ($line.Length + 1 + $word.Length) -gt $available) {
+            Write-Host "$Prefix$line" -ForegroundColor $Color
+            $line = $word
+        } else { $line = if ($line) { "$line $word" } else { $word } }
+    }
+    if ($line) { Write-Host "$Prefix$line" -ForegroundColor $Color }
+}
+
+function Write-ProjectModuleDetails([string]$Name) {
+    Write-Host "Module: $Name" -ForegroundColor Cyan
+    foreach ($line in (Get-ProjectModuleDocument $Name) -split '\r?\n') {
+        $trimmed = $line.Trim()
+        if (-not $trimmed) { Write-Host ''; continue }
+        if ($trimmed.StartsWith('### ')) {
+            Write-Host ($trimmed.Substring(4) + ':') -ForegroundColor Yellow
+        } elseif ($trimmed.StartsWith('- ')) {
+            Write-WrappedModuleLine $trimmed.Substring(2) '  - ' DarkGray
+        } else {
+            Write-WrappedModuleLine $trimmed '  ' Gray
+        }
+    }
+}
+
+function Select-ProjectModules([string[]]$Preselected) {
+    $items = @($ProjectModuleNames)
+    $selected = @($items | ForEach-Object { $Preselected -contains $_ })
+    $cursor = 0
+    $confirmIndex = $items.Count
+
+    while ($true) {
+        Clear-SelectionScreen
+        Write-Host 'Optional project modules' -ForegroundColor Cyan
+        Write-Host 'Up/Down or J/K: move  |  Enter/Space: select or deselect' -ForegroundColor DarkGray
+        Write-Host 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel' -ForegroundColor DarkGray
+        Write-Host ''
+
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
+            $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
+            $color = if ($i -eq $cursor) { [ConsoleColor]::White } else { [ConsoleColor]::Gray }
+            Write-Host "$pointer $mark $($items[$i])" -ForegroundColor $color
+        }
+        $confirmPointer = if ($cursor -eq $confirmIndex) { '>' } else { ' ' }
+        $confirmColor = if ($cursor -eq $confirmIndex) { [ConsoleColor]::Green } else { [ConsoleColor]::DarkGreen }
+        Write-Host ''
+        Write-Host "$confirmPointer [ Continue and confirm ]" -ForegroundColor $confirmColor
+        Write-Host ''
+        Write-Host ('-' * 72) -ForegroundColor DarkGray
+        if ($cursor -eq $confirmIndex) {
+            $chosen = @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } })
+            Write-Host 'Review selection' -ForegroundColor Cyan
+            if ($chosen.Count) { Write-WrappedModuleLine ($chosen -join ', ') '  ' White }
+            else { Write-WrappedModuleLine 'No optional modules. The installer will apply only the core and selected agent integration.' '  ' Yellow }
+            Write-Host ''
+            Write-WrappedModuleLine 'Press Enter to continue, or move back to change the selection.' '  ' Gray
+        } else {
+            Write-ProjectModuleDetails $items[$cursor]
+        }
+
+        $key = Read-SelectionKey
+        switch ($key) {
+            'UpArrow' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
+            'DownArrow' { $cursor = ($cursor + 1) % ($items.Count + 1) }
+            'K' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
+            'J' { $cursor = ($cursor + 1) % ($items.Count + 1) }
+            'A' {
+                $selectAll = $selected -contains $false
+                for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll }
+            }
+            'Spacebar' { if ($cursor -lt $items.Count) { $selected[$cursor] = -not $selected[$cursor] } }
+            'Enter' {
+                if ($cursor -eq $confirmIndex) {
+                    return @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } })
+                }
+                $selected[$cursor] = -not $selected[$cursor]
+            }
+            'Q' { Stop-Kit 'Cancelled.' 1 }
+            'Escape' { Stop-Kit 'Cancelled.' 1 }
+        }
+    }
+}
+
+function Get-ArchitectureSkillDocument([string]$Name) {
+    $catalog = Join-Path $Kit 'template/module-skills.md'
+    $text = [IO.File]::ReadAllText($catalog)
+    $pattern = "(?ms)^## $([regex]::Escape($Name))\r?\n(.*?)(?=^## |\z)"
+    $match = [regex]::Match($text, $pattern)
+    if (-not $match.Success) { Stop-Kit "Architecture skill documentation not found: $Name" }
+    return $match.Groups[1].Value.Trim()
+}
+
+function Write-ArchitectureSkillDetails([string]$Name) {
+    Write-Host "Architecture skill: $Name" -ForegroundColor Cyan
+    foreach ($line in (Get-ArchitectureSkillDocument $Name) -split '\r?\n') {
+        $trimmed = $line.Trim()
+        if (-not $trimmed) { Write-Host ''; continue }
+        if ($trimmed.StartsWith('### ')) { Write-Host ($trimmed.Substring(4) + ':') -ForegroundColor Yellow }
+        elseif ($trimmed.StartsWith('- ')) { Write-WrappedModuleLine $trimmed.Substring(2) '  - ' DarkGray }
+        else { Write-WrappedModuleLine $trimmed '  ' Gray }
+    }
+}
+
+function Select-ArchitectureSkills([string[]]$Preselected) {
+    $items = @('backend', 'frontend', 'mobile')
+    $selected = @($items | ForEach-Object { $Preselected -contains $_ })
+    $cursor = 0
+    $confirmIndex = $items.Count
+
+    while ($true) {
+        Clear-SelectionScreen
+        Write-Host 'Architecture module skills' -ForegroundColor Cyan
+        Write-Host 'clean-code is always installed and is not part of this selection.' -ForegroundColor Yellow
+        Write-Host 'Up/Down or J/K: move  |  Enter/Space: select or deselect' -ForegroundColor DarkGray
+        Write-Host 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel' -ForegroundColor DarkGray
+        Write-Host ''
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
+            $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
+            $color = if ($i -eq $cursor) { [ConsoleColor]::White } else { [ConsoleColor]::Gray }
+            Write-Host "$pointer $mark $($items[$i])" -ForegroundColor $color
+        }
+        Write-Host ''
+        $confirmPointer = if ($cursor -eq $confirmIndex) { '>' } else { ' ' }
+        $confirmColor = if ($cursor -eq $confirmIndex) { [ConsoleColor]::Green } else { [ConsoleColor]::DarkGreen }
+        Write-Host "$confirmPointer [ Continue and confirm ]" -ForegroundColor $confirmColor
+        Write-Host ''
+        Write-Host ('-' * 72) -ForegroundColor DarkGray
+        if ($cursor -eq $confirmIndex) {
+            $chosen = @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } })
+            Write-Host 'Review selection' -ForegroundColor Cyan
+            if ($chosen.Count) { Write-WrappedModuleLine ($chosen -join ', ') '  ' White }
+            else { Write-WrappedModuleLine 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.' '  ' Yellow }
+            Write-Host ''
+            Write-WrappedModuleLine 'Press Enter to continue, or move back to change the selection.' '  ' Gray
+        } else { Write-ArchitectureSkillDetails $items[$cursor] }
+
+        $key = Read-SelectionKey
+        switch ($key) {
+            'UpArrow' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
+            'DownArrow' { $cursor = ($cursor + 1) % ($items.Count + 1) }
+            'K' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
+            'J' { $cursor = ($cursor + 1) % ($items.Count + 1) }
+            'A' { $selectAll = $selected -contains $false; for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll } }
+            'Spacebar' { if ($cursor -lt $items.Count) { $selected[$cursor] = -not $selected[$cursor] } }
+            'Enter' {
+                if ($cursor -eq $confirmIndex) { return @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } }) }
+                $selected[$cursor] = -not $selected[$cursor]
+            }
+            'Q' { Stop-Kit 'Cancelled.' 1 }
+            'Escape' { Stop-Kit 'Cancelled.' 1 }
         }
     }
 }
@@ -271,25 +474,72 @@ function Confirm-NodeForFullInstall([bool]$MayPrompt) {
     else { Write-Host 'Continuing without Node.js. The native installer and Markdown skills still work.' }
 }
 
+$ArchitectureSkillNames = @('backend', 'frontend', 'mobile')
+$ArchitectureSkillMap = @{ backend = 'backend-modules'; frontend = 'frontend-modules'; mobile = 'mobile-modules' }
+$ModuleSkillsExplicit = $PSBoundParameters.ContainsKey('ModuleSkills')
+
+function Write-ArchitectureSkillBrief([string]$Name) {
+    $document = Get-ArchitectureSkillDocument $Name
+    $purpose = [regex]::Match($document, '(?ms)^### Purpose\r?\n(.*?)(?=^### |\z)').Groups[1].Value.Trim() -replace '\s+', ' '
+    $requirements = [regex]::Match($document, '(?ms)^### Requirements\r?\n(.*?)(?=^### |\z)').Groups[1].Value.Trim()
+    $requirementText = (($requirements -split '\r?\n' | ForEach-Object { $_.Trim() -replace '^-\s*', '' } | Where-Object { $_ }) -join '; ')
+    Write-Host "  $Name -> $($ArchitectureSkillMap[$Name])" -ForegroundColor Cyan
+    Write-WrappedModuleLine $purpose '    ' Gray
+    Write-WrappedModuleLine ("Needs: $requirementText") '    ' DarkGray
+}
+
+function Resolve-ArchitectureSkills([bool]$MayPrompt) {
+    if ($MayPrompt -and -not $ModuleSkillsExplicit) {
+        $script:ModuleSkills = @(Select-ArchitectureSkills $ArchitectureSkillNames)
+    } elseif (-not $MayPrompt -and -not $ModuleSkillsExplicit) {
+        $script:ModuleSkills = @($ArchitectureSkillNames)
+    }
+
+    $flat = @($ModuleSkills | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+    if ($flat -contains 'none') {
+        if ($flat.Count -ne 1) { Stop-Kit 'Architecture skill `none` cannot be combined with another skill.' }
+        $script:ModuleSkills = @()
+        if (-not $Json) { Write-Host 'Selected architecture skills: none (clean-code remains installed).' }
+        return
+    }
+
+    $resolved = New-Object System.Collections.Generic.List[string]
+    foreach ($name in $flat) {
+        $canonical = switch ($name) {
+            'backend-modules' { 'backend' }
+            'frontend-modules' { 'frontend' }
+            'mobile-modules' { 'mobile' }
+            { $ArchitectureSkillNames -contains $_ } { $name }
+            default { Stop-Kit "Unknown architecture skill `"$name`". Use: backend, frontend, mobile, none." }
+        }
+        if (-not $resolved.Contains($canonical)) { $resolved.Add($canonical) }
+    }
+    $script:ModuleSkills = @($resolved.ToArray())
+
+    if (-not $Json) {
+        if ($script:ModuleSkills.Count -eq 0) { Write-Host 'Selected architecture skills: none (clean-code remains installed).' }
+        else {
+            Write-Host 'Selected architecture skills:'
+            foreach ($name in $script:ModuleSkills) { Write-ArchitectureSkillBrief $name }
+        }
+    }
+}
+
 $ProjectModuleNames = @('ci', 'commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
 $ProjectModulesExplicit = $PSBoundParameters.ContainsKey('ProjectModules')
 
-function Write-ProjectModuleHelp {
-    Write-Host '  ci: diff-hygiene workflow baseline; needs GitHub Actions and full project gates configured afterwards'
-    Write-Host '  commit-message: commit-msg hook + Commitlint; needs Node.js, Husky, Commitlint CLI, and config-conventional'
-    Write-Host '  pre-commit: staged formatting hook + lint-staged + Prettier; needs Node.js, Husky, lint-staged, and Prettier'
-    Write-Host '  pre-push: calls a required repository-owned npm script named prepush; needs Node.js, Husky, and scripts.prepush'
-    Write-Host '  github-issues: GitHub issue forms; needs a GitHub repository, no runtime dependency'
-    Write-Host '  github-pr: GitHub pull-request template; needs a GitHub repository, no runtime dependency'
-    Write-Host '  adr: records durable architecture decisions and trade-offs; needs only Markdown and team review'
-    Write-Host '  boundaries: NestJS + Prisma import-boundary example; needs ESLint and eslint-plugin-import'
-    Write-Host '  aliases: husky = all three hook modules; github-templates = github-issues + github-pr'
+function Write-ProjectModuleBrief([string]$Name) {
+    $document = Get-ProjectModuleDocument $Name
+    $purpose = [regex]::Match($document, '(?ms)^### Purpose\r?\n(.*?)(?=^### |\z)').Groups[1].Value.Trim() -replace '\s+', ' '
+    $requirements = [regex]::Match($document, '(?ms)^### Requirements\r?\n(.*?)(?=^### |\z)').Groups[1].Value.Trim()
+    $requirementText = (($requirements -split '\r?\n' | ForEach-Object { $_.Trim() -replace '^-\s*', '' } | Where-Object { $_ }) -join '; ')
+    Write-Host "  $Name" -ForegroundColor Cyan
+    Write-WrappedModuleLine $purpose '    ' Gray
+    Write-WrappedModuleLine ("Needs: $requirementText") '    ' DarkGray
 }
-
 function Resolve-ProjectModules([bool]$MayPrompt) {
     if ($MayPrompt -and -not $ProjectModulesExplicit) {
-        Write-ProjectModuleHelp
-        $picked = Select-Multi 'Which optional project modules should be installed?' $ProjectModuleNames @('commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
+        $picked = Select-ProjectModules @('commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
         $script:ProjectModules = @($picked)
     } elseif (-not $MayPrompt -and -not $ProjectModulesExplicit) {
         # Preserve the modules installed by automated full-install commands before modular selection existed.
@@ -300,6 +550,7 @@ function Resolve-ProjectModules([bool]$MayPrompt) {
     if ($flat -contains 'none') {
         if ($flat.Count -ne 1) { Stop-Kit 'Project module `none` cannot be combined with another module.' }
         $script:ProjectModules = @()
+        if (-not $Json) { Write-Host 'Selected optional project modules: none (core and selected agent integration only).' }
         return
     }
 
@@ -316,8 +567,8 @@ function Resolve-ProjectModules([bool]$MayPrompt) {
     $script:ProjectModules = @($expanded.ToArray())
 
     if (-not $Json -and $script:ProjectModules.Count -gt 0) {
-        Write-Host "Selected optional modules: $($script:ProjectModules -join ', ')"
-        Write-ProjectModuleHelp
+        Write-Host 'Selected optional modules:'
+        foreach ($module in $script:ProjectModules) { Write-ProjectModuleBrief $module }
     }
 }
 # ---------------------------------------------------------------- whole kit (template\) into a project
@@ -337,7 +588,13 @@ function Install-Template([string]$Target) {
     $integration=Resolve-Integration (($Agent[0] -split ',')[0].ToLowerInvariant())
     if(-not $integration -or -not $integration.full){Stop-Kit "Unsupported full integration. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))"}
     $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
-    $ops=New-Object 'System.Collections.Generic.List[object]'; Copy-TreePlan (Join-Path $Kit 'template/common/project') $Target '' $ops; Copy-TreePlan $Source $Target $integration.projectSkillsDir $ops
+    $ops=New-Object 'System.Collections.Generic.List[object]'
+    Copy-TreePlan (Join-Path $Kit 'template/common/project') $Target '' $ops
+    $selectedArchitectureDirs = @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
+    foreach ($skillDir in Get-ChildItem -LiteralPath $Source -Directory) {
+        if ($ArchitectureSkillMap.Values -contains $skillDir.Name -and $selectedArchitectureDirs -notcontains $skillDir.Name) { continue }
+        Copy-TreePlan $skillDir.FullName $Target "$($integration.projectSkillsDir)/$($skillDir.Name)" $ops
+    }
     foreach ($module in $ProjectModules) {
         if ($module -eq 'ci') {
             $ciSource = Join-Path $Kit 'template/optional/ci/.github/workflows/ci.yml'
@@ -395,7 +652,7 @@ function Install-Template([string]$Target) {
 }
 # ---------------------------------------------------------------- inputs
 if ($ListIntegrations) { $Registry.integrations | ForEach-Object { Write-Host "$($_.id): full=$($_.full) skills=$($_.skills)" }; exit 0 }
-if ($Template) { Confirm-NodeForFullInstall $false; Resolve-ProjectModules $false; Install-Template $Project }
+if ($Template) { Confirm-NodeForFullInstall $false; Resolve-ArchitectureSkills $false; Resolve-ProjectModules $false; Install-Template $Project }
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { Stop-Kit "Skills not found at $Source. Run this script from a full copy of the kit." }
 $Available = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | Sort-Object Name | ForEach-Object Name)
 
@@ -416,6 +673,7 @@ if ($needAsk) {
                 $Agent = @($AllAgents[$integrationIndex])
             }
             Confirm-NodeForFullInstall $true
+            Resolve-ArchitectureSkills $true
             Resolve-ProjectModules $true
             Install-Template $Project
         }
