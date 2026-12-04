@@ -3,14 +3,14 @@
 #
 #   .\install.ps1                         interactive: the whole kit or only skills; where, which agents, which skills
 #   .\install.ps1 -Template -Project <dir> -Agent <integration> [-ModuleSkills backend,frontend,mobile] [-ProjectModules ci,commit-message,pre-commit,pre-push,github-issues,github-pr,adr,boundaries] [-InstallNode | -SkipNode] [-DryRun] [-Force]
-#   .\install.ps1 -Agent cursor,gemini -Skills mobile-modules [-Project <dir> | -User] [-DryRun] [-Force] [-Check]
+#   .\install.ps1 -Agent cursor,gemini [-ModuleSkills backend,frontend,mobile | -Skills <custom,...>] [-Project <dir> | -User] [-DryRun] [-Force] [-Check]
 #
 # If scripts are blocked:  powershell -ExecutionPolicy Bypass -File .\install.ps1
 #
 # Agents: claude (.claude\skills), kiro (.kiro\skills), codex and agents (.agents\skills), cursor (.cursor\skills),
 #         copilot (.github\skills), gemini (.gemini\skills); both = claude + kiro; all = every agent.
 # User folders (-User): ~\.claude, $env:KIRO_HOME or ~\.kiro, ~\.agents, ~\.cursor, ~\.copilot, ~\.gemini (all under skills\).
-# -Template copies template\ without overwriting existing files (listed instead) unless -Force.
+# -Template installs the Spec Kit core for one or more agents without overwriting existing files unless -Force.
 # Each skill is installed as a unit, with a manifest of hashes (.sdd-flow-kit-manifest.json, the same format as install.sh).
 # A skill you edited, or installed without a manifest, is a conflict and is kept unless -Force.
 # Exit codes: 0 ok / conforming, 1 conflict, drift or failure, 2 invalid usage.
@@ -41,7 +41,6 @@ $RegistryPath = Join-Path $Kit 'template/integrations/registry.json'
 $Registry = Get-Content -LiteralPath $RegistryPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $ManifestName = '.sdd-flow-kit-manifest.json'
 $AllAgents = @('claude', 'kiro', 'codex', 'cursor', 'copilot', 'gemini')
-$DefaultSkills = @('clean-code', 'backend-modules', 'frontend-modules', 'mobile-modules', 'code-analyze', 'flow-walkthrough')
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Write-KitResult([string]$Status, [int]$Code, [object[]]$Operations = @(), [object[]]$Conflicts = @(), [object]$Rollback = $null, [string[]]$NextSteps = @()) {
@@ -93,7 +92,7 @@ function Expand-Agents([string[]]$Values) {
         }
         foreach ($n in $names) { if (-not $out.Contains($n)) { $out.Add($n) } }
     }
-    return , $out.ToArray()
+    return $out.ToArray()
 }
 
 # ---------------------------------------------------------------- hashes and manifest
@@ -183,39 +182,67 @@ function Read-SelectionKey {
     return $char.ToString().ToUpperInvariant()
 }
 
+$script:SelectionTop = $null
+
 function Clear-SelectionScreen {
-    if ([Console]::IsOutputRedirected) { [Console]::Out.Write("`e[2J`e[H") }
-    else { Clear-Host }
+    if ([Console]::IsOutputRedirected) {
+        $escape = [char]27
+        [Console]::Out.Write("${escape}[H${escape}[J")
+        return
+    }
+
+    try {
+        if ($null -eq $script:SelectionTop) {
+            $script:SelectionTop = [Console]::CursorTop
+            return
+        }
+        $bottom = [Console]::CursorTop
+        $lineCount = [Math]::Max(1, $bottom - $script:SelectionTop)
+        $width = [Math]::Max(1, [Console]::WindowWidth - 1)
+        [Console]::SetCursorPosition(0, $script:SelectionTop)
+        for ($line = 0; $line -lt $lineCount; $line++) { [Console]::Write((' ' * $width) + "`n") }
+        [Console]::SetCursorPosition(0, $script:SelectionTop)
+    } catch {
+        Clear-Host
+        $script:SelectionTop = 0
+    }
 }
 
 function Select-Multi([string]$Title, [string[]]$Items, [string[]]$Preselected) {
     $selected = @($Items | ForEach-Object { $Preselected -contains $_ })
     $cursor = 0
+    $confirmIndex = $Items.Count
     while ($true) {
         Clear-SelectionScreen
         Write-Host $Title -ForegroundColor Cyan
-        Write-Host 'Up/Down or J/K: move  |  Enter: confirm  |  Space: toggle  |  A: toggle all  |  Q/Escape: cancel' -ForegroundColor DarkGray
+        Write-Host 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel' -ForegroundColor DarkGray
+        Write-Host 'Move to "Continue and confirm" and press Enter when ready.' -ForegroundColor DarkGray
         Write-Host ''
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
             $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
             Write-Host "$pointer $mark $($Items[$i])"
         }
+        Write-Host ''
+        $pointer = if ($cursor -eq $confirmIndex) { '>' } else { ' ' }
+        Write-Host "$pointer [ Continue and confirm ]" -ForegroundColor $(if ($cursor -eq $confirmIndex) { 'Green' } else { 'DarkGreen' })
         $key = Read-SelectionKey
         switch ($key) {
-            'UpArrow' { $cursor = ($cursor + $Items.Count - 1) % $Items.Count }
-            'DownArrow' { $cursor = ($cursor + 1) % $Items.Count }
-            'K' { $cursor = ($cursor + $Items.Count - 1) % $Items.Count }
-            'J' { $cursor = ($cursor + 1) % $Items.Count }
-            'Spacebar' { $selected[$cursor] = -not $selected[$cursor] }
+            'UpArrow' { $cursor = ($cursor + $Items.Count) % ($Items.Count + 1) }
+            'DownArrow' { $cursor = ($cursor + 1) % ($Items.Count + 1) }
+            'K' { $cursor = ($cursor + $Items.Count) % ($Items.Count + 1) }
+            'J' { $cursor = ($cursor + 1) % ($Items.Count + 1) }
+            'Spacebar' { if ($cursor -lt $Items.Count) { $selected[$cursor] = -not $selected[$cursor] } }
             'A' { $selectAll = $selected -contains $false; for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll } }
             'Q' { Stop-Kit 'Cancelled.' 1 }
             'Escape' { Stop-Kit 'Cancelled.' 1 }
-            'Enter' { return , @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } }) }
+            'Enter' {
+                if ($cursor -eq $confirmIndex) { return @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } }) }
+                $selected[$cursor] = -not $selected[$cursor]
+            }
         }
     }
 }
-
 function Select-One([string]$Title, [string[]]$Items) {
     $cursor = 0
     while ($true) {
@@ -224,8 +251,9 @@ function Select-One([string]$Title, [string[]]$Items) {
         Write-Host 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel' -ForegroundColor DarkGray
         Write-Host ''
         for ($i = 0; $i -lt $Items.Count; $i++) {
-            $mark = if ($i -eq $cursor) { '(*)' } else { '( )' }
-            Write-Host "$mark $($Items[$i])"
+            $mark = if ($i -eq $cursor) { '[x]' } else { '[ ]' }
+            $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
+            Write-Host "$pointer $mark $($Items[$i])"
         }
         $key = Read-SelectionKey
         switch ($key) {
@@ -584,38 +612,75 @@ function Copy-TreePlan([string]$From,[string]$Target,[string]$Prefix,[System.Col
 }
 function Install-Template([string]$Target) {
     if (-not $Target -or -not (Test-Path -LiteralPath $Target -PathType Container)) { Stop-Kit "Project folder not found: $Target" }
-    if($Agent.Count -ne 1){Stop-Kit 'Full installation requires exactly one -Agent integration.'}
-    $integration=Resolve-Integration (($Agent[0] -split ',')[0].ToLowerInvariant())
-    if(-not $integration -or -not $integration.full){Stop-Kit "Unsupported full integration. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))"}
+    $resolvedAgentNames = @(Expand-Agents $Agent)
+    if ($resolvedAgentNames.Count -eq 0) { Stop-Kit 'Full installation requires at least one -Agent integration.' }
+    $integrations = New-Object System.Collections.Generic.List[object]
+    $integrationIds = New-Object System.Collections.Generic.HashSet[string]
+    foreach ($agentName in $resolvedAgentNames) {
+        $integration = Resolve-Integration $agentName
+        if (-not $integration -or -not $integration.full) { Stop-Kit "Unsupported full integration: $agentName. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))" }
+        if ($integrationIds.Add([string]$integration.id)) { $integrations.Add($integration) }
+    }
+
     $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
     $ops=New-Object 'System.Collections.Generic.List[object]'
     Copy-TreePlan (Join-Path $Kit 'template/common/project') $Target '' $ops
     $selectedArchitectureDirs = @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
-    foreach ($skillDir in Get-ChildItem -LiteralPath $Source -Directory) {
-        if ($ArchitectureSkillMap.Values -contains $skillDir.Name -and $selectedArchitectureDirs -notcontains $skillDir.Name) { continue }
-        Copy-TreePlan $skillDir.FullName $Target "$($integration.projectSkillsDir)/$($skillDir.Name)" $ops
+    foreach ($integration in $integrations) {
+        foreach ($skillDir in Get-ChildItem -LiteralPath $Source -Directory) {
+            if ($ArchitectureSkillMap.Values -contains $skillDir.Name -and $selectedArchitectureDirs -notcontains $skillDir.Name) { continue }
+            Copy-TreePlan $skillDir.FullName $Target "$($integration.projectSkillsDir)/$($skillDir.Name)" $ops
+        }
+        $overlay = Join-Path $Kit "template/integrations/$($integration.id)"
+        $instructionSource = Get-ChildItem $overlay -File | Where-Object { $_.Name -ne '.manifest.json' } | Select-Object -First 1
+        if (-not $instructionSource) { Stop-Kit "Instruction overlay missing for integration $($integration.id)." }
+        $ops.Add([pscustomobject]@{Source=$instructionSource.FullName;Relative=$integration.instructionFile;Destination=(Join-Path $Target $integration.instructionFile)})
     }
     foreach ($module in $ProjectModules) {
         if ($module -eq 'ci') {
             $ciSource = Join-Path $Kit 'template/optional/ci/.github/workflows/ci.yml'
             $ciRelative = '.github/workflows/ci.yml'
             $ops.Add([pscustomobject]@{Source=$ciSource;Relative=$ciRelative;Destination=(Join-Path $Target $ciRelative)})
-        } else {
-            Copy-TreePlan (Join-Path $Kit "template/optional/$module") $Target '' $ops
-        }
+        } else { Copy-TreePlan (Join-Path $Kit "template/optional/$module") $Target '' $ops }
     }
-    $overlay=Join-Path $Kit "template/integrations/$($integration.id)"; foreach($f in Get-ChildItem $overlay -File){if($f.Name -eq '.manifest.json'){continue};$rel=if($integration.id -eq 'kiro'){'.kiro/steering/sdd-flow-kit.md'}elseif($integration.id -eq 'cursor'){'.cursor/rules/sdd-flow-kit.md'}elseif($integration.id -eq 'copilot'){'.github/copilot-instructions.md'}else{$f.Name};$ops.Add([pscustomobject]@{Source=$f.FullName;Relative=$rel;Destination=(Join-Path $Target $rel)})}
-    $meta=@{integration=$integration.id;skillsDir=$integration.projectSkillsDir;instructionFile=$integration.instructionFile;invocation=$integration.invocation;scriptFamily=$ScriptFamily}|ConvertTo-Json
-    $generated=@(@{Relative='.specify/integration.json';Text=$meta},@{Relative='.specify/init-options.json';Text=(@{ai=$integration.id;script=$ScriptFamily}|ConvertTo-Json)})
+
+    $integrationRecords = @($integrations | ForEach-Object { [ordered]@{id=$_.id;skillsDir=$_.projectSkillsDir;instructionFile=$_.instructionFile;invocation=$_.invocation} })
+    $primary = $integrations[0]
+    $specKitScript = switch ($ScriptFamily) { 'powershell' { 'ps' } 'bash' { 'sh' } default { $ScriptFamily } }
+    $baseIntegration = Get-Content -LiteralPath (Join-Path $Kit 'template/common/project/.specify/integration.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $baseInit = Get-Content -LiteralPath (Join-Path $Kit 'template/common/project/.specify/init-options.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $integrationSettings = [ordered]@{}
+    foreach ($integration in $integrations) { $integrationSettings[$integration.id] = [ordered]@{script=$specKitScript;invoke_separator='-'} }
+    $meta = [ordered]@{
+        version = $baseIntegration.version
+        integration_state_schema = $baseIntegration.integration_state_schema
+        installed_integrations = @($integrations | ForEach-Object { $_.id })
+        integration_settings = $integrationSettings
+        integration = $primary.id
+        default_integration = $primary.id
+        sdd_flow_kit = [ordered]@{scriptFamily=$ScriptFamily;integrations=$integrationRecords}
+    } | ConvertTo-Json -Depth 10
+    $initOptions = [ordered]@{
+        ai = $primary.id
+        ai_skills = [bool]$baseInit.ai_skills
+        feature_numbering = $baseInit.feature_numbering
+        here = [bool]$baseInit.here
+        integration = $primary.id
+        integrations = @($integrations | ForEach-Object { $_.id })
+        script = $specKitScript
+        speckit_version = $baseInit.speckit_version
+    } | ConvertTo-Json -Depth 5
+    $generated=@(@{Relative='.specify/integration.json';Text=$meta},@{Relative='.specify/init-options.json';Text=$initOptions})
     $conflicts=@($ops|Where-Object{Test-Path -LiteralPath $_.Destination});$conflicts+=@($generated|Where-Object{Test-Path -LiteralPath (Join-Path $Target $_.Relative)})
     if($conflicts.Count -and -not $Force){
-        if ($Json) { Write-KitResult 'conflict' 3 @() @($conflicts | ForEach-Object { if ($_.Relative) { $_.Relative } else { $_.Relative } }) $null @('Run again with -Force to replace managed content.') }
+        if ($Json) { Write-KitResult 'conflict' 3 @() @($conflicts | ForEach-Object { $_.Relative }) $null @('Run again with -Force to replace managed content.') }
         else { [Console]::Error.WriteLine('Managed-content conflict; nothing was written. Use -Force to replace.') }
         exit 3
     }
     $planned = @($ops | ForEach-Object { [ordered]@{ action='copy'; path=$_.Relative } }) + @($generated | ForEach-Object { [ordered]@{ action='generate'; path=$_.Relative } })
+    $nextSteps = @($integrations | ForEach-Object { "Run $($_.invocation) for $($_.id)." })
     if($DryRun){
-        if ($Json) { Write-KitResult 'ok' 0 $planned @() $null @("Run $($integration.invocation) after installation.") }
+        if ($Json) { Write-KitResult 'ok' 0 $planned @() $null $nextSteps }
         else { $ops|ForEach-Object{Write-Host "copy $($_.Relative)"};$generated|ForEach-Object{Write-Host "generate $($_.Relative)"} }
         exit 0
     }
@@ -636,6 +701,8 @@ function Install-Template([string]$Target) {
             while($parent -and $parent.StartsWith($Target,[StringComparison]::OrdinalIgnoreCase) -and -not (Test-Path -LiteralPath $parent)){ $missing=@($parent)+$missing; $parent=Split-Path $parent }
             foreach($dir in $missing){New-Item -ItemType Directory -Path $dir|Out-Null;$createdDirs.Add($dir)}
             Copy-Item -LiteralPath $f.FullName -Destination $to -Force
+            $normalizedRel = $rel.Replace('\', '/')
+            if($env:SDD_INSTALL_FAIL_ON_PATH_PREFIX -and $normalizedRel.StartsWith($env:SDD_INSTALL_FAIL_ON_PATH_PREFIX,[StringComparison]::Ordinal)){throw "simulated full-template failure at $normalizedRel"}
             if($env:SDD_INSTALL_FAIL_AFTER -and $appliedFiles.Count -ge [int]$env:SDD_INSTALL_FAIL_AFTER){throw 'simulated full-template failure'}
         }
     } catch {
@@ -646,22 +713,22 @@ function Install-Template([string]$Target) {
         if($Json){Write-KitResult 'error' 5 $planned @() $rb @()}else{[Console]::Error.WriteLine("Application failure: $($_.Exception.Message). Rollback succeeded: $($rollbackErrors.Count -eq 0)")}
         exit 5
     } finally { Remove-Item $stage,$backup -Recurse -Force -ErrorAction SilentlyContinue }
-    if($Json){Write-KitResult 'ok' 0 $planned @() ([ordered]@{attempted=$false;succeeded=$true;errors=@()}) @("Run $($integration.invocation).")}
-    else { Write-Host "Installed full kit for $($integration.id) at $Target. Validate the environment, then run $($integration.invocation)." }
+    if($Json){Write-KitResult 'ok' 0 $planned @() ([ordered]@{attempted=$false;succeeded=$true;errors=@()}) $nextSteps}
+    else { Write-Host "Installed full kit for $((@($integrations | ForEach-Object id)) -join ', ') at $Target."; $nextSteps | ForEach-Object { Write-Host $_ } }
     exit 0
 }
 # ---------------------------------------------------------------- inputs
 if ($ListIntegrations) { $Registry.integrations | ForEach-Object { Write-Host "$($_.id): full=$($_.full) skills=$($_.skills)" }; exit 0 }
 if ($Template) { Confirm-NodeForFullInstall $false; Resolve-ArchitectureSkills $false; Resolve-ProjectModules $false; Install-Template $Project }
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { Stop-Kit "Skills not found at $Source. Run this script from a full copy of the kit." }
-$Available = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | Sort-Object Name | ForEach-Object Name)
-
-$needAsk = ($Agent.Count -eq 0) -or ($Skills.Count -eq 0) -or ((-not $User) -and (-not $Project))
+$needAsk = ($Agent.Count -eq 0) -or ((-not $User) -and (-not $Project))
+$onlySkillsInteractive = $false
 if ($needAsk) {
-    if (-not (Test-Interactive)) { Stop-Kit 'Not a terminal: pass -Agent, -Skills and -Project <dir> (or -User). See the header of this script.' }
+    if (-not (Test-Interactive)) { Stop-Kit 'Not a terminal: pass -Agent and -Project <dir> (or -User). Use -ModuleSkills for the standard selection or -Skills for a custom list.' }
     Write-Host 'sdd-flow-kit: install into your own repository'
     if ((-not $User) -and $Agent.Count -eq 0 -and $Skills.Count -eq 0) {
         $what = Select-One 'What do you want to install?' @('only skills', 'the whole kit (spec-kit, skills, hooks, config)')
+        if ($what -eq 0) { $onlySkillsInteractive = $true }
         if ($what -eq 1) {
             if (-not $Project) {
                 $here = (Get-Location).Path
@@ -669,8 +736,9 @@ if ($needAsk) {
                 $Project = if ($where -eq 0) { $here } else { Read-Host 'Folder of the repository' }
             }
             if ($Agent.Count -eq 0) {
-                $integrationIndex = Select-One 'Which agent should the full kit configure?' $AllAgents
-                $Agent = @($AllAgents[$integrationIndex])
+                $pickedAgents = Select-Multi 'Which agents should the full kit configure?' $AllAgents @('claude')
+                if ($pickedAgents.Count -eq 0) { Stop-Kit 'No agent selected.' 1 }
+                $Agent = @($pickedAgents)
             }
             Confirm-NodeForFullInstall $true
             Resolve-ArchitectureSkills $true
@@ -693,14 +761,16 @@ if ($needAsk) {
         $Agent = @($picked)
     }
     if ($Skills.Count -eq 0) {
-        $picked = Select-Multi 'Which skills?' $Available ($DefaultSkills | Where-Object { $Available -contains $_ })
-        if ($picked.Count -eq 0) { Stop-Kit 'No skill selected.' 1 }
-        $Skills = @($picked)
+        Resolve-ArchitectureSkills $onlySkillsInteractive
+        $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
     }
 }
 
 if ($Agent.Count -eq 0) { $Agent = @('claude') }
-if ($Skills.Count -eq 0) { $Skills = $DefaultSkills }
+if ($Skills.Count -eq 0) {
+    Resolve-ArchitectureSkills $false
+    $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
+}
 $Skills = @($Skills | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { if ($_.Trim() -eq 'modulos-backend') { 'backend-modules' } else { $_.Trim() } })
 # Module skills and code-analyze use clean-code as their only skill baseline.
 $linksToCleanCode = @($Skills | Where-Object { @('backend-modules', 'frontend-modules', 'mobile-modules', 'code-analyze') -contains $_ })
