@@ -3,7 +3,7 @@
 # (find, awk, sed, a sha256 tool); no Node, no Python.
 #
 #   ./install.sh                         # interactive: the whole kit or only skills; where, which agents, which skills
-#   ./install.sh --template --project <dir> [--only <prefix,...>] [--dry-run] [--force]   # the whole template/ into a project
+#   ./install.sh --template --project <dir> --agent <integration> [--install-node | --skip-node] [--dry-run] [--force]
 #   ./install.sh --agent cursor,gemini --skills mobile-modules [--project <dir> | --user] [--dry-run] [--force] [--check]
 #
 # Agents: claude (.claude/skills), kiro (.kiro/skills), codex and agents (.agents/skills), cursor (.cursor/skills),
@@ -134,6 +134,65 @@ select_one() { # title, choices (space separated) -> prints the choice
   echo "${items[$cur]}"
 }
 
+node_major_version() {
+  command -v node >/dev/null 2>&1 || { echo 0; return; }
+  node --version 2>/dev/null | sed 's/^v//' | cut -d. -f1
+}
+
+install_latest_node_lts() {
+  local major
+  major="$(node_major_version)"
+  if [ "${major:-0}" -ge 22 ] 2>/dev/null; then
+    [ "$JSON" -eq 0 ] && echo "Node.js $(node --version) already satisfies the required version."
+    return
+  fi
+  if [ "$DRY" -eq 1 ]; then
+    [ "$JSON" -eq 0 ] && echo 'Would install the latest Node.js LTS with the available trusted package manager.'
+    return
+  fi
+
+  if command -v volta >/dev/null 2>&1; then
+    volta install node@lts || die 'Volta could not install Node.js.' 5
+  elif command -v fnm >/dev/null 2>&1; then
+    fnm install --lts || die 'fnm could not install Node.js.' 5
+    eval "$(fnm env)" || die 'fnm installed Node.js but could not activate it.' 5
+    fnm use --lts || die 'fnm installed Node.js but could not activate it.' 5
+  elif command -v nvm >/dev/null 2>&1; then
+    nvm install --lts || die 'nvm could not install Node.js.' 5
+    nvm use --lts || die 'nvm installed Node.js but could not activate it.' 5
+  elif command -v brew >/dev/null 2>&1; then
+    if brew list node >/dev/null 2>&1; then brew upgrade node || die 'Homebrew could not update Node.js.' 5
+    else brew install node || die 'Homebrew could not install Node.js.' 5; fi
+  elif command -v snap >/dev/null 2>&1; then
+    if snap list node >/dev/null 2>&1; then
+      if [ "$(id -u)" -eq 0 ]; then snap refresh node --channel=lts
+      elif command -v sudo >/dev/null 2>&1; then sudo snap refresh node --channel=lts
+      else die 'snap is available, but updating Node.js requires root privileges.' 5; fi
+    elif [ "$(id -u)" -eq 0 ]; then snap install node --classic --channel=lts
+    elif command -v sudo >/dev/null 2>&1; then sudo snap install node --classic --channel=lts
+    else die 'snap is available, but installing Node.js requires root privileges.' 5; fi
+  else
+    die 'Cannot install Node.js automatically without Volta, fnm, nvm, Homebrew, or snap. Install the latest LTS from https://nodejs.org/.' 2
+  fi
+
+  hash -r
+  major="$(node_major_version)"
+  [ "${major:-0}" -ge 22 ] 2>/dev/null || die 'Node.js was installed but is not visible as version 22 or newer. Restart the terminal and verify with node --version.' 5
+  [ "$JSON" -eq 0 ] && echo "Installed Node.js $(node --version)."
+}
+
+confirm_node_for_full_install() { # 1 allows an interactive prompt; 0 only honors flags
+  local may_prompt="$1" major choice
+  [ "$INSTALL_NODE" -eq 1 ] && [ "$SKIP_NODE" -eq 1 ] && die 'Use either --install-node or --skip-node, not both.'
+  major="$(node_major_version)"
+  { [ "${major:-0}" -ge 22 ] 2>/dev/null || [ "$SKIP_NODE" -eq 1 ]; } && return
+  if [ "$INSTALL_NODE" -eq 1 ]; then install_latest_node_lts; return; fi
+  [ "$may_prompt" -eq 1 ] || return
+  choice="$(select_one 'Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' 'yes no,_continue_without_Node.js')"
+  if [ "$choice" = yes ]; then install_latest_node_lts
+  else echo 'Continuing without Node.js. The native installer and Markdown skills still work.' >&2; fi
+}
+
 # ---------------------------------------------------------------- manifest
 # "skill<TAB>relative-path<TAB>hash" for every skill recorded in manifest $1
 manifest_entries() {
@@ -217,7 +276,7 @@ EOF
   exit 0
 }
 # ---------------------------------------------------------------- arguments
-PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash"
+PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash" ; INSTALL_NODE=0 ; SKIP_NODE=0
 need_value() { [ $# -ge 2 ] && [ -n "$2" ] || die "Missing value for $1."; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -229,6 +288,8 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift;;
     --check) CHECK=1; shift;;
     --template) TEMPLATE=1; shift;;
+    --install-node) INSTALL_NODE=1; shift;;
+    --skip-node) SKIP_NODE=1; shift;;
     --json) JSON=1; shift;;
     --only) need_value "$@"; ONLY="$(printf '%s' "$2" | tr ',' ' ')"; shift 2;;
     --script-family) need_value "$@"; SCRIPT_FAMILY="$2"; shift 2;;
@@ -238,7 +299,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ $TEMPLATE -eq 1 ] && template_install "$PROJECT"
+if [ $TEMPLATE -eq 1 ]; then confirm_node_for_full_install 0; template_install "$PROJECT"; fi
 [ -d "$SOURCE" ] || die "Skills not found at $SOURCE. Run this script from a full copy of the kit."
 AVAILABLE=""
 for d in "$SOURCE"/*/; do [ -f "${d}SKILL.md" ] && AVAILABLE="$AVAILABLE $(basename "$d")"; done
@@ -265,6 +326,10 @@ if [ $NEED_ASK -eq 1 ]; then
           where="$(select_one "Into which repository?" "this_folder_($PWD) another_folder")"
           case "$where" in this_folder*) PROJECT="$PWD";; *) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";; esac
         fi
+        if [ -z "$AGENT" ]; then
+          AGENT="$(select_one 'Which agent should the full kit configure?' 'claude kiro codex cursor copilot gemini')"
+        fi
+        confirm_node_for_full_install 1
         template_install "$PROJECT";;
     esac
   fi

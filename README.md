@@ -13,7 +13,7 @@ An agent-neutral **spec-driven development** setup with full project integration
 | Copilot | yes | yes | `.github/skills` |
 | Gemini | yes | yes | `.gemini/skills` |
 
-Full installation requires an explicit integration (`--agent` / `-Agent`) and creates `.specify/integration.json` plus `.specify/init-options.json`. Use `--list-integrations` / `-ListIntegrations` to inspect capabilities. Result classes are: `0` success, `2` invalid input or unsupported capability, `3` managed-content conflict, `4` check drift, and `5` application failure. Existing files are preserved unless `--force` / `-Force` is explicit. Node.js is needed for development checks, not for either native installer.
+Full installation requires an explicit integration (`--agent` / `-Agent`) and creates `.specify/integration.json` plus `.specify/init-options.json`. Use `--list-integrations` / `-ListIntegrations` to inspect capabilities. Result classes are: `0` success, `2` invalid input or unsupported capability, `3` managed-content conflict, `4` check drift, and `5` application failure. Existing files are preserved unless `--force` / `-Force` is explicit. Node.js is not required by either native installer. During an interactive full installation, the installer offers to install the latest Node.js LTS when version 22 or newer is unavailable. Automated runs can use `--install-node` / `-InstallNode` or opt out explicitly with `--skip-node` / `-SkipNode`.
 
 The kit includes:
 
@@ -81,7 +81,7 @@ sdd-flow-kit/
 | Tool | Why | Required |
 |---|---|---|
 | [Claude Code](https://claude.com/claude-code) | runs the skills and the spec-kit commands | yes |
-| Node.js **22+** | the kit scripts (no npm dependencies; built-in `fetch` and `WebSocket`) | yes |
+| Node.js **22+** | walkthrough, flow, table, manifest, formatting, and test scripts; the installer can offer the latest LTS | for those features |
 | git | history is the base for "what changed" in drawings and diagrams | yes |
 | PowerShell (Windows PowerShell 5.1, or [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) `pwsh` on macOS/Linux) | the bundled spec-kit scripts are the PowerShell variant | yes |
 | Chrome or Edge | screen scans and captures (headless, no extension). Other path: set `SDD_BROWSER` | for walkthroughs |
@@ -96,12 +96,12 @@ The code-quality skills assume a **NestJS + Prisma** backend and a React/Next fr
 ```bash
 git clone https://github.com/VitorMatheusAlmeida/sdd-flow-kit.git
 ./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --dry-run
-./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --install-node
 ```
 
 ```powershell
 .\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -DryRun
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -InstallNode
 ```
 
 Run without flags, the installer asks whether you want the whole kit or only skills. The whole kit copies `template/` into the project and **never overwrites** an existing file: it lists the ones it kept so you can merge them by hand (`--force` / `-Force` overwrites, `--only` / `-Only <prefix,...>` limits the copy). Copying `template/` by hand works too — remember the dotfolders (`.claude`, `.specify`, `.husky`, `.github`).

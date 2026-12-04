@@ -2,7 +2,7 @@
 # Needs nothing but PowerShell, which ships with Windows: no Node, no Python.
 #
 #   .\install.ps1                         interactive: the whole kit or only skills; where, which agents, which skills
-#   .\install.ps1 -Template -Project <dir> [-Only <prefix,...>] [-DryRun] [-Force]   the whole template\ into a project
+#   .\install.ps1 -Template -Project <dir> -Agent <integration> [-InstallNode | -SkipNode] [-DryRun] [-Force]
 #   .\install.ps1 -Agent cursor,gemini -Skills mobile-modules [-Project <dir> | -User] [-DryRun] [-Force] [-Check]
 #
 # If scripts are blocked:  powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -27,6 +27,8 @@ param(
     [ValidateSet('powershell','bash','node')][string]$ScriptFamily = 'powershell',
     [switch]$Json,
     [switch]$ListIntegrations,
+    [switch]$InstallNode,
+    [switch]$SkipNode,
     [string[]]$Only = @()
 )
 
@@ -202,6 +204,60 @@ function Select-One([string]$Title, [string[]]$Items) {
     }
 }
 
+function Get-NodeMajorVersion {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) { return 0 }
+    try {
+        $version = (& node --version 2>$null).Trim().TrimStart('v')
+        return [int]($version.Split('.')[0])
+    } catch { return 0 }
+}
+
+function Install-LatestNodeLts {
+    if ((Get-NodeMajorVersion) -ge 22) {
+        if (-not $Json) { Write-Host "Node.js $(& node --version) already satisfies the required version." }
+        return
+    }
+    if ($DryRun) {
+        if (-not $Json) { Write-Host 'Would install the latest Node.js LTS with the available trusted package manager.' }
+        return
+    }
+
+    if ($IsWindows -or $env:OS -eq 'Windows_NT') {
+        if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Stop-Kit 'Cannot install Node.js automatically: winget is unavailable. Install the latest LTS from https://nodejs.org/ and run the installer again.'
+        }
+        & winget upgrade --id OpenJS.NodeJS.LTS --exact --accept-package-agreements --accept-source-agreements
+        if ($LASTEXITCODE -ne 0) {
+            & winget install --id OpenJS.NodeJS.LTS --exact --accept-package-agreements --accept-source-agreements
+        }
+        if ($LASTEXITCODE -ne 0) { Stop-Kit 'winget could not install or update Node.js. No project files were written.' 5 }
+        $nodeDir = Join-Path $env:ProgramFiles 'nodejs'
+        if (Test-Path -LiteralPath $nodeDir) { $env:Path = "$nodeDir;$env:Path" }
+    } elseif (Get-Command brew -ErrorAction SilentlyContinue) {
+        & brew install node
+        if ($LASTEXITCODE -ne 0) { Stop-Kit 'Homebrew could not install Node.js. No project files were written.' 5 }
+    } else {
+        Stop-Kit 'Cannot install Node.js automatically on this system without a supported trusted package manager. Install the latest LTS from https://nodejs.org/.'
+    }
+
+    if ((Get-NodeMajorVersion) -lt 22) {
+        Stop-Kit 'Node.js was installed but is not visible as version 22 or newer. Restart the terminal and verify with node --version.' 5
+    }
+    if (-not $Json) { Write-Host "Installed Node.js $(& node --version)." }
+}
+
+function Confirm-NodeForFullInstall([bool]$MayPrompt) {
+    if ($InstallNode -and $SkipNode) { Stop-Kit 'Use either -InstallNode or -SkipNode, not both.' }
+    if ((Get-NodeMajorVersion) -ge 22 -or $SkipNode) { return }
+    if ($InstallNode) { Install-LatestNodeLts; return }
+    if (-not $MayPrompt) { return }
+
+    $choice = Select-One 'Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' @('yes', 'no, continue without Node.js')
+    if ($choice -eq 0) { Install-LatestNodeLts }
+    else { Write-Host 'Continuing without Node.js. The native installer and Markdown skills still work.' }
+}
+
 # ---------------------------------------------------------------- whole kit (template\) into a project
 # Copies every file of template\ that does not exist yet in the project; an existing file is kept and listed
 # (merge it by hand), unless -Force. -Only limits the copy to paths starting with the given prefixes.
@@ -268,7 +324,7 @@ function Install-Template([string]$Target) {
 }
 # ---------------------------------------------------------------- inputs
 if ($ListIntegrations) { $Registry.integrations | ForEach-Object { Write-Host "$($_.id): full=$($_.full) skills=$($_.skills)" }; exit 0 }
-if ($Template) { Install-Template $Project }
+if ($Template) { Confirm-NodeForFullInstall $false; Install-Template $Project }
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { Stop-Kit "Skills not found at $Source. Run this script from a full copy of the kit." }
 $Available = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | Sort-Object Name | ForEach-Object Name)
 
@@ -284,6 +340,11 @@ if ($needAsk) {
                 $where = Select-One 'Into which repository?' @("this folder ($here)", 'another folder')
                 $Project = if ($where -eq 0) { $here } else { Read-Host 'Folder of the repository' }
             }
+            if ($Agent.Count -eq 0) {
+                $integrationIndex = Select-One 'Which agent should the full kit configure?' $AllAgents
+                $Agent = @($AllAgents[$integrationIndex])
+            }
+            Confirm-NodeForFullInstall $true
             Install-Template $Project
         }
     }
