@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "skillAliases": {"modulos-backend":"backend-modules"},
+  "integrations": [
+    {"id":"claude","aliases":["claude"],"projectSkillsDir":".claude/skills","userSkillsDir":".claude/skills","instructionFile":"CLAUDE.md","invocation":"/speckit-specify","full":true,"skills":true},
+    {"id":"kiro","aliases":["kiro"],"projectSkillsDir":".kiro/skills","userSkillsDir":".kiro/skills","instructionFile":".kiro/steering/sdd-flow-kit.md","invocation":"speckit-specify","full":true,"skills":true},
+    {"id":"codex","aliases":["codex","agents"],"projectSkillsDir":".agents/skills","userSkillsDir":".agents/skills","instructionFile":"AGENTS.md","invocation":"speckit-specify","full":true,"skills":true},
+    {"id":"cursor","aliases":["cursor"],"projectSkillsDir":".cursor/skills","userSkillsDir":".cursor/skills","instructionFile":".cursor/rules/sdd-flow-kit.md","invocation":"speckit-specify","full":true,"skills":true},
+    {"id":"copilot","aliases":["copilot"],"projectSkillsDir":".github/skills","userSkillsDir":".copilot/skills","instructionFile":".github/copilot-instructions.md","invocation":"speckit-specify","full":true,"skills":true},
+    {"id":"gemini","aliases":["gemini"],"projectSkillsDir":".gemini/skills","userSkillsDir":".gemini/skills","instructionFile":"GEMINI.md","invocation":"speckit-specify","full":true,"skills":true}
+  ]
+}

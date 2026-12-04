@@ -16,12 +16,18 @@
 
 set -u
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE="$KIT/template/.claude/skills"
+SOURCE="$KIT/template/common/skills"
+REGISTRY="$KIT/template/integrations/registry.json"
 MANIFEST=".sdd-flow-kit-manifest.json"
 ALL_AGENTS="claude kiro codex cursor copilot gemini"
-DEFAULT_SKILLS="clean-code modulos-backend frontend-modules mobile-modules code-analyze flow-walkthrough"
+DEFAULT_SKILLS="clean-code backend-modules frontend-modules mobile-modules code-analyze flow-walkthrough"
 
-die() { printf '%s\n' "$*" >&2; exit "${2:-2}"; }
+JSON=0
+json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g'; }
+emit_json() { # status code operations-json conflicts-json rollback-json next-steps-json
+  printf '{"status":"%s","resultClass":%s,"operations":%s,"conflicts":%s,"rollback":%s,"nextSteps":%s}\n' "$1" "$2" "${3:-[]}" "${4:-[]}" "${5:-null}" "${6:-[]}"
+}
+die() { if [ "$JSON" -eq 1 ]; then emit_json error "${2:-2}" '[]' '[]' null "[\"$(json_escape "$1")\"]"; else printf '%s\n' "$*" >&2; fi; exit "${2:-2}"; }
 
 # ---------------------------------------------------------------- helpers
 sha256_of() {
@@ -161,52 +167,72 @@ write_manifest() { # path agent agents commit dirty entries-file
 # ---------------------------------------------------------------- whole kit (template/) into a project
 # Copies every file of template/ that does not exist yet in the project; an existing file is kept and listed
 # (merge it by hand), unless --force. --only limits the copy to paths starting with the given prefixes.
+registry_record() { grep -E "\"id\":\"$1\"|\"aliases\":\[[^]]*\"$1\"" "$REGISTRY" | head -n1; }
+registry_value() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p"; }
 template_install() {
-  local target="$1" src="$KIT/template" copied=0 over=0 kept="" rel p match
-  [ -d "$src" ] || die "template/ not found at $src. Run this script from a full copy of the kit."
-  [ -n "$target" ] && [ -d "$target" ] || die "Project folder not found: ${target:-<none>}"
-  target="$(cd "$target" && pwd)"
-  [ "$target" != "$KIT" ] || die "The target is the kit itself. Pass your repository."
+  local target="$1" requested="${AGENT%%,*}" rec id skills instruction invocation src rel to conflicts="" count=0
+  [ -n "$requested" ] || die "Full installation requires --agent <integration>."
+  rec="$(registry_record "$requested")"; [ -n "$rec" ] || die "Unsupported full integration. Run --list-integrations."
+  printf '%s' "$rec" | grep -q '"full":true' || die "Integration $requested does not support full installation."
+  id="$(registry_value "$rec" id)"; skills="$(registry_value "$rec" projectSkillsDir)"; instruction="$(registry_value "$rec" instructionFile)"; invocation="$(registry_value "$rec" invocation)"
+  [ -d "$target" ] || die "Project folder not found: $target"; target="$(cd "$target" && pwd)"; [ "$target" != "$KIT" ] || die "The target is the kit itself."
+  for src in "$KIT/template/common/project" "$SOURCE"; do while IFS= read -r rel; do [ -n "$rel" ] || continue; if [ "$src" = "$SOURCE" ]; then to="$skills/$rel"; else to="$rel"; fi; [ -e "$target/$to" ] && conflicts="$conflicts\n$to"; count=$((count+1)); done <<EOF
+$(cd "$src" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
+EOF
+  done
+  [ -e "$target/$instruction" ] && conflicts="$conflicts\n$instruction"
+  if [ -n "$conflicts" ] && [ "$FORCE" -eq 0 ]; then printf 'Managed-content conflict; nothing was written:%b\n' "$conflicts" >&2; exit 3; fi
+  if [ "$DRY" -eq 1 ]; then
+    if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' null "[\"$count files planned\"]"; else echo "$count files planned for $id at $target"; fi
+    exit 0
+  fi
+  local txn stage backup applied overlay f rel existed rollback_ok=true
+  txn="$(mktemp -d)" || exit 5; stage="$txn/stage"; backup="$txn/backup"; applied="$txn/applied"; mkdir -p "$stage" "$backup"; : > "$applied"
+  cp -R "$KIT/template/common/project/." "$stage/" || exit 5; mkdir -p "$stage/$skills" || exit 5; cp -R "$SOURCE/." "$stage/$skills/" || exit 5
+  mkdir -p "$stage/$(dirname "$instruction")" "$stage/.specify" || exit 5
+  case "$id" in kiro|cursor) overlay=sdd-flow-kit.md;; copilot) overlay=copilot-instructions.md;; *) overlay="$(basename "$instruction")";; esac
+  cp "$KIT/template/integrations/$id/$overlay" "$stage/$instruction" || exit 5
+  printf '{"integration":"%s","skillsDir":"%s","instructionFile":"%s","invocation":"%s","scriptFamily":"%s"}\n' "$id" "$skills" "$instruction" "$invocation" "$SCRIPT_FAMILY" > "$stage/.specify/integration.json"
+  printf '{"ai":"%s","script":"%s"}\n' "$id" "$SCRIPT_FAMILY" > "$stage/.specify/init-options.json"
   while IFS= read -r rel; do
-    [ -n "$rel" ] || continue
-    if [ -n "$ONLY" ]; then
-      match=0
-      for p in $ONLY; do p="${p%/}"; case "$rel" in "$p"|"$p"/*) match=1;; esac; done
-      [ $match -eq 1 ] || continue
-    fi
-    if [ -e "$target/$rel" ]; then
-      if [ $FORCE -eq 0 ]; then kept="$kept
-  - $rel"; continue; fi
-      over=$((over + 1))
-    fi
-    copied=$((copied + 1))
-    if [ $DRY -eq 0 ]; then
-      mkdir -p "$target/$(dirname "$rel")" && cp "$src/$rel" "$target/$rel" || die "Copy of $rel failed." 1
-    fi
-  done <<LIST
-$(cd "$src" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
-LIST
-  if [ $DRY -eq 1 ]; then printf '%s file(s) to copy' "$copied"; else printf '%s file(s) copied' "$copied"; fi
-  [ $over -gt 0 ] && printf ' (%s overwritten)' "$over"
-  printf '.\n'
-  [ -n "$kept" ] && printf '\nThese files already exist and were kept (merge by hand, or use --force):%s\n' "$kept"
-  printf '\nNext steps (README > Configure):\n  1. Fill in %s/sdd.config.json\n  2. Write the project principles with the speckit-constitution skill\n' "$target"
+    [ -n "$rel" ] || continue; existed=0
+    if [ -f "$target/$rel" ]; then existed=1; mkdir -p "$backup/$(dirname "$rel")"; cp "$target/$rel" "$backup/$rel" || break; fi
+    printf '%s\t%s\n' "$existed" "$rel" >> "$applied"
+    mkdir -p "$target/$(dirname "$rel")" || break
+    cp "$stage/$rel" "$target/$rel" || break
+    if [ -n "${SDD_INSTALL_FAIL_AFTER:-}" ] && [ "$(wc -l < "$applied" | tr -d ' ')" -ge "$SDD_INSTALL_FAIL_AFTER" ]; then break; fi
+  done <<EOF
+$(cd "$stage" && find . -type f | sed 's|^./||' | LC_ALL=C sort)
+EOF
+  if [ "$(wc -l < "$applied" | tr -d ' ')" -ne "$(cd "$stage" && find . -type f | wc -l | tr -d ' ')" ] || { [ -n "${SDD_INSTALL_FAIL_AFTER:-}" ] && [ "$(wc -l < "$applied" | tr -d ' ')" -ge "$SDD_INSTALL_FAIL_AFTER" ]; }; then
+    awk '{a[NR]=$0} END{for(i=NR;i>0;i--)print a[i]}' "$applied" | while IFS="$(printf '\t')" read -r existed rel; do
+      if [ "$existed" -eq 1 ]; then cp "$backup/$rel" "$target/$rel" || rollback_ok=false; else rm -f "$target/$rel" || rollback_ok=false; fi
+    done
+    rm -rf "$txn"
+    if [ "$JSON" -eq 1 ]; then emit_json error 5 '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo "Application failure; rollback attempted." >&2; fi
+    exit 5
+  fi
+  rm -rf "$txn"
+  if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' '{"attempted":false,"succeeded":true,"errors":[]}' "[\"Run $(json_escape "$invocation")\"]"; else echo "Installed full kit for $id at $target. Validate the environment, then run $invocation."; fi
   exit 0
 }
-
 # ---------------------------------------------------------------- arguments
-PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY=""
+PROJECT="" ; AGENT="" ; SKILLS="" ; USER_MODE=0 ; DRY=0 ; FORCE=0 ; CHECK=0 ; TEMPLATE=0 ; ONLY="" ; SCRIPT_FAMILY="bash"
+need_value() { [ $# -ge 2 ] && [ -n "$2" ] || die "Missing value for $1."; }
 while [ $# -gt 0 ]; do
   case "$1" in
-    --project) PROJECT="${2:-}"; shift 2;;
-    --agent) AGENT="${2:-}"; shift 2;;
-    --skills) SKILLS="$(printf '%s' "${2:-}" | tr ',' ' ')"; shift 2;;
+    --project) need_value "$@"; PROJECT="$2"; shift 2;;
+    --agent) need_value "$@"; AGENT="$2"; shift 2;;
+    --skills) need_value "$@"; SKILLS="$(printf '%s' "$2" | tr ',' ' ')"; shift 2;;
     --user) USER_MODE=1; shift;;
     --dry-run) DRY=1; shift;;
     --force) FORCE=1; shift;;
     --check) CHECK=1; shift;;
     --template) TEMPLATE=1; shift;;
-    --only) ONLY="$(printf '%s' "${2:-}" | tr ',' ' ')"; shift 2;;
+    --json) JSON=1; shift;;
+    --only) need_value "$@"; ONLY="$(printf '%s' "$2" | tr ',' ' ')"; shift 2;;
+    --script-family) need_value "$@"; SCRIPT_FAMILY="$2"; shift 2;;
+    --list-integrations) sed -n 's/.*"id":"\([^"]*\)".*"full":\([^,}]*\).*"skills":\([^,}]*\).*/\1: full=\2 skills=\3/p' "$REGISTRY"; exit 0;;
     -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
     *) if [ -z "$PROJECT" ] && [ -d "$1" ]; then PROJECT="$1"; shift; else die "Unknown argument: $1 (see --help)"; fi;;
   esac
@@ -262,23 +288,32 @@ fi
 
 [ -n "$AGENT" ] || AGENT="claude"
 [ -n "$SKILLS" ] || SKILLS="$DEFAULT_SKILLS"
-# The module skills and code-analyze link to clean-code: it always goes with them.
+read -r -a SKILL_VALUES <<< "$SKILLS"
+# Resolve legacy names to the one canonical package.
+for i in "${!SKILL_VALUES[@]}"; do
+  [ "${SKILL_VALUES[$i]}" = "modulos-backend" ] && SKILL_VALUES[$i]="backend-modules"
+done
+SKILLS="${SKILL_VALUES[*]}"
+# Module skills and code-analyze use clean-code as their only skill baseline.
 case " $SKILLS " in
   *" clean-code "*) ;;
-  *) for s in $SKILLS; do
-       case "$s" in modulos-backend|frontend-modules|mobile-modules|code-analyze)
+  *) for s in "${SKILL_VALUES[@]}"; do
+       case "$s" in backend-modules|frontend-modules|mobile-modules|code-analyze)
          SKILLS="clean-code $SKILLS"; echo "Adding clean-code: $s links to it." >&2; break;;
        esac
      done;;
 esac
 AGENTS="$(expand_agents "$AGENT")"
 AGENTS="${AGENTS# }"
+read -r -a AGENT_VALUES <<< "$AGENTS"
+read -r -a SKILL_VALUES <<< "$SKILLS"
+read -r -a PREFIX_VALUES <<< "$ONLY"
 if [ $USER_MODE -eq 0 ]; then
   [ -n "$PROJECT" ] && [ -d "$PROJECT" ] || die "Project folder not found: ${PROJECT:-<none>}"
   PROJECT="$(cd "$PROJECT" && pwd)"
   [ "$PROJECT" != "$KIT" ] || die "The target is the kit itself. Pass your repository."
 fi
-for s in $SKILLS; do
+for s in "${SKILL_VALUES[@]}"; do
   case "$s" in *[!a-z0-9-]*|-*|"") die "Invalid skill name: $s";; esac
   [ -f "$SOURCE/$s/SKILL.md" ] || die "Skill not found in the kit: $s"
   name_line="$(sed -n 's/^name:[[:space:]]*//p' "$SOURCE/$s/SKILL.md" | head -n1 | sed "s/^['\"]//; s/['\"]\$//; s/[[:space:]]*\$//")"
@@ -293,15 +328,18 @@ if command -v git >/dev/null 2>&1 && git -C "$KIT" rev-parse HEAD >/dev/null 2>&
 fi
 
 # ---------------------------------------------------------------- plan
-ROOTS=""      # newline separated: root<TAB>agents(space separated)
-for a in $AGENTS; do
+ROOT_VALUES=()
+ROOT_AGENTS=()
+for a in "${AGENT_VALUES[@]}"; do
   if [ $USER_MODE -eq 1 ]; then r="$(agent_dir_user "$a")"; else r="$PROJECT/$(agent_dir_project "$a")"; fi
-  if printf '%s\n' "$ROOTS" | grep -q "^$r	"; then
-    ROOTS="$(printf '%s\n' "$ROOTS" | awk -F'\t' -v r="$r" -v a="$a" 'BEGIN{OFS="\t"} $1==r {$2=$2" "a} NF')"
-  else
-    ROOTS="$(printf '%s\n%s\t%s' "$ROOTS" "$r" "$a" | sed '/^$/d')"
-  fi
+  found=-1
+  for ((i=0; i<${#ROOT_VALUES[@]}; i++)); do [ "${ROOT_VALUES[$i]}" = "$r" ] && { found=$i; break; }; done
+  if [ "$found" -ge 0 ]; then ROOT_AGENTS[$found]="${ROOT_AGENTS[$found]} $a"; else ROOT_VALUES+=("$r"); ROOT_AGENTS+=("$a"); fi
 done
+ROOTS=""
+for ((i=0; i<${#ROOT_VALUES[@]}; i++)); do ROOTS="${ROOTS}${ROOT_VALUES[$i]}	${ROOT_AGENTS[$i]}
+"; done
+ROOTS="$(printf '%b' "$ROOTS")"
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 CONFLICTS=""
@@ -310,7 +348,7 @@ while IFS="$(printf '\t')" read -r root agents_here; do
   [ -n "$root" ] || continue
   manifest="$root/$MANIFEST"
   manifest_entries "$manifest" > "$TMP/m.txt"
-  for s in $SKILLS; do
+  for s in "${SKILL_VALUES[@]}"; do
     hashes_of "$SOURCE/$s" > "$TMP/src.txt"
     hashes_of "$root/$s" > "$TMP/inst.txt"
     awk -F'\t' -v s="$s" '$1==s {print $2 "\t" $3}' "$TMP/m.txt" | LC_ALL=C sort > "$TMP/rec.txt"
@@ -331,7 +369,7 @@ if [ $CHECK -eq 1 ]; then
     manifest="$root/$MANIFEST"
     [ -f "$manifest" ] || { echo "DRIFT: manifest missing at $manifest" >&2; bad=1; }
     manifest_entries "$manifest" > "$TMP/m.txt"
-    for s in $SKILLS; do
+    for s in "${SKILL_VALUES[@]}"; do
       hashes_of "$SOURCE/$s" > "$TMP/src.txt"; hashes_of "$root/$s" > "$TMP/inst.txt"
       awk -F'\t' -v s="$s" '$1==s {print $2 "\t" $3}' "$TMP/m.txt" | LC_ALL=C sort > "$TMP/rec.txt"
       if [ ! -d "$root/$s" ]; then echo "DRIFT: $root/$s is not installed" >&2; bad=1
@@ -341,27 +379,41 @@ if [ $CHECK -eq 1 ]; then
   done <<EOF
 $ROOTS
 EOF
-  [ $bad -eq 0 ] && echo "OK: $SKILLS match the kit ($AGENTS)."
-  exit $bad
+  if [ $bad -eq 0 ]; then
+    if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' null '["Managed content matches the kit."]'; else echo "OK: $SKILLS match the kit ($AGENTS)."; fi
+    exit 0
+  fi
+  [ "$JSON" -eq 1 ] && emit_json drift 4 '[]' '[]' null '["Reinstall managed skills to repair drift."]'
+  exit 4
 fi
 
 if [ $DRY -eq 1 ]; then
-  while IFS="$(printf '\t')" read -r root s action; do printf '%s: %s -> %s\n' "$root" "$s" "$action"; done < "$PLAN"
+  if [ "$JSON" -eq 1 ]; then
+    ops='['; sep=''
+    while IFS="$(printf '\t')" read -r root s action; do ops="$ops$sep{\"target\":\"$(json_escape "$root")\",\"skill\":\"$(json_escape "$s")\",\"action\":\"$action\"}"; sep=','; done < "$PLAN"
+    emit_json ok 0 "$ops]" '[]' null '["Run without --dry-run to apply the plan."]'
+  else while IFS="$(printf '\t')" read -r root s action; do printf '%s: %s -> %s\n' "$root" "$s" "$action"; done < "$PLAN"; fi
   exit 0
 fi
 
 if grep -q "	conflict$" "$PLAN" && [ $FORCE -eq 0 ]; then
-  echo "Conflict: these skills differ from what the kit installed (edited, or no manifest). Nothing was written. Review them, or run again with --force:" >&2
-  awk -F'\t' '$3=="conflict" {print "  " $1 "/" $2}' "$PLAN" >&2
-  exit 1
+  if [ "$JSON" -eq 1 ]; then
+    conflicts='['; sep=''; while IFS="$(printf '\t')" read -r root s action; do [ "$action" = conflict ] || continue; conflicts="$conflicts$sep\"$(json_escape "$root/$s")\""; sep=','; done < "$PLAN"
+    emit_json conflict 3 '[]' "$conflicts]" null '["Review local edits or run again with --force."]'
+  else
+    echo "Conflict: these skills differ from what the kit installed (edited, or no manifest). Nothing was written. Review them, or run again with --force:" >&2
+    awk -F'\t' '$3=="conflict" {print "  " $1 "/" $2}' "$PLAN" >&2
+  fi
+  exit 3
 fi
 
 # ---------------------------------------------------------------- apply (all targets or none)
 STAMP="$$-$(date +%s)"
-APPLIED=""   # roots already applied, for rollback
+APPLIED=()   # roots already applied, kept in application order for reverse rollback
 rollback() {
-  local r
-  for r in $APPLIED; do
+  local r i
+  for ((i=${#APPLIED[@]}-1; i>=0; i--)); do
+    r="${APPLIED[$i]}"
     local stage="$r/.sdd-stage-$STAMP" backup="$r/.sdd-backup-$STAMP"
     while IFS="$(printf '\t')" read -r pr ps pa; do
       [ "$pr" = "$r" ] || continue
@@ -372,17 +424,21 @@ rollback() {
     rmdir "$r" 2>/dev/null || true
   done
 }
-fail() { echo "Install failed and was rolled back: $*" >&2; rollback; exit 1; }
+fail() {
+  rollback
+  if [ "$JSON" -eq 1 ]; then emit_json error 5 '[]' '[]' '{"attempted":true,"succeeded":true,"errors":[]}' '[]'; else echo "Install failed and was rolled back: $*" >&2; fi
+  exit 5
+}
 
 while IFS="$(printf '\t')" read -r root agents_here; do
   [ -n "$root" ] || continue
   stage="$root/$(printf '.sdd-stage-%s' "$STAMP")"; backup="$root/.sdd-backup-$STAMP"
   mkdir -p "$stage" "$backup" || fail "cannot create $root"
-  APPLIED="$APPLIED $root"
+  APPLIED+=("$root")
   [ -f "$root/$MANIFEST" ] && cp "$root/$MANIFEST" "$backup/.manifest"
   : > "$TMP/entries.txt"
   manifest_entries "$root/$MANIFEST" | awk -F'\t' -v skills=" $SKILLS " 'index(skills, " " $1 " ") == 0' >> "$TMP/entries.txt"
-  for s in $SKILLS; do
+  for s in "${SKILL_VALUES[@]}"; do
     action="$(awk -F'\t' -v r="$root" -v s="$s" '$1==r && $2==s {print $3}' "$PLAN")"
     case "$action" in
       create|update|conflict)
@@ -397,7 +453,7 @@ while IFS="$(printf '\t')" read -r root agents_here; do
     hashes_of "$SOURCE/$s" | awk -F'\t' -v s="$s" '{print s "\t" $1 "\t" $2}' >> "$TMP/entries.txt"
     hashes_of "$root/$s" > "$TMP/inst.txt"; hashes_of "$SOURCE/$s" > "$TMP/src.txt"
     cmp -s "$TMP/src.txt" "$TMP/inst.txt" || fail "post-condition failed for $s"
-    echo "$(printf '%s' "$agents_here" | awk '{print $1}'): $s $action"
+    [ "$JSON" -eq 0 ] && echo "$(printf '%s' "$agents_here" | awk '{print $1}'): $s $action"
   done
   write_manifest "$root/$MANIFEST" "$(printf '%s' "$agents_here" | awk '{print $1}')" "$agents_here" "$COMMIT" "$DIRTY" "$TMP/entries.txt" || fail "manifest at $root"
 done <<EOF
@@ -406,4 +462,4 @@ EOF
 while IFS="$(printf '\t')" read -r root agents_here; do [ -n "$root" ] && rm -rf "$root/.sdd-stage-$STAMP" "$root/.sdd-backup-$STAMP"; done <<EOF
 $ROOTS
 EOF
-echo "Done. Manifest(s) written with sourceCommit $COMMIT. Start a new session in your agent to load the skills."
+if [ "$JSON" -eq 1 ]; then emit_json ok 0 '[]' '[]' '{"attempted":false,"succeeded":true,"errors":[]}' '["Start a new agent session to load the skills."]'; else echo "Done. Manifest(s) written with sourceCommit $COMMIT. Start a new session in your agent to load the skills."; fi

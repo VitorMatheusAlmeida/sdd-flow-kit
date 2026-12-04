@@ -24,19 +24,31 @@ param(
     [switch]$Force,
     [switch]$Check,
     [switch]$Template,
+    [ValidateSet('powershell','bash','node')][string]$ScriptFamily = 'powershell',
+    [switch]$Json,
+    [switch]$ListIntegrations,
     [string[]]$Only = @()
 )
 
 $ErrorActionPreference = 'Stop'
 $Kit = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Source = Join-Path $Kit 'template\.claude\skills'
+$Source = Join-Path $Kit 'template\common\skills'
+$RegistryPath = Join-Path $Kit 'template\integrations\registry.json'
+$Registry = Get-Content -LiteralPath $RegistryPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $ManifestName = '.sdd-flow-kit-manifest.json'
 $AllAgents = @('claude', 'kiro', 'codex', 'cursor', 'copilot', 'gemini')
-$DefaultSkills = @('clean-code', 'modulos-backend', 'frontend-modules', 'mobile-modules', 'code-analyze', 'flow-walkthrough')
+$DefaultSkills = @('clean-code', 'backend-modules', 'frontend-modules', 'mobile-modules', 'code-analyze', 'flow-walkthrough')
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
+function Write-KitResult([string]$Status, [int]$Code, [object[]]$Operations = @(), [object[]]$Conflicts = @(), [object]$Rollback = $null, [string[]]$NextSteps = @()) {
+    if ($Json) {
+        [ordered]@{ status = $Status; resultClass = $Code; operations = @($Operations); conflicts = @($Conflicts); rollback = $Rollback; nextSteps = @($NextSteps) } |
+            ConvertTo-Json -Depth 8 -Compress | Write-Output
+    }
+}
 function Stop-Kit([string]$Message, [int]$Code = 2) {
-    [Console]::Error.WriteLine($Message)
+    if ($Json) { Write-KitResult 'error' $Code @() @() $null @($Message) }
+    else { [Console]::Error.WriteLine($Message) }
     exit $Code
 }
 
@@ -193,46 +205,69 @@ function Select-One([string]$Title, [string[]]$Items) {
 # ---------------------------------------------------------------- whole kit (template\) into a project
 # Copies every file of template\ that does not exist yet in the project; an existing file is kept and listed
 # (merge it by hand), unless -Force. -Only limits the copy to paths starting with the given prefixes.
+function Resolve-Integration([string]$Name) {
+    foreach ($i in $Registry.integrations) { if ($i.id -eq $Name -or $i.aliases -contains $Name) { return $i } }
+    return $null
+}
+function Copy-TreePlan([string]$From,[string]$Target,[string]$Prefix,[System.Collections.Generic.List[object]]$Ops) {
+    $base=(Resolve-Path -LiteralPath $From).Path.TrimEnd('\')
+    foreach($file in Get-ChildItem -LiteralPath $base -Recurse -File -Force){$rel=$file.FullName.Substring($base.Length+1).Replace('\','/');$destRel=if($Prefix){"$Prefix/$rel"}else{$rel};$Ops.Add([pscustomobject]@{Source=$file.FullName;Relative=$destRel;Destination=(Join-Path $Target $destRel)})}
+}
 function Install-Template([string]$Target) {
-    $src = Join-Path $Kit 'template'
-    if (-not (Test-Path -LiteralPath $src -PathType Container)) { Stop-Kit "template\ not found at $src. Run this script from a full copy of the kit." }
     if (-not $Target -or -not (Test-Path -LiteralPath $Target -PathType Container)) { Stop-Kit "Project folder not found: $Target" }
-    $Target = (Resolve-Path -LiteralPath $Target).Path.TrimEnd('\')
-    if ($Target -eq $Kit.TrimEnd('\')) { Stop-Kit 'The target is the kit itself. Pass your repository.' }
-    $prefixes = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim().TrimEnd('/', '\').Replace('\', '/') })
-    $srcFull = (Resolve-Path -LiteralPath $src).Path.TrimEnd('\')
-    $copied = 0; $over = 0; $kept = @()
-    foreach ($file in (Get-ChildItem -LiteralPath $srcFull -Recurse -File -Force | Sort-Object FullName)) {
-        $rel = $file.FullName.Substring($srcFull.Length + 1).Replace('\', '/')
-        if ($prefixes.Count -gt 0 -and -not ($prefixes | Where-Object { $rel -eq $_ -or $rel.StartsWith("$_/") })) { continue }
-        $to = Join-Path $Target $rel
-        if (Test-Path -LiteralPath $to) {
-            if (-not $Force) { $kept += $rel; continue }
-            $over++
-        }
-        $copied++
-        if (-not $DryRun) {
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
-            Copy-Item -LiteralPath $file.FullName -Destination $to -Force
-        }
+    if($Agent.Count -ne 1){Stop-Kit 'Full installation requires exactly one -Agent integration.'}
+    $integration=Resolve-Integration (($Agent[0] -split ',')[0].ToLowerInvariant())
+    if(-not $integration -or -not $integration.full){Stop-Kit "Unsupported full integration. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))"}
+    $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
+    $ops=New-Object 'System.Collections.Generic.List[object]'; Copy-TreePlan (Join-Path $Kit 'template\common\project') $Target '' $ops; Copy-TreePlan $Source $Target $integration.projectSkillsDir $ops
+    $overlay=Join-Path $Kit "template\integrations\$($integration.id)"; foreach($f in Get-ChildItem $overlay -File){if($f.Name -eq '.manifest.json'){continue};$rel=if($integration.id -eq 'kiro'){'.kiro/steering/sdd-flow-kit.md'}elseif($integration.id -eq 'cursor'){'.cursor/rules/sdd-flow-kit.md'}elseif($integration.id -eq 'copilot'){'.github/copilot-instructions.md'}else{$f.Name};$ops.Add([pscustomobject]@{Source=$f.FullName;Relative=$rel;Destination=(Join-Path $Target $rel)})}
+    $meta=@{integration=$integration.id;skillsDir=$integration.projectSkillsDir;instructionFile=$integration.instructionFile;invocation=$integration.invocation;scriptFamily=$ScriptFamily}|ConvertTo-Json
+    $generated=@(@{Relative='.specify/integration.json';Text=$meta},@{Relative='.specify/init-options.json';Text=(@{ai=$integration.id;script=$ScriptFamily}|ConvertTo-Json)})
+    $conflicts=@($ops|Where-Object{Test-Path -LiteralPath $_.Destination});$conflicts+=@($generated|Where-Object{Test-Path -LiteralPath (Join-Path $Target $_.Relative)})
+    if($conflicts.Count -and -not $Force){
+        if ($Json) { Write-KitResult 'conflict' 3 @() @($conflicts | ForEach-Object { if ($_.Relative) { $_.Relative } else { $_.Relative } }) $null @('Run again with -Force to replace managed content.') }
+        else { [Console]::Error.WriteLine('Managed-content conflict; nothing was written. Use -Force to replace.') }
+        exit 3
     }
-    $verb = if ($DryRun) { 'to copy' } else { 'copied' }
-    $line = "$copied file(s) $verb"
-    if ($over -gt 0) { $line += " ($over overwritten)" }
-    Write-Host "$line."
-    if ($kept.Count -gt 0) {
-        Write-Host ''
-        Write-Host 'These files already exist and were kept (merge by hand, or use -Force):'
-        $kept | ForEach-Object { Write-Host "  - $_" }
+    $planned = @($ops | ForEach-Object { [ordered]@{ action='copy'; path=$_.Relative } }) + @($generated | ForEach-Object { [ordered]@{ action='generate'; path=$_.Relative } })
+    if($DryRun){
+        if ($Json) { Write-KitResult 'ok' 0 $planned @() $null @("Run $($integration.invocation) after installation.") }
+        else { $ops|ForEach-Object{Write-Host "copy $($_.Relative)"};$generated|ForEach-Object{Write-Host "generate $($_.Relative)"} }
+        exit 0
     }
-    Write-Host ''
-    Write-Host 'Next steps (README > Configure):'
-    Write-Host "  1. Fill in $(Join-Path $Target 'sdd.config.json')"
-    Write-Host '  2. Write the project principles with the speckit-constitution skill'
+    $stage=Join-Path ([IO.Path]::GetTempPath()) "sdd-stage-$PID-$([guid]::NewGuid())"
+    $backup=Join-Path ([IO.Path]::GetTempPath()) "sdd-backup-$PID-$([guid]::NewGuid())"
+    $appliedFiles = New-Object System.Collections.Generic.List[object]
+    $createdDirs = New-Object System.Collections.Generic.List[string]
+    New-Item -ItemType Directory $stage,$backup | Out-Null
+    try {
+        foreach($o in $ops){$s=Join-Path $stage $o.Relative;New-Item -ItemType Directory -Force (Split-Path $s)|Out-Null;Copy-Item -LiteralPath $o.Source -Destination $s}
+        foreach($g in $generated){$s=Join-Path $stage $g.Relative;New-Item -ItemType Directory -Force (Split-Path $s)|Out-Null;[IO.File]::WriteAllText($s,$g.Text+"`n",$Utf8)}
+        foreach($f in Get-ChildItem $stage -Recurse -File | Sort-Object FullName){
+            $rel=$f.FullName.Substring($stage.Length+1);$to=Join-Path $Target $rel
+            $existed=Test-Path -LiteralPath $to -PathType Leaf
+            if($existed){$saved=Join-Path $backup $rel;New-Item -ItemType Directory -Force (Split-Path $saved)|Out-Null;Copy-Item -LiteralPath $to -Destination $saved}
+            $appliedFiles.Add([pscustomobject]@{Destination=$to;Relative=$rel;Existed=$existed})
+            $parent=Split-Path $to; $missing=@()
+            while($parent -and $parent.StartsWith($Target,[StringComparison]::OrdinalIgnoreCase) -and -not (Test-Path -LiteralPath $parent)){ $missing=@($parent)+$missing; $parent=Split-Path $parent }
+            foreach($dir in $missing){New-Item -ItemType Directory -Path $dir|Out-Null;$createdDirs.Add($dir)}
+            Copy-Item -LiteralPath $f.FullName -Destination $to -Force
+            if($env:SDD_INSTALL_FAIL_AFTER -and $appliedFiles.Count -ge [int]$env:SDD_INSTALL_FAIL_AFTER){throw 'simulated full-template failure'}
+        }
+    } catch {
+        $rollbackErrors=@()
+        for($i=$appliedFiles.Count-1;$i -ge 0;$i--){$a=$appliedFiles[$i];try{if($a.Existed){Copy-Item -LiteralPath (Join-Path $backup $a.Relative) -Destination $a.Destination -Force}else{Remove-Item -LiteralPath $a.Destination -Force -ErrorAction SilentlyContinue}}catch{$rollbackErrors+=$_.Exception.Message}}
+        for($i=$createdDirs.Count-1;$i -ge 0;$i--){try{if((Test-Path -LiteralPath $createdDirs[$i]) -and -not (Get-ChildItem -LiteralPath $createdDirs[$i] -Force)){Remove-Item -LiteralPath $createdDirs[$i] -Force}}catch{$rollbackErrors+=$_.Exception.Message}}
+        $rb=[ordered]@{attempted=$true;succeeded=($rollbackErrors.Count -eq 0);errors=$rollbackErrors}
+        if($Json){Write-KitResult 'error' 5 $planned @() $rb @()}else{[Console]::Error.WriteLine("Application failure: $($_.Exception.Message). Rollback succeeded: $($rollbackErrors.Count -eq 0)")}
+        exit 5
+    } finally { Remove-Item $stage,$backup -Recurse -Force -ErrorAction SilentlyContinue }
+    if($Json){Write-KitResult 'ok' 0 $planned @() ([ordered]@{attempted=$false;succeeded=$true;errors=@()}) @("Run $($integration.invocation).")}
+    else { Write-Host "Installed full kit for $($integration.id) at $Target. Validate the environment, then run $($integration.invocation)." }
     exit 0
 }
-
 # ---------------------------------------------------------------- inputs
+if ($ListIntegrations) { $Registry.integrations | ForEach-Object { Write-Host "$($_.id): full=$($_.full) skills=$($_.skills)" }; exit 0 }
 if ($Template) { Install-Template $Project }
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { Stop-Kit "Skills not found at $Source. Run this script from a full copy of the kit." }
 $Available = @(Get-ChildItem -LiteralPath $Source -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | Sort-Object Name | ForEach-Object Name)
@@ -275,9 +310,9 @@ if ($needAsk) {
 
 if ($Agent.Count -eq 0) { $Agent = @('claude') }
 if ($Skills.Count -eq 0) { $Skills = $DefaultSkills }
-$Skills = @($Skills | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim() })
-# The module skills and code-analyze link to clean-code: it always goes with them.
-$linksToCleanCode = @($Skills | Where-Object { @('modulos-backend', 'frontend-modules', 'mobile-modules', 'code-analyze') -contains $_ })
+$Skills = @($Skills | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { if ($_.Trim() -eq 'modulos-backend') { 'backend-modules' } else { $_.Trim() } })
+# Module skills and code-analyze use clean-code as their only skill baseline.
+$linksToCleanCode = @($Skills | Where-Object { @('backend-modules', 'frontend-modules', 'mobile-modules', 'code-analyze') -contains $_ })
 if ($linksToCleanCode.Count -gt 0 -and $Skills -notcontains 'clean-code') {
     $Skills = @('clean-code') + $Skills
     Write-Host "Adding clean-code: $($linksToCleanCode[0]) links to it."
@@ -349,21 +384,30 @@ if ($Check) {
             elseif (($p.Rec -join "`n") -cne ($p.Inst -join "`n")) { [Console]::Error.WriteLine("DRIFT: manifest of $($t.Root) does not match $s"); $bad = $true }
         }
     }
-    if ($bad) { exit 1 }
-    Write-Host "OK: $($Skills -join ', ') match the kit ($($Agents -join ', '))."
+    if ($bad) {
+        if ($Json) { Write-KitResult 'drift' 4 @() @() $null @('Reinstall managed skills to repair drift.') }
+        exit 4
+    }
+    if ($Json) { Write-KitResult 'ok' 0 @() @() $null @('Managed content matches the kit.') }
+    else { Write-Host "OK: $($Skills -join ', ') match the kit ($($Agents -join ', '))." }
     exit 0
 }
 
 if ($DryRun) {
-    foreach ($t in $targets) { foreach ($s in $Skills) { Write-Host "$($t.Root): $s -> $($t.Plan[$s].Action)" } }
+    $dryOps=@(foreach ($t in $targets) { foreach ($s in $Skills) { [ordered]@{ target=$t.Root; skill=$s; action=$t.Plan[$s].Action } } })
+    if ($Json) { Write-KitResult 'ok' 0 $dryOps @() $null @('Run without -DryRun to apply the plan.') }
+    else { foreach ($op in $dryOps) { Write-Host "$($op.target): $($op.skill) -> $($op.action)" } }
     exit 0
 }
 
 $conflicts = @(foreach ($t in $targets) { foreach ($s in $Skills) { if ($t.Plan[$s].Action -eq 'conflict') { Join-Path $t.Root $s } } })
 if ($conflicts.Count -gt 0 -and -not $Force) {
-    [Console]::Error.WriteLine('Conflict: these skills differ from what the kit installed (edited, or no manifest). Nothing was written. Review them, or run again with -Force:')
-    $conflicts | ForEach-Object { [Console]::Error.WriteLine("  $_") }
-    exit 1
+    if ($Json) { Write-KitResult 'conflict' 3 @() $conflicts $null @('Review local edits or run again with -Force.') }
+    else {
+        [Console]::Error.WriteLine('Conflict: these skills differ from what the kit installed (edited, or no manifest). Nothing was written. Review them, or run again with -Force:')
+        $conflicts | ForEach-Object { [Console]::Error.WriteLine("  $_") }
+    }
+    exit 3
 }
 
 # ---------------------------------------------------------------- apply: all targets or none
@@ -412,14 +456,19 @@ try {
             if ($env:SDD_INSTALL_FAIL_ON -and $env:SDD_INSTALL_FAIL_ON -eq $t.Agents[0]) { throw 'simulated failure' }
             if ((@(Get-Hashes $dest) -join "`n") -cne ($p.Src -join "`n")) { throw "post-condition failed for $s" }
             $entries[$s] = $p.Src
-            Write-Host "$($t.Agents[0]): $s $($p.Action)"
+            if (-not $Json) { Write-Host "$($t.Agents[0]): $s $($p.Action)" }
         }
         Write-Manifest $mp $t.Agents[0] $t.Agents $Commit $Dirty $entries
     }
 } catch {
-    [Console]::Error.WriteLine("Install failed and was rolled back: $($_.Exception.Message)")
-    Undo-All
-    exit 1
+    $rollbackErrors=@()
+    try { Undo-All } catch { $rollbackErrors += $_.Exception.Message }
+    $rb=[ordered]@{attempted=$true;succeeded=($rollbackErrors.Count -eq 0);errors=$rollbackErrors}
+    if($Json){Write-KitResult 'error' 5 @() @() $rb @()}else{[Console]::Error.WriteLine("Install failed and was rolled back: $($_.Exception.Message)")}
+    exit 5
 }
 foreach ($t in $targets) { foreach ($d in @((Join-Path $t.Root ".sdd-stage-$stamp"), (Join-Path $t.Root ".sdd-backup-$stamp"))) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } } }
-Write-Host "Done. Manifest(s) written with sourceCommit $Commit. Start a new session in your agent to load the skills."
+if($Json){
+    $doneOps=@(foreach($t in $targets){foreach($s in $Skills){[ordered]@{target=$t.Root;skill=$s;action=$t.Plan[$s].Action}}})
+    Write-KitResult 'ok' 0 $doneOps @() ([ordered]@{attempted=$false;succeeded=$true;errors=@()}) @('Start a new agent session to load the skills.')
+}else{Write-Host "Done. Manifest(s) written with sourceCommit $Commit. Start a new session in your agent to load the skills."}

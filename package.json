@@ -1,7 +1,7 @@
 {
   "name": "sdd-flow-kit",
   "version": "0.1.0",
-  "description": "Drop-in spec-driven development kit for Claude Code and Kiro (skills installable for either): spec-kit with flowcharts, walkthrough scripts, table diagrams, flow walkthroughs and code-quality skills (backend, web, mobile), configured by one sdd.config.json.",
+  "description": "Agent-neutral spec-driven development kit with full Claude, Kiro, Codex, Cursor, Copilot and Gemini integrations.",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "manifests:generate": "node scripts/generate-manifests.mjs",
+    "integrations:check": "node scripts/check-integrations.mjs",
     "test": "node --test \"tests/*.test.mjs\""
   }
 }
