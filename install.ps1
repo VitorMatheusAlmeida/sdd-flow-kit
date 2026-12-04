@@ -34,8 +34,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Kit = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Source = Join-Path $Kit 'template\common\skills'
-$RegistryPath = Join-Path $Kit 'template\integrations\registry.json'
+$Source = Join-Path $Kit 'template/common/skills'
+$RegistryPath = Join-Path $Kit 'template/integrations/registry.json'
 $Registry = Get-Content -LiteralPath $RegistryPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $ManifestName = '.sdd-flow-kit-manifest.json'
 $AllAgents = @('claude', 'kiro', 'codex', 'cursor', 'copilot', 'gemini')
@@ -58,23 +58,23 @@ function Get-AgentRoot([string]$Name, [string]$Base, [bool]$ForUser) {
     $home1 = [Environment]::GetFolderPath('UserProfile')
     if ($ForUser) {
         switch ($Name) {
-            'claude'  { return (Join-Path $home1 '.claude\skills') }
+            'claude'  { return (Join-Path $home1 '.claude/skills') }
             'kiro'    { $k = $env:KIRO_HOME; if (-not $k) { $k = Join-Path $home1 '.kiro' }; return (Join-Path $k 'skills') }
-            'codex'   { return (Join-Path $home1 '.agents\skills') }
-            'agents'  { return (Join-Path $home1 '.agents\skills') }
-            'cursor'  { return (Join-Path $home1 '.cursor\skills') }
-            'copilot' { return (Join-Path $home1 '.copilot\skills') }
-            'gemini'  { return (Join-Path $home1 '.gemini\skills') }
+            'codex'   { return (Join-Path $home1 '.agents/skills') }
+            'agents'  { return (Join-Path $home1 '.agents/skills') }
+            'cursor'  { return (Join-Path $home1 '.cursor/skills') }
+            'copilot' { return (Join-Path $home1 '.copilot/skills') }
+            'gemini'  { return (Join-Path $home1 '.gemini/skills') }
         }
     } else {
         switch ($Name) {
-            'claude'  { return (Join-Path $Base '.claude\skills') }
-            'kiro'    { return (Join-Path $Base '.kiro\skills') }
-            'codex'   { return (Join-Path $Base '.agents\skills') }
-            'agents'  { return (Join-Path $Base '.agents\skills') }
-            'cursor'  { return (Join-Path $Base '.cursor\skills') }
-            'copilot' { return (Join-Path $Base '.github\skills') }
-            'gemini'  { return (Join-Path $Base '.gemini\skills') }
+            'claude'  { return (Join-Path $Base '.claude/skills') }
+            'kiro'    { return (Join-Path $Base '.kiro/skills') }
+            'codex'   { return (Join-Path $Base '.agents/skills') }
+            'agents'  { return (Join-Path $Base '.agents/skills') }
+            'cursor'  { return (Join-Path $Base '.cursor/skills') }
+            'copilot' { return (Join-Path $Base '.github/skills') }
+            'gemini'  { return (Join-Path $Base '.gemini/skills') }
         }
     }
 }
@@ -276,7 +276,7 @@ function Install-Template([string]$Target) {
     if(-not $integration -or -not $integration.full){Stop-Kit "Unsupported full integration. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))"}
     $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
     $ops=New-Object 'System.Collections.Generic.List[object]'; Copy-TreePlan (Join-Path $Kit 'template\common\project') $Target '' $ops; Copy-TreePlan $Source $Target $integration.projectSkillsDir $ops
-    $overlay=Join-Path $Kit "template\integrations\$($integration.id)"; foreach($f in Get-ChildItem $overlay -File){if($f.Name -eq '.manifest.json'){continue};$rel=if($integration.id -eq 'kiro'){'.kiro/steering/sdd-flow-kit.md'}elseif($integration.id -eq 'cursor'){'.cursor/rules/sdd-flow-kit.md'}elseif($integration.id -eq 'copilot'){'.github/copilot-instructions.md'}else{$f.Name};$ops.Add([pscustomobject]@{Source=$f.FullName;Relative=$rel;Destination=(Join-Path $Target $rel)})}
+    $overlay=Join-Path $Kit "template/integrations/$($integration.id)"; foreach($f in Get-ChildItem $overlay -File){if($f.Name -eq '.manifest.json'){continue};$rel=if($integration.id -eq 'kiro'){'.kiro/steering/sdd-flow-kit.md'}elseif($integration.id -eq 'cursor'){'.cursor/rules/sdd-flow-kit.md'}elseif($integration.id -eq 'copilot'){'.github/copilot-instructions.md'}else{$f.Name};$ops.Add([pscustomobject]@{Source=$f.FullName;Relative=$rel;Destination=(Join-Path $Target $rel)})}
     $meta=@{integration=$integration.id;skillsDir=$integration.projectSkillsDir;instructionFile=$integration.instructionFile;invocation=$integration.invocation;scriptFamily=$ScriptFamily}|ConvertTo-Json
     $generated=@(@{Relative='.specify/integration.json';Text=$meta},@{Relative='.specify/init-options.json';Text=(@{ai=$integration.id;script=$ScriptFamily}|ConvertTo-Json)})
     $conflicts=@($ops|Where-Object{Test-Path -LiteralPath $_.Destination});$conflicts+=@($generated|Where-Object{Test-Path -LiteralPath (Join-Path $Target $_.Relative)})

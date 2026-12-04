@@ -267,8 +267,8 @@ EOF
     awk '{a[NR]=$0} END{for(i=NR;i>0;i--)print a[i]}' "$applied" | while IFS="$(printf '\t')" read -r existed rel; do
       if [ "$existed" -eq 1 ]; then cp "$backup/$rel" "$target/$rel" || rollback_ok=false; else rm -f "$target/$rel" || rollback_ok=false; fi
     done
-    rm -rf "$txn"
-    if [ "$JSON" -eq 1 ]; then emit_json error 5 '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo "Application failure; rollback attempted." >&2; fi
+    find "$target" -mindepth 1 -depth -type d -empty -delete 2>/dev/null || true
+    rm -rf "$txn" '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo "Application failure; rollback attempted." >&2; fi
     exit 5
   fi
   rm -rf "$txn"

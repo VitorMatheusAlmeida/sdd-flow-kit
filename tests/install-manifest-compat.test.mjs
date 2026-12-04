@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {tempProject,cleanup,run,root} from './helpers/install.mjs';
 const ps=process.platform==='win32'?'powershell':'pwsh';
-const bashAvailable=run('bash',['--version']).status===0;
+const bashAvailable=process.platform!=='win32'&&run('bash',['--version']).status===0;
 const runPs=(d,args)=>run(ps,['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'install.ps1'),'-Project',d,...args],{cwd:root});
 const runSh=(d,args)=>run('bash',[path.join(root,'install.sh'),'--project',d,...args],{cwd:root});
 function normalizedManifest(text){const value=JSON.parse(text);delete value.sourceCommit;delete value.sourceDirty;return value}
