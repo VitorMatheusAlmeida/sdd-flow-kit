@@ -1,0 +1,1 @@
+localStorage.setItem("account-cache", JSON.stringify(profile));

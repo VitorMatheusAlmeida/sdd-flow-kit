@@ -1,0 +1,1 @@
+authorizeResource(subject, action, resource, tenant); logger.info({ requestId });

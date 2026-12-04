@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.expo/
+*.min.js
+*.map
+specs/**/fluxos.drawio
+specs/**/*.dbml
