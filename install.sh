@@ -85,6 +85,14 @@ expand_agents() { # comma list -> space list, validated and deduplicated
   echo "$out"
 }
 
+# Redraw in place without clearing the screen first: erase each line's tail, then everything below.
+draw_frame() {
+  local body="${frame//$'\n'/$'\033[K\n'}"
+  [ -t 2 ] && printf '\033[?25l' >&2
+  printf '\033[H%s\033[K\033[J' "$body" >&2
+}
+show_cursor() { [ -t 2 ] && printf '\033[?25h' >&2; return 0; }
+trap show_cursor EXIT
 read_selection_key() {
   if ! IFS= read -rsn1 key <&"$INPUT_FD"; then die 'Input ended before selection was confirmed.' 1; fi
   if [ "$key" = $'\033' ]; then
@@ -102,7 +110,7 @@ select_multi() { # title, items, preselected -> selected IDs on stdout
   local confirm=$n selected=()
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
   while true; do
-    printf '\033[H\033[J' >&2
+    frame="$( {
     printf '%s\n' "$title" >&2
     printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel\n' >&2
     printf 'Move to "Continue and confirm" and press Enter when ready.\n\n' >&2
@@ -111,6 +119,7 @@ select_multi() { # title, items, preselected -> selected IDs on stdout
       printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]//_/ }" >&2
     done
     printf '\n' >&2; if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
+    } 2>&1 )"; draw_frame
     read_selection_key
     case "$key" in
       $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
@@ -129,13 +138,14 @@ select_one() { # title, choices -> selected index
   local title="$1" items=($2) cursor=0 i key
   local n=${#items[@]}
   while true; do
-    printf '\033[H\033[J' >&2
+    frame="$( {
     printf '%s\n' "$title" >&2
     printf 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel\n\n' >&2
     for ((i=0;i<n;i++)); do
       local pointer=' ' mark='[ ]'; [ "$i" -eq "$cursor" ] && { pointer='>'; mark='[x]'; }
       printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]//_/ }" >&2
     done
+    } 2>&1 )"; draw_frame
     read_selection_key
     case "$key" in
       $'\033[A'|k|K) cursor=$(((cursor+n-1)%n));;
@@ -195,7 +205,7 @@ select_project_modules() { # preselected IDs -> selected IDs on stdout
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
 
   while true; do
-    printf '\033[H\033[J' >&2
+    frame="$( {
     printf 'Optional project modules\n' >&2
     printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
     printf 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel\n\n' >&2
@@ -215,6 +225,7 @@ select_project_modules() { # preselected IDs -> selected IDs on stdout
       printf '\n' >&2; wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
     else render_module_details "${items[$cursor]}"; fi
 
+    } 2>&1 )"; draw_frame
     read_selection_key
     case "$key" in
       $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
@@ -270,7 +281,7 @@ select_architecture_skills() { # preselected IDs -> selected IDs on stdout
   local confirm=$n selected=()
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
   while true; do
-    printf '\033[H\033[J' >&2
+    frame="$( {
     printf 'Architecture module skills\n' >&2
     printf 'clean-code is always installed and is not part of this selection.\n' >&2
     printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
@@ -287,6 +298,7 @@ select_architecture_skills() { # preselected IDs -> selected IDs on stdout
       if [ -n "$chosen" ]; then wrap_module_text '  ' "${chosen# }"; else wrap_module_text '  ' 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.'; fi
       printf '\n' >&2; wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
     else render_architecture_skill_details "${items[$cursor]}"; fi
+    } 2>&1 )"; draw_frame
     read_selection_key
     case "$key" in
       $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
@@ -701,7 +713,7 @@ for ((i=0; i<${#ROOT_VALUES[@]}; i++)); do ROOTS="${ROOTS}${ROOT_VALUES[$i]}	${R
 "; done
 ROOTS="$(printf '%b' "$ROOTS")"
 
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TMP="$(mktemp -d)"; trap 'show_cursor; rm -rf "$TMP"' EXIT
 CONFLICTS=""
 PLAN="$TMP/plan.txt"; : > "$PLAN"   # root<TAB>skill<TAB>action
 while IFS="$(printf '\t')" read -r root agents_here; do
