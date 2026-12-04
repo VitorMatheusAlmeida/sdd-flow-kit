@@ -95,6 +95,14 @@ function Expand-Agents([string[]]$Values) {
 }
 
 # ---------------------------------------------------------------- hashes and manifest
+function Get-Sha256([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+        finally { $sha.Dispose() }
+    } finally { $stream.Dispose() }
+}
 function Get-Hashes([string]$Dir) {
     # returns an ordered list of "relative/path<TAB>hash"; paths are relative to $Dir (short 8.3 and long path forms both work)
     if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { return @() }
@@ -102,7 +110,7 @@ function Get-Hashes([string]$Dir) {
     try {
         $lines = foreach ($f in (Get-ChildItem -LiteralPath . -Recurse -File -Force)) {
             $rel = (Resolve-Path -LiteralPath $f.FullName -Relative).Substring(2).Replace('\', '/')
-            $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $h = Get-Sha256 $f.FullName
             "$rel`t$h"
         }
     } finally { Pop-Location }
@@ -275,7 +283,7 @@ function Install-Template([string]$Target) {
     $integration=Resolve-Integration (($Agent[0] -split ',')[0].ToLowerInvariant())
     if(-not $integration -or -not $integration.full){Stop-Kit "Unsupported full integration. Valid: $((@($Registry.integrations|Where-Object full|ForEach-Object id)-join ', '))"}
     $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
-    $ops=New-Object 'System.Collections.Generic.List[object]'; Copy-TreePlan (Join-Path $Kit 'template\common\project') $Target '' $ops; Copy-TreePlan $Source $Target $integration.projectSkillsDir $ops
+    $ops=New-Object 'System.Collections.Generic.List[object]'; Copy-TreePlan (Join-Path $Kit 'template/common/project') $Target '' $ops; Copy-TreePlan $Source $Target $integration.projectSkillsDir $ops
     $overlay=Join-Path $Kit "template/integrations/$($integration.id)"; foreach($f in Get-ChildItem $overlay -File){if($f.Name -eq '.manifest.json'){continue};$rel=if($integration.id -eq 'kiro'){'.kiro/steering/sdd-flow-kit.md'}elseif($integration.id -eq 'cursor'){'.cursor/rules/sdd-flow-kit.md'}elseif($integration.id -eq 'copilot'){'.github/copilot-instructions.md'}else{$f.Name};$ops.Add([pscustomobject]@{Source=$f.FullName;Relative=$rel;Destination=(Join-Path $Target $rel)})}
     $meta=@{integration=$integration.id;skillsDir=$integration.projectSkillsDir;instructionFile=$integration.instructionFile;invocation=$integration.invocation;scriptFamily=$ScriptFamily}|ConvertTo-Json
     $generated=@(@{Relative='.specify/integration.json';Text=$meta},@{Relative='.specify/init-options.json';Text=(@{ai=$integration.id;script=$ScriptFamily}|ConvertTo-Json)})
