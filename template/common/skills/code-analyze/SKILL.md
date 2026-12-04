@@ -1,13 +1,13 @@
 ---
 name: code-analyze
-description: Use when the request is to analyse, review or assess code — a PR or branch review, a review report, a review comment, "review this code", "analyse this module", "is there a bug here?". Hunts real bugs, flow problems and inconsistencies (code × spec, contract × client, rule × message), and measures the code against the bar of the clean-code, backend-modules, frontend-modules and mobile-modules skills, item by item through their checklists (structure, layers, table owner, cross-module writes, URL, data and state, device and offline, names, functions, errors, queries, cache, security, dependencies, tests) — including what the bar says to avoid even when there is no bug.
+description: Use when the request is to analyse, review or assess code — a PR or branch review, a review report, a review comment, "review this code", "analyse this module", "is there a bug here?". Hunts real bugs, flow problems and inconsistencies, always applies clean-code, and applies only the backend-modules, frontend-modules, or mobile-modules skills installed in the repository.
 ---
 
 # Code analysis — bugs, flow, inconsistency and the bar
 
 An analysis says **what is wrong, where, why, how much it weighs and what to do** — and separates what blocks from what is preference. The focus, in this order: **bug**, **flow problem**, **inconsistency**, **break of the bar**. Only what is **valid** goes in: confirmed by reading the code, running it or seeing the test — or marked "worth testing" when it could not be confirmed. Speculative noise stays out.
 
-The bar is the skills, never the surrounding code: a divergence of the neighbour is a finding, not a model.
+The bar is the installed skills, never the surrounding code: `clean-code` always applies; architecture skills apply only when their package exists in the current agent skill directory. A missing architecture skill is not fetched, inferred, or treated as installed. A divergence of the neighbour is a finding, not a model.
 
 **The whole bar goes in, not only what breaks.** Code that works but contradicts a practice the skills ask for is a finding. Examples: a list of ids in the query string (`GET /companies?ids=1,2,3`); a transaction that crosses modules; a route without authorization by resource; a token readable by JavaScript. A bug jumps out on reading; a break of the bar only shows to whoever goes through the checklist. That is why the measurement goes **item by item** through the checklist (section 4) of each piece of the skills the diff touches, and not only through the summary in [`reference/checklist.md`](reference/checklist.md), which is the index.
 
@@ -27,14 +27,13 @@ The bar is the skills, never the surrounding code: a divergence of the neighbour
 2. **Read whole files, not only the diff.** State, lifecycle, side effects, error paths and the boundary between layers only show in the complete file — and in the caller.
 3. **Read the intention:** spec, contract, the flow's scripts and flowchart, issue, commit messages and PR description. Each is a promise; the code must keep it.
 4. **Hunt bugs** (section 2), **flow problems** (section 3) and **inconsistencies** (section 4), in that order.
-5. **Measure against the bar** for what changed, opening the pieces and going through the checklist (section 4) of each one the diff touches:
-   - backend → `backend-modules`, always with `cross-module-writes.md`, `personal-data.md` and `security.md`, plus the pieces of what changed;
-   - frontend → `frontend-modules`, always with `boundaries.md`, `contract.md`, `urls-and-routes.md` and `security.md`, plus the pieces of what changed;
-   - mobile (React Native + Expo) → `mobile-modules`, always with `boundaries.md`, `contract.md`, `security.md`, `offline-and-storage.md` and the whole `review-checklist.md` (`MM-01` to `MM-10`), plus the pieces of what changed. No security item of the mobile bar is downgraded or waived;
-   - any code → `clean-code`;
-   - screens → the screen points of `flow-walkthrough`, and `frontend-design:frontend-design` for visual intent.
+5. **Measure against the installed bar** for what changed. First inventory which sibling skill packages exist. Apply `clean-code` to any code, then open only applicable installed architecture skills:
+   - backend, when installed → `backend-modules`, with `cross-module-writes.md`, `personal-data.md` and `security.md`;
+   - frontend, when installed → `frontend-modules`, with `boundaries.md`, `contract.md`, `urls-and-routes.md` and `security.md`;
+   - mobile, when installed → `mobile-modules`, with `boundaries.md`, `contract.md`, `security.md`, `offline-and-storage.md` and `review-checklist.md`;
+   - screens → the screen points of `flow-walkthrough`, and the configured design skill for visual intent.
 
-   Each item that fails becomes a point, citing the piece. The index by axis is in [`reference/checklist.md`](reference/checklist.md). If a practice of the bar is in no checklist, the finding still counts: note the piece and the gap in the checklist.
+   Skip a domain section when its architecture skill is absent. Do not report the absence itself as a finding: module-skill installation follows repository scope.
 6. **Confirm before stating.** Follow the data: where it comes from, where it passes, where it is written. Library behaviour is checked in its documentation or its code (`node_modules`). Run the test when you can. Without confirmation, write "worth testing", never "it is broken".
 7. **New or pre-existing?** A problem that already existed is cited, but only blocks if the PR makes it worse or depends on it.
 8. **Classify** (section 5) and say explicitly what blocks the merge.
