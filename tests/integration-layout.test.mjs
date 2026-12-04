@@ -20,7 +20,11 @@ test('both installers expose Enter-to-toggle module navigation with explicit con
     assert.match(source,/Requirements/);
     assert.match(source,/Input ended before selection was confirmed/);
     assert.match(source,/SDD_TERMINAL_WIDTH/);
+    assert.doesNotMatch(source,/Which skills\?/);
+    assert.doesNotMatch(source,/\(\*\)/);
   }
+  assert.doesNotMatch(powerShell,/`e\[/);
+  assert.match(powerShell,/SetCursorPosition/);
   assert.match(powerShell,/Escape/);
   assert.match(bash,/\$'\\033'\) die/);
   assert.match(powerShell,/'Enter'[\s\S]*selected\[\$cursor\] = -not \$selected\[\$cursor\]/);

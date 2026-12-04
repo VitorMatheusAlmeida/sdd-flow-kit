@@ -17,7 +17,7 @@ test('Bash uses arrays or exact equality for selectors and target matching', asy
 });
 
 test(
-  'Bash installs only selected project modules in paths with metacharacters',
+  'Bash installs multiple AI integrations with selected project modules in paths with metacharacters',
   { skip: !available },
   async () => {
     const project = await tempProject('sdd [exact] space ');
@@ -27,7 +27,7 @@ test(
         '--project',
         project,
         '--agent',
-        'cursor',
+        'cursor,gemini',
         '--project-modules',
         allModules,
         '--json',
@@ -35,16 +35,73 @@ test(
       assert.equal(result.status, 0, result.stderr);
       assert.equal(JSON.parse(result.stdout).resultClass, 0);
       assert.match(await readFile(path.join(project, '.cursor/skills/clean-code/SKILL.md'), 'utf8'), /^---/);
+      assert.match(await readFile(path.join(project, '.gemini/skills/clean-code/SKILL.md'), 'utf8'), /^---/);
+      const metadata = JSON.parse(await readFile(path.join(project, '.specify/integration.json'), 'utf8'));
+      assert.equal(metadata.version, '0.16.5.dev0');
+      assert.equal(metadata.integration_state_schema, 1);
+      assert.deepEqual(metadata.installed_integrations, ['cursor', 'gemini']);
+      assert.equal(metadata.default_integration, 'cursor');
+      assert.deepEqual(metadata.sdd_flow_kit.integrations.map((item) => item.id), ['cursor', 'gemini']);
+      assert.equal(metadata.integration_settings.cursor.script, 'sh');
+      const initOptions = JSON.parse(await readFile(path.join(project, '.specify/init-options.json'), 'utf8'));
+      assert.equal(initOptions.ai_skills, true);
+      assert.equal(initOptions.feature_numbering, 'sequential');
+      assert.equal(initOptions.here, true);
+      assert.equal(initOptions.speckit_version, '0.16.5.dev0');
+      assert.deepEqual(initOptions.integrations, ['cursor', 'gemini']);
+      await access(path.join(project, '.cursor/rules/sdd-flow-kit.md'));
+      await access(path.join(project, 'GEMINI.md'));
       await access(path.join(project, '.github/workflows/ci.yml'));
       await access(path.join(project, '.husky/pre-commit'));
       await access(path.join(project, '.github/pull_request_template.md'));
       await access(path.join(project, 'docs/adr/README.md'));
       await access(path.join(project, 'eslint.boundaries.mjs'));
+      assert.equal(invoke([
+        '--template', '--project', project, '--agent', 'cursor,gemini',
+        '--project-modules', allModules,
+      ]).status, 3);
     } finally {
       await cleanup(project);
     }
   },
 );
+
+test('Bash deduplicates full integrations that share the codex identity and destination', { skip: !available }, async () => {
+  const project = await tempProject('sdd codex alias ');
+  try {
+    const result = invoke([
+      '--template', '--project', project, '--agent', 'codex,agents',
+      '--module-skills', 'none', '--project-modules', 'none',
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    await access(path.join(project, '.agents/skills/clean-code/SKILL.md'));
+    const metadata = JSON.parse(await readFile(path.join(project, '.specify/integration.json'), 'utf8'));
+    assert.deepEqual(metadata.installed_integrations, ['codex']);
+    assert.deepEqual(metadata.sdd_flow_kit.integrations.map((item) => item.id), ['codex']);
+  } finally {
+    await cleanup(project);
+  }
+});
+
+test('Bash all alias installs every supported AI integration once', { skip: !available }, async () => {
+  const project = await tempProject('sdd all agents ');
+  try {
+    const result = invoke([
+      '--template', '--project', project, '--agent', 'all',
+      '--module-skills', 'none', '--project-modules', 'none',
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    for (const expected of [
+      '.claude/skills/clean-code/SKILL.md', '.kiro/skills/clean-code/SKILL.md',
+      '.agents/skills/clean-code/SKILL.md', '.cursor/skills/clean-code/SKILL.md',
+      '.github/skills/clean-code/SKILL.md', '.gemini/skills/clean-code/SKILL.md',
+    ]) await access(path.join(project, expected));
+    const metadata = JSON.parse(await readFile(path.join(project, '.specify/integration.json'), 'utf8'));
+    assert.deepEqual(metadata.installed_integrations, ['claude', 'kiro', 'codex', 'cursor', 'copilot', 'gemini']);
+  } finally {
+    await cleanup(project);
+  }
+});
 
 test('Bash installs only selected architecture skills and always keeps clean-code', { skip: !available }, async () => {
   const project = await tempProject('sdd mobile only ');
@@ -155,7 +212,7 @@ test('Bash interactive module selector uses Enter to toggle and explicit confirm
   const project = await tempProject('sdd interactive ');
   try {
     const down = '\u001b[B';
-    const input = `${down}\n\n${down.repeat(3)}\n\n${down.repeat(8)}\n`;
+    const input = `${down}\n${down}\n${down.repeat(5)}\n${down.repeat(3)}\n\n${down.repeat(8)}\n`;
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1' },
@@ -163,6 +220,8 @@ test('Bash interactive module selector uses Enter to toggle and explicit confirm
     });
     assert.equal(result.status, 0, result.stderr);
     await access(path.join(project, '.github/workflows/ci.yml'));
+    await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
+    await access(path.join(project, '.kiro/skills/clean-code/SKILL.md'));
     await access(path.join(project, '.husky/commit-msg'));
     assert.match(result.stderr, /Architecture module skills/);
     assert.match(result.stderr, /clean-code is always installed/);
@@ -176,11 +235,39 @@ test('Bash interactive module selector uses Enter to toggle and explicit confirm
   }
 });
 
+test('Bash only-skills flow derives baseline and architecture skills without a generic skill selector', { skip: !available }, async () => {
+  const project = await tempProject('sdd only skills ');
+  try {
+    const down = '\u001b[B';
+    const input = `\n${down}\n${down.repeat(6)}\n\n${down}\n${down.repeat(2)}\n`;
+    const result = run('bash', [script, '--project', project], {
+      cwd: root,
+      env: { ...process.env, SDD_ALLOW_STDIN: '1' },
+      input,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    for (const agentRoot of ['.claude/skills', '.kiro/skills']) {
+      await access(path.join(project, agentRoot, 'clean-code/SKILL.md'));
+      await access(path.join(project, agentRoot, 'code-analyze/SKILL.md'));
+      await access(path.join(project, agentRoot, 'flow-walkthrough/SKILL.md'));
+      await access(path.join(project, agentRoot, 'mobile-modules/SKILL.md'));
+      await assert.rejects(access(path.join(project, agentRoot, 'backend-modules/SKILL.md')));
+      await assert.rejects(access(path.join(project, agentRoot, 'frontend-modules/SKILL.md')));
+      await assert.rejects(access(path.join(project, agentRoot, 'speckit-specify/SKILL.md')));
+    }
+    assert.doesNotMatch(result.stderr, /Which skills\?/);
+    assert.doesNotMatch(result.stderr, /\(\*\)/);
+    assert.match(result.stderr, /\[x\] only skills/);
+  } finally {
+    await cleanup(project);
+  }
+});
+
 test('Bash interactive selector supports J/K and selecting two architecture skills', { skip: !available }, async () => {
   const project = await tempProject('sdd keyboard ');
   try {
     const down = '\u001b[B';
-    const input = `${down}\n\nj\njj\nk\n`;
+    const input = `${down}\nk\nj\njj\nk\n`;
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1' },
@@ -198,7 +285,7 @@ test('Bash interactive selector supports J/K and selecting two architecture skil
 
 test('Bash interactive selector cancels on Escape and truncated input', { skip: !available }, async () => {
   const down = '\u001b[B';
-  for (const input of [`${down}\n\n\u001b`, `${down}\n\n`]) {
+  for (const input of [`${down}\nk\n\u001b`, `${down}\nk\n`]) {
     const project = await tempProject('sdd cancel ');
     try {
       const result = run('bash', [script, '--project', project], {
@@ -222,7 +309,7 @@ test('Bash details wrap to a narrow terminal width', { skip: !available }, async
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1', SDD_TERMINAL_WIDTH: '32' },
-      input: `${down}\n\nq`,
+      input: `${down}\nk\nq`,
     });
     assert.equal(result.status, 1);
     const plain = result.stderr.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
@@ -261,7 +348,7 @@ test('Bash accepts an intact CRLF skill checkout as unchanged', { skip: !availab
   }
 });
 
-test('Bash conflict, force, check, dry-run and full rollback', { skip: !available }, async () => {
+test('Bash conflict, force, check, dry-run and multi-agent full rollback', { skip: !available }, async () => {
   const project = await tempProject('sdd [rollback] ');
   try {
     const args = ['--project', project, '--agent', 'claude', '--skills', 'clean-code'];
@@ -282,13 +369,13 @@ test('Bash conflict, force, check, dry-run and full rollback', { skip: !availabl
           '--project',
           full,
           '--agent',
-          'kiro',
+          'claude,kiro',
           '--project-modules',
           'husky',
           '--force',
           '--json',
         ],
-        { SDD_INSTALL_FAIL_AFTER: '3' },
+        { SDD_INSTALL_FAIL_ON_PATH_PREFIX: '.kiro/' },
       );
       assert.equal(result.status, 5);
       assert.equal(JSON.parse(result.stdout).rollback.attempted, true);
