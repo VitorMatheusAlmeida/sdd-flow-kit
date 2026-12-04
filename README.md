@@ -1,13 +1,28 @@
 # sdd-flow-kit
 
-A drop-in **spec-driven development** setup for [Claude Code](https://claude.com/claude-code). Copy it into a project, fill in one file (`sdd.config.json`), and you get:
+An agent-neutral **spec-driven development** setup with full project integrations for Claude, Kiro, Codex/Agents, Cursor, Copilot, and Gemini. Portable skills have one canonical English source under `template/common/skills`; integration-specific paths and instructions live under `template/integrations`.
+
+## Integration support and installer contract
+
+| Integration | Full kit | Portable skills | Project skills path |
+|---|---:|---:|---|
+| Claude | yes | yes | `.claude/skills` |
+| Kiro | yes | yes | `.kiro/skills` |
+| Codex / Agents | yes | yes | `.agents/skills` |
+| Cursor | yes | yes | `.cursor/skills` |
+| Copilot | yes | yes | `.github/skills` |
+| Gemini | yes | yes | `.gemini/skills` |
+
+Full installation requires an explicit integration (`--agent` / `-Agent`) and creates `.specify/integration.json` plus `.specify/init-options.json`. Use `--list-integrations` / `-ListIntegrations` to inspect capabilities. Result classes are: `0` success, `2` invalid input or unsupported capability, `3` managed-content conflict, `4` check drift, and `5` application failure. Existing files are preserved unless `--force` / `-Force` is explicit. Node.js is needed for development checks, not for either native installer.
+
+The kit includes:
 
 - **[GitHub Spec Kit](https://github.com/github/spec-kit)**, already installed (Claude integration): `/speckit-specify → /speckit-plan → /speckit-tasks → /speckit-implement`.
 - **Flowcharts and walkthrough scripts** per feature (`speckit-flows`): a detailed `fluxos.drawio` you can edit in draw.io (the whole process map on the first page, then one page per journey), and one test script per user journey. Your edits to the drawing are read, judged and turned into impact on scripts, spec and tasks; rules that change in the spec after the drawing (a clarification, a review) are laid over the drawing and the scripts, from the base the drawing records.
 - **Table diagrams** per feature (`speckit-tables`): one `tabelas.planejado.dbml` to paste into [dbdiagram.io](https://dbdiagram.io), with only the tables of the spec as they will be (new and changed), the tables they reference and the enums they use, so it opens on its own. A checker lists what changes against the current schema; your edits made in dbdiagram are judged before they are kept.
 - **Findings menu** after every analysis (`speckit-triage`): `/speckit-analyze` ends in a selectable menu, one question per finding, explaining what is wrong and why it matters, with the solution options (recommended first); the chosen ones are applied to the feature artifacts.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
-- **Code-quality skills**: `clean-code`, `modulos-backend` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three module skills stand on their own and none depends on another; all of them presuppose `clean-code`, which holds the rules inside a function and never mentions them — and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
+- **Code-quality skills**: `clean-code`, `backend-modules` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three module skills never depend on one another; each uses `clean-code` as its only skill baseline, which holds the rules inside a function and never mentions them — and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
 - **Project hygiene**: husky hooks that lint and run **only the tests related to the staged files**, Conventional Commits, ESLint architecture rules, issue and PR templates.
 
 Every project fact has one owner: what the code, the seed or an env file already states is read from there, and `sdd.config.json` holds only what no other file owns. No skill hard-codes a path, an account or a rule of your project.
@@ -45,7 +60,7 @@ sdd-flow-kit/
 │   │   ├── speckit-tables/     # dbdiagram tables
 │   │   ├── speckit-triage/     # selectable menu of the analysis findings
 │   │   ├── flow-walkthrough/   # 18 points, matrix, scan scripts (Node, no dependencies)
-│   │   ├── clean-code/  modulos-backend/  frontend-modules/  mobile-modules/  code-analyze/
+│   │   ├── clean-code/  backend-modules/  frontend-modules/  mobile-modules/  code-analyze/
 │   ├── .specify/
 │   │   ├── extensions.yml      # hooks that call speckit-flows, speckit-tables and speckit-triage
 │   │   ├── sdd.config.schema.json
@@ -78,13 +93,13 @@ The code-quality skills assume a **NestJS + Prisma** backend and a React/Next fr
 
 ```bash
 git clone https://github.com/VitorMatheusAlmeida/sdd-flow-kit.git
-./sdd-flow-kit/install.sh --template --project path/to/your-project --dry-run   # see what would be copied
-./sdd-flow-kit/install.sh --template --project path/to/your-project
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro --dry-run
+./sdd-flow-kit/install.sh --template --project path/to/your-project --agent kiro
 ```
 
 ```powershell
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -DryRun
-.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro -DryRun
+.\sdd-flow-kit\install.ps1 -Template -Project path\to\your-project -Agent kiro
 ```
 
 Run without flags, the installer asks whether you want the whole kit or only skills. The whole kit copies `template/` into the project and **never overwrites** an existing file: it lists the ones it kept so you can merge them by hand (`--force` / `-Force` overwrites, `--only` / `-Only <prefix,...>` limits the copy). Copying `template/` by hand works too — remember the dotfolders (`.claude`, `.specify`, `.husky`, `.github`).
@@ -92,7 +107,7 @@ Run without flags, the installer asks whether you want the whole kit or only ski
 **Already using spec-kit?** Copy only the kit's additions and keep your installation:
 
 ```bash
-./sdd-flow-kit/install.sh --template --project your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/speckit-triage,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/modulos-backend,.claude/skills/frontend-modules,.claude/skills/mobile-modules,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
+./sdd-flow-kit/install.sh --template --project your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/speckit-triage,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/backend-modules,.claude/skills/frontend-modules,.claude/skills/mobile-modules,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
 ```
 
 Then add the hooks of `template/.specify/extensions.yml` to your `.specify/extensions.yml`.
@@ -146,8 +161,8 @@ To skip the questions, pass flags (bash: `--project`, `--agent`, `--skills`, `--
 - A skill you edited locally, or one installed without a manifest, is a **conflict** and is not overwritten; `--force` / `-Force` replaces it.
 - `--check` / `-Check` only reads: it compares the exact file set and hashes with the kit, rejects stale files and a missing manifest.
 - The manifest `<skills>/.sdd-flow-kit-manifest.json` records the kit commit and the hash of every file. Both installers (`install.sh`, `install.ps1`) write and read the same format.
-- Without `--skills`, the default set is `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough`. The `speckit-*` skills are listed too, but they depend on `.specify/`; use the whole-kit install (`--template` / `-Template`) for those.
-- `modulos-backend`, `frontend-modules`, `mobile-modules` and `code-analyze` link to `clean-code`; choosing any of them installs `clean-code` too.
+- Without `--skills`, the default set is `clean-code`, `backend-modules`, `frontend-modules`, `mobile-modules`, `code-analyze` and `flow-walkthrough`. The `speckit-*` skills are listed too, but they depend on `.specify/`; use the whole-kit install (`--template` / `-Template`) for those.
+- `backend-modules`, `frontend-modules`, `mobile-modules` and `code-analyze` link to `clean-code`; choosing any of them installs `clean-code` too.
 
 **Skills for every project** (optional): `--user` / `-User` installs the chosen skills in your user account instead of a project. Remove the project copies afterwards to avoid two versions. The `speckit-*` skills always stay per project, because they depend on `.specify/`.
 
@@ -214,7 +229,7 @@ import boundaries from './eslint.boundaries.mjs';
 export default [...yourConfig, ...boundaries];
 ```
 
-`eslint.boundaries.mjs` (needs `npm i -D eslint-plugin-import`) enforces what `modulos-backend` teaches:
+`eslint.boundaries.mjs` (needs `npm i -D eslint-plugin-import`) enforces what `backend-modules` teaches:
 
 - only `*.repository.ts` and `adapters/**` import the Prisma client or service;
 - a controller never imports a repository (`Controller → Service → Repository`);
@@ -265,7 +280,7 @@ node .claude/skills/flow-walkthrough/scripts/verify-matrix.mjs specs/001-x/passa
 
 ## Language status
 
-New content of the kit is in English, including `clean-code`, `modulos-backend`, `frontend-modules`, `mobile-modules` and `code-analyze`. The `roteiro-template.md` and the status notes of `tables-dbml.mjs` are still in Brazilian Portuguese (they work as they are); their translation is planned. The walkthrough matrix and reports already follow `project.locale` (`en`, `pt-BR`).
+New content of the kit is in English, including `clean-code`, `backend-modules`, `frontend-modules`, `mobile-modules` and `code-analyze`. The `roteiro-template.md` and the status notes of `tables-dbml.mjs` are still in Brazilian Portuguese (they work as they are); their translation is planned. The walkthrough matrix and reports already follow `project.locale` (`en`, `pt-BR`).
 
 ## Upgrading
 
