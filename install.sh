@@ -268,7 +268,8 @@ EOF
       if [ "$existed" -eq 1 ]; then cp "$backup/$rel" "$target/$rel" || rollback_ok=false; else rm -f "$target/$rel" || rollback_ok=false; fi
     done
     find "$target" -mindepth 1 -depth -type d -empty -delete 2>/dev/null || true
-    rm -rf "$txn" '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo "Application failure; rollback attempted." >&2; fi
+    rm -rf "$txn"
+    if [ "$JSON" -eq 1 ]; then emit_json error 5 '[]' '[]' "{\"attempted\":true,\"succeeded\":$rollback_ok,\"errors\":[]}" '[]'; else echo "Application failure; rollback attempted." >&2; fi
     exit 5
   fi
   rm -rf "$txn"
