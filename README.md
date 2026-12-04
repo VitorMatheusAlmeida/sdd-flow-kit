@@ -23,7 +23,7 @@ The kit includes:
 - **Findings menu** after every analysis (`speckit-triage`): `/speckit-analyze` ends in a selectable menu, one question per finding, explaining what is wrong and why it matters, with the solution options (recommended first); the chosen ones are applied to the feature artifacts.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
 - **Code-quality skills**: `clean-code`, `backend-modules` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three module skills never depend on one another; each uses `clean-code` as its only skill baseline, which holds the rules inside a function and never mentions them — and `code-analyze` (reviews that hunt bugs and flow problems and measure the code against every checklist of those skills).
-- **Project hygiene**: husky hooks that lint and run **only the tests related to the staged files**, Conventional Commits, ESLint architecture rules, issue and PR templates.
+- **Project hygiene**: ADR templates, Prettier defaults, Conventional Commits, and Husky hooks that format and test staged files before commit and run full available lint, typecheck, test, and build gates before push.
 
 Every project fact has one owner: what the code, the seed or an env file already states is read from there, and `sdd.config.json` holds only what no other file owns. No skill hard-codes a path, an account or a rule of your project.
 
@@ -68,7 +68,9 @@ sdd-flow-kit/
 │   │   ├── scripts/powershell/ # spec-kit scripts
 │   │   ├── scripts/node/       # flows-drawio.mjs, tables-dbml.mjs
 │   │   └── templates/          # spec-kit templates, overrides, roteiro-template.md
-│   ├── .husky/                 # pre-commit (lint-staged), commit-msg (commitlint)
+│   ├── .husky/                 # pre-commit, commit-msg and pre-push quality gates
+│   ├── docs/adr/               # ADR workflow and decision template
+│   ├── prettier.config.mjs  .prettierignore
 │   ├── lint-staged.config.mjs  commitlint.config.mjs  eslint.boundaries.mjs
 │   └── .github/                # issue and PR templates
 └── tests/                      # tests of the kit itself (npm test)
@@ -213,7 +215,13 @@ npm pkg set scripts.prepare=husky
 npm run prepare
 ```
 
-The kit already ships `.husky/pre-commit` (`npx lint-staged`) and `.husky/commit-msg` (`npx --no -- commitlint --edit "$1"`); `npm run prepare` only activates them (`npx husky init` would overwrite the pre-commit hook). `lint-staged.config.mjs` runs on the staged files only:
+The kit ships three hooks:
+
+- `.husky/pre-commit` uses the already-installed `lint-staged` binary. It formats and lints staged files, runs related tests, and validates Prisma when applicable.
+- `.husky/commit-msg` validates Conventional Commits without downloading packages during the commit.
+- `.husky/pre-push` runs every available `lint`, `typecheck`, `test`, and `build` script. Missing scripts are skipped, but a failing configured gate blocks the push.
+
+The hooks deliberately use `--no-install` where `npx` is required, so a commit cannot silently fetch and execute a package. `lint-staged.config.mjs` runs on staged files only:
 
 - `eslint --fix --max-warnings=0` and `prettier --write`;
 - **`jest --bail --findRelatedTests --passWithNoTests`**: the tests you created or changed, plus every test that imports a changed file. With Vitest, use `vitest related --run`;
@@ -221,7 +229,13 @@ The kit already ships `.husky/pre-commit` (`npx lint-staged`) and `.husky/commit
 
 A failure blocks the commit. The full suite still runs in CI.
 
-### 5. Architecture rules in ESLint (NestJS + Prisma)
+### 5. Architecture Decision Records
+
+Use `docs/adr/0000-template.md` for decisions that future work must respect: module and data ownership, contracts, persistence, security boundaries, infrastructure, compatibility, or operational responsibility. The template requires alternatives, consequences, security and privacy impact, migration, validation, rollback, and explicit review triggers.
+
+Keep accepted ADRs immutable. When a decision changes, create the next numbered ADR and mark the previous one as superseded. `docs/adr/README.md` documents the statuses and workflow.
+
+### 6. Architecture rules in ESLint (NestJS + Prisma)
 
 ```js
 // eslint.config.mjs
@@ -237,7 +251,7 @@ export default [...yourConfig, ...boundaries];
 
 Adjust `PRISMA_SERVICE` to your path. Recommended next to it: `@typescript-eslint/no-floating-promises`, `@typescript-eslint/no-explicit-any` and `eqeqeq`.
 
-### 6. The rest
+### 7. The rest
 
 - **`CLAUDE.md`**: adapt it — it tells Claude where project facts live and the quality bar.
 - **`.github/`**: issue (story, bug) and PR templates; set a specs link in `ISSUE_TEMPLATE/config.yml` if you want one.

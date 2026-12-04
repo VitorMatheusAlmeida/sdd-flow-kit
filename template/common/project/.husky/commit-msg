@@ -1,1 +1,4 @@
-npx --no -- commitlint --edit "$1"
+#!/usr/bin/env sh
+set -eu
+
+npx --no-install commitlint --edit "$1"
