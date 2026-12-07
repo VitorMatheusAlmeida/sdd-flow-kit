@@ -85,6 +85,14 @@ expand_agents() { # comma list -> space list, validated and deduplicated
   echo "$out"
 }
 
+# Redraw in place without clearing the screen first: erase each line's tail, then everything below.
+draw_frame() {
+  local body="${frame//$'\n'/$'\033[K\n'}"
+  [ -t 2 ] && printf '\033[?25l' >&2
+  printf '\033[H%s\033[K\n\033[J' "$body" >&2
+}
+show_cursor() { [ -t 2 ] && printf '\033[?25h' >&2; return 0; }
+trap show_cursor EXIT
 read_selection_key() {
   if ! IFS= read -rsn1 key <&"$INPUT_FD"; then die 'Input ended before selection was confirmed.' 1; fi
   if [ "$key" = $'\033' ]; then
@@ -102,7 +110,7 @@ select_multi() { # title, items, preselected -> selected IDs on stdout
   local confirm=$n selected=()
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
   while true; do
-    printf '\033[H\033[J' >&2
+    frame="$( {
     printf '%s\n' "$title" >&2
     printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel\n' >&2
     printf 'Move to "Continue and confirm" and press Enter when ready.\n\n' >&2
@@ -111,6 +119,7 @@ select_multi() { # title, items, preselected -> selected IDs on stdout
       printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]//_/ }" >&2
     done
     printf '\n' >&2; if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
+    } 2>&1 )"; draw_frame
     read_selection_key
     case "$key" in
       $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
@@ -129,13 +138,14 @@ select_one() { # title, choices -> selected index
   local title="$1" items=($2) cursor=0 i key
   local n=${#items[@]}
   while true; do
-    printf '\033[H\033[J' >&2
+    frame="$( {
     printf '%s\n' "$title" >&2
     printf 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel\n\n' >&2
     for ((i=0;i<n;i++)); do
       local pointer=' ' mark='[ ]'; [ "$i" -eq "$cursor" ] && { pointer='>'; mark='[x]'; }
       printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]//_/ }" >&2
     done
+    } 2>&1 )"; draw_frame
     read_selection_key
     case "$key" in
       $'\033[A'|k|K) cursor=$(((cursor+n-1)%n));;
@@ -187,33 +197,51 @@ print_module_brief() {
   wrap_module_text '    ' "Needs: $requirements"
 }
 
-select_project_modules() { # preselected IDs -> selected IDs on stdout
-  local pre=" $1 " items=(ci commit-message pre-commit pre-push github-issues github-pr adr boundaries)
-  local n=${#items[@]} cursor=0 i key rest any chosen
-  local confirm=$n
-  local selected=()
+render_review() { # chosen, empty message
+  printf 'Review selection\n' >&2
+  if [ -n "$1" ]; then wrap_module_text '  ' "$1"; else wrap_module_text '  ' "$2"; fi
+  printf '\n' >&2
+  wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
+}
+
+# Explanation on top, choices at the bottom. The explanation area has a fixed height so the choices never jump.
+select_with_details() { # title, items, preselected, details function, empty message, note -> selected IDs on stdout
+  local title="$1" items=($2) pre=" $3 " details_fn="$4" empty_msg="$5" note="${6:-}"
+  local n=${#items[@]} cursor=0 i key any chosen pane rows height=0 h fixed
+  local confirm=$n selected=()
   for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
+  h="$(render_review "${items[*]}" "$empty_msg" 2>&1 | wc -l)"; height=$((h+0))
+  for ((i=0;i<n;i++)); do h="$("$details_fn" "${items[$i]}" 2>&1 | wc -l)"; [ "$h" -gt "$height" ] && height=$((h+0)); done
+  rows="$(tput lines 2>/dev/null || true)"; [[ "$rows" =~ ^[0-9]+$ ]] || rows=0
+  fixed=$((1+n+1+1+4)); [ -n "$note" ] && fixed=$((fixed+1))
+  if [ "$rows" -gt 0 ] && [ -t 2 ]; then
+    [ "$height" -gt $((rows-fixed-1)) ] && height=$((rows-fixed-1)); [ "$height" -lt 4 ] && height=4
+  fi
 
   while true; do
-    printf '\033[H\033[J' >&2
-    printf 'Optional project modules\n' >&2
-    printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
-    printf 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel\n\n' >&2
-    for ((i=0;i<n;i++)); do
-      local pointer=' ' mark='[ ]'
-      [ "$i" -eq "$cursor" ] && pointer='>'
-      [ "${selected[$i]}" -eq 1 ] && mark='[x]'
-      printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]}" >&2
-    done
-    printf '\n' >&2
-    if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
-    printf '\n------------------------------------------------------------------------\n' >&2
-    if [ "$cursor" -eq "$confirm" ]; then
-      chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done
-      printf 'Review selection\n' >&2
-      if [ -n "$chosen" ]; then wrap_module_text '  ' "${chosen# }"; else wrap_module_text '  ' 'No optional modules. Only the core and selected agent integration will be installed.'; fi
-      printf '\n' >&2; wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
-    else render_module_details "${items[$cursor]}"; fi
+    chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done; chosen="${chosen# }"
+    frame="$( {
+      printf '%s\n' "$title" >&2
+      [ -n "$note" ] && printf '%s\n' "$note" >&2
+      printf '\n' >&2
+      if [ "$cursor" -eq "$confirm" ]; then pane="$(render_review "$chosen" "$empty_msg" 2>&1)"; else pane="$("$details_fn" "${items[$cursor]}" 2>&1)"; fi
+      printf '%s\n' "$pane" | head -n "$height" >&2
+      h="$(printf '%s\n' "$pane" | head -n "$height" | wc -l)"
+      for ((i=h;i<height;i++)); do printf '\n' >&2; done
+      local sep_w="${SDD_TERMINAL_WIDTH:-72}"; [ "$sep_w" -gt 72 ] && sep_w=72; sep_w=$((sep_w-1)); [ "$sep_w" -lt 1 ] && sep_w=1
+      printf "%${sep_w}s\n" '' | tr ' ' '-' >&2
+      for ((i=0;i<n;i++)); do
+        local pointer=' ' mark='[ ]'
+        [ "$i" -eq "$cursor" ] && pointer='>'
+        [ "${selected[$i]}" -eq 1 ] && mark='[x]'
+        printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]}" >&2
+      done
+      printf '\n' >&2
+      if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
+      printf '\n' >&2
+      wrap_module_text '' 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel'
+      wrap_module_text '' 'Move to "Continue and confirm" and press Enter when ready.'
+    } 2>&1 )"; draw_frame
 
     read_selection_key
     case "$key" in
@@ -224,15 +252,15 @@ select_project_modules() { # preselected IDs -> selected IDs on stdout
       $'\033') die 'Cancelled.' 1;;
       q|Q) die 'Cancelled.' 1;;
       '')
-        if [ "$cursor" -eq "$confirm" ]; then
-          chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done
-          echo "${chosen# }"; return
-        fi
+        if [ "$cursor" -eq "$confirm" ]; then show_cursor; echo "$chosen"; return; fi
         if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi;;
     esac
   done
 }
 
+select_project_modules() { # preselected IDs -> selected IDs on stdout
+  select_with_details 'Optional project modules' 'ci commit-message pre-commit pre-push github-issues github-pr adr boundaries' "$1" render_module_details 'No optional modules. Only the core and selected agent integration will be installed.'
+}
 architecture_skill_document() {
   awk -v target="$1" '
     $0 == "## " target { printing=1; next }
@@ -266,42 +294,8 @@ print_architecture_skill_brief() {
 }
 
 select_architecture_skills() { # preselected IDs -> selected IDs on stdout
-  local pre=" $1 " items=(backend frontend mobile) n=${#items[@]} cursor=0 i key rest any chosen
-  local confirm=$n selected=()
-  for ((i=0;i<n;i++)); do case "$pre" in *" ${items[$i]} "*) selected[$i]=1;; *) selected[$i]=0;; esac; done
-  while true; do
-    printf '\033[H\033[J' >&2
-    printf 'Architecture module skills\n' >&2
-    printf 'clean-code is always installed and is not part of this selection.\n' >&2
-    printf 'Up/Down or J/K: move  |  Enter/Space: select or deselect\n' >&2
-    printf 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel\n\n' >&2
-    for ((i=0;i<n;i++)); do
-      local pointer=' ' mark='[ ]'; [ "$i" -eq "$cursor" ] && pointer='>'; [ "${selected[$i]}" -eq 1 ] && mark='[x]'
-      printf '%s %s %s\n' "$pointer" "$mark" "${items[$i]}" >&2
-    done
-    printf '\n' >&2; if [ "$cursor" -eq "$confirm" ]; then printf '> [ Continue and confirm ]\n' >&2; else printf '  [ Continue and confirm ]\n' >&2; fi
-    printf '\n------------------------------------------------------------------------\n' >&2
-    if [ "$cursor" -eq "$confirm" ]; then
-      chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done
-      printf 'Review selection\n' >&2
-      if [ -n "$chosen" ]; then wrap_module_text '  ' "${chosen# }"; else wrap_module_text '  ' 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.'; fi
-      printf '\n' >&2; wrap_module_text '  ' 'Press Enter to continue, or move back to change the selection.'
-    else render_architecture_skill_details "${items[$cursor]}"; fi
-    read_selection_key
-    case "$key" in
-      $'\033[A'|k|K) cursor=$(((cursor+n)%(n+1)));;
-      $'\033[B'|j|J) cursor=$(((cursor+1)%(n+1)));;
-      ' ') [ "$cursor" -lt "$n" ] && { if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi; };;
-      a|A) any=0; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 0 ] && any=1; done; for ((i=0;i<n;i++)); do selected[$i]=$any; done;;
-      $'\033') die 'Cancelled.' 1;;
-      q|Q) die 'Cancelled.' 1;;
-      '')
-        if [ "$cursor" -eq "$confirm" ]; then chosen=''; for ((i=0;i<n;i++)); do [ "${selected[$i]}" -eq 1 ] && chosen="$chosen ${items[$i]}"; done; echo "${chosen# }"; return; fi
-        if [ "${selected[$cursor]}" -eq 1 ]; then selected[$cursor]=0; else selected[$cursor]=1; fi;;
-    esac
-  done
+  select_with_details 'Architecture module skills' 'backend frontend mobile' "$1" render_architecture_skill_details 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.' 'clean-code is always installed and is not part of this selection.'
 }
-
 node_major_version() {
   command -v node >/dev/null 2>&1 || { echo 0; return; }
   node --version 2>/dev/null | sed 's/^v//' | cut -d. -f1
@@ -353,10 +347,14 @@ confirm_node_for_full_install() { # 1 allows an interactive prompt; 0 only honor
   local may_prompt="$1" major choice
   [ "$INSTALL_NODE" -eq 1 ] && [ "$SKIP_NODE" -eq 1 ] && die 'Use either --install-node or --skip-node, not both.'
   major="$(node_major_version)"
-  { [ "${major:-0}" -ge 22 ] 2>/dev/null || [ "$SKIP_NODE" -eq 1 ]; } && return
+  [ "$SKIP_NODE" -eq 1 ] && return
+  if [ "${major:-0}" -ge 22 ] 2>/dev/null; then
+    [ "$may_prompt" -eq 1 ] && [ "$JSON" -eq 0 ] && echo "Node.js $(node --version) is already installed (22+ is required). Nothing to install." >&2
+    return
+  fi
   if [ "$INSTALL_NODE" -eq 1 ]; then install_latest_node_lts; return; fi
   [ "$may_prompt" -eq 1 ] || return
-  choice="$(select_one 'Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' 'yes no,_continue_without_Node.js')" || exit $?
+  choice="$(select_one 'Optional: Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' 'yes no,_continue_without_Node.js')" || exit $?
   if [ "$choice" = yes ]; then install_latest_node_lts
   else echo 'Continuing without Node.js. The native installer and Markdown skills still work.' >&2; fi
 }
@@ -364,7 +362,7 @@ confirm_node_for_full_install() { # 1 allows an interactive prompt; 0 only honor
 resolve_architecture_skills() { # 1 allows interactive prompt; 0 preserves automation defaults
   local may_prompt="$1" raw name canonical out=""
   if [ "$may_prompt" -eq 1 ] && [ "$MODULE_SKILLS_SET" -eq 0 ]; then
-    MODULE_SKILLS="$(select_architecture_skills 'backend frontend mobile')" || exit $?
+    MODULE_SKILLS="$(select_architecture_skills '')" || exit $?
   elif [ "$may_prompt" -eq 0 ] && [ "$MODULE_SKILLS_SET" -eq 0 ]; then
     MODULE_SKILLS='backend frontend mobile'
   fi
@@ -392,7 +390,7 @@ resolve_architecture_skills() { # 1 allows interactive prompt; 0 preserves autom
 resolve_project_modules() { # 1 allows an interactive prompt; 0 validates automation
   local may_prompt="$1" raw module expanded out=""
   if [ "$may_prompt" -eq 1 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
-    PROJECT_MODULES="$(select_project_modules 'commit-message pre-commit pre-push github-issues github-pr adr boundaries')" || exit $?
+    PROJECT_MODULES="$(select_project_modules '')" || exit $?
   elif [ "$may_prompt" -eq 0 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
     # Preserve the modules installed by automated full-install commands before modular selection existed.
     PROJECT_MODULES='commit-message pre-commit pre-push github-issues github-pr adr boundaries'
@@ -612,7 +610,7 @@ if [ $NEED_ASK -eq 1 ]; then
           case "$where" in this_folder*) PROJECT="$PWD";; *) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";; esac
         fi
         if [ -z "$AGENT" ]; then
-          PICKED="$(select_multi 'Which agents should the full kit configure?' "$ALL_AGENTS" 'claude')" || exit $?
+          PICKED="$(select_multi 'Which agents should the full kit configure?' "$ALL_AGENTS" '')" || exit $?
           [ -n "$PICKED" ] || die 'No agent selected.' 1
           AGENT="$(printf '%s' "$PICKED" | tr ' ' ',')"
         fi
@@ -631,11 +629,12 @@ if [ $NEED_ASK -eq 1 ]; then
     esac
   fi
   if [ -z "$AGENT" ]; then
-    PICKED="$(select_multi "Which agents do you use?" "$ALL_AGENTS agents" "claude")" || exit $?
+    PICKED="$(select_multi "Which agents do you use?" "$ALL_AGENTS agents" "")" || exit $?
     AGENT="$(printf '%s' "$PICKED" | tr ' ' ',')"
     [ -n "$AGENT" ] || die "No agent selected." 1
   fi
   if [ -z "$SKILLS" ]; then
+    confirm_node_for_full_install "$ONLY_SKILLS_INTERACTIVE"
     resolve_architecture_skills "$ONLY_SKILLS_INTERACTIVE"
     SKILLS="$BASELINE_SKILLS"
     for s in $MODULE_SKILLS; do case "$s" in backend) SKILLS="$SKILLS backend-modules";; frontend) SKILLS="$SKILLS frontend-modules";; mobile) SKILLS="$SKILLS mobile-modules";; esac; done
@@ -701,7 +700,7 @@ for ((i=0; i<${#ROOT_VALUES[@]}; i++)); do ROOTS="${ROOTS}${ROOT_VALUES[$i]}	${R
 "; done
 ROOTS="$(printf '%b' "$ROOTS")"
 
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TMP="$(mktemp -d)"; trap 'show_cursor; rm -rf "$TMP"' EXIT
 CONFLICTS=""
 PLAN="$TMP/plan.txt"; : > "$PLAN"   # root<TAB>skill<TAB>action
 while IFS="$(printf '\t')" read -r root agents_here; do

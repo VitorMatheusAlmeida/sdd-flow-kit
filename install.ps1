@@ -50,6 +50,7 @@ function Write-KitResult([string]$Status, [int]$Code, [object[]]$Operations = @(
     }
 }
 function Stop-Kit([string]$Message, [int]$Code = 2) {
+    try { [Console]::CursorVisible = $true } catch {}
     if ($Json) { Write-KitResult 'error' $Code @() @() $null @($Message) }
     else { [Console]::Error.WriteLine($Message) }
     exit $Code
@@ -164,6 +165,7 @@ function Write-Manifest([string]$Path, [string]$AgentLabel, [string[]]$AgentsHer
 function Test-Interactive { return ((-not [Console]::IsInputRedirected) -or $env:SDD_ALLOW_STDIN -eq '1') }
 
 function Read-SelectionKey {
+    Complete-SelectionFrame
     if (-not [Console]::IsInputRedirected) { return ([Console]::ReadKey($true).Key.ToString()) }
     $value = [Console]::In.Read()
     if ($value -lt 0) { Stop-Kit 'Input ended before selection was confirmed.' 1 }
@@ -183,49 +185,82 @@ function Read-SelectionKey {
 }
 
 $script:SelectionTop = $null
+$script:FrameLines = 0
+$script:PrevFrameLines = 0
+$script:Capture = $null
 
+# Runs a renderer and returns its lines instead of printing them.
+function Get-PaneLines([scriptblock]$Render) {
+    $script:Capture = New-Object System.Collections.Generic.List[object]
+    try { & $Render } finally { $lines = $script:Capture; $script:Capture = $null }
+    return ,$lines
+}
+
+function Restore-SelectionCursor { try { [Console]::CursorVisible = $true } catch {}; $script:SelectionTop = $null; $script:PrevFrameLines = 0 }
+
+# Starts a frame. In a real terminal it moves back to the frame origin and overwrites in place (no clearing).
 function Clear-SelectionScreen {
+    $script:FrameLines = 0
     if ([Console]::IsOutputRedirected) {
         $escape = [char]27
         [Console]::Out.Write("${escape}[H${escape}[J")
         return
     }
-
     try {
-        if ($null -eq $script:SelectionTop) {
-            $script:SelectionTop = [Console]::CursorTop
-            return
-        }
-        $bottom = [Console]::CursorTop
-        $lineCount = [Math]::Max(1, $bottom - $script:SelectionTop)
-        $width = [Math]::Max(1, [Console]::WindowWidth - 1)
-        [Console]::SetCursorPosition(0, $script:SelectionTop)
-        for ($line = 0; $line -lt $lineCount; $line++) { [Console]::Write((' ' * $width) + "`n") }
-        [Console]::SetCursorPosition(0, $script:SelectionTop)
-    } catch {
-        Clear-Host
-        $script:SelectionTop = 0
-    }
+        [Console]::CursorVisible = $false
+        if ($null -eq $script:SelectionTop) { $script:SelectionTop = [Console]::CursorTop }
+        else { [Console]::SetCursorPosition(0, $script:SelectionTop) }
+    } catch { Clear-Host; $script:SelectionTop = 0 }
 }
 
+# Writes one frame line, padded to the terminal width so it overwrites the previous content without a clear.
+function Write-SelLine([string]$Text = '', $ForegroundColor = $null) {
+    if ($null -ne $script:Capture) { $script:Capture.Add([pscustomobject]@{ Text = $Text; Color = $ForegroundColor }); return }
+    $script:FrameLines++
+    if (-not [Console]::IsOutputRedirected) {
+        try {
+            $width = [Math]::Max(1, [Console]::WindowWidth - 1)
+            if ($Text.Length -gt $width) { $Text = $Text.Substring(0, $width) }
+            $Text = $Text.PadRight($width)
+        } catch {}
+    }
+    if ($null -ne $ForegroundColor) { Write-Host $Text -ForegroundColor $ForegroundColor } else { Write-Host $Text }
+}
+
+# Ends a frame: blanks rows left from a taller previous frame and remembers the origin (survives scrolling).
+function Complete-SelectionFrame {
+    if ([Console]::IsOutputRedirected) { return }
+    try {
+        $current = $script:FrameLines
+        $script:SelectionTop = [Console]::CursorTop - $current
+        if ($script:SelectionTop -lt 0) { $script:SelectionTop = 0 }
+        $extra = $script:PrevFrameLines - $current
+        if ($extra -gt 0) {
+            $blank = ' ' * [Math]::Max(1, [Console]::WindowWidth - 1)
+            for ($i = 0; $i -lt $extra; $i++) { [Console]::Write($blank + "`n") }
+            [Console]::SetCursorPosition(0, $script:SelectionTop + $current)
+        }
+        $script:PrevFrameLines = $current
+    } catch {}
+}
 function Select-Multi([string]$Title, [string[]]$Items, [string[]]$Preselected) {
     $selected = @($Items | ForEach-Object { $Preselected -contains $_ })
     $cursor = 0
     $confirmIndex = $Items.Count
     while ($true) {
         Clear-SelectionScreen
-        Write-Host $Title -ForegroundColor Cyan
-        Write-Host 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel' -ForegroundColor DarkGray
-        Write-Host 'Move to "Continue and confirm" and press Enter when ready.' -ForegroundColor DarkGray
-        Write-Host ''
+        Write-SelLine $Title -ForegroundColor Cyan
+        Write-WrappedModuleLine 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel' '' DarkGray
+        Write-WrappedModuleLine 'Move to "Continue and confirm" and press Enter when ready.' '' DarkGray
+        Write-SelLine ''
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
             $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
-            Write-Host "$pointer $mark $($Items[$i])"
+            Write-SelLine "$pointer $mark $($Items[$i])"
         }
-        Write-Host ''
+        Write-SelLine ''
         $pointer = if ($cursor -eq $confirmIndex) { '>' } else { ' ' }
-        Write-Host "$pointer [ Continue and confirm ]" -ForegroundColor $(if ($cursor -eq $confirmIndex) { 'Green' } else { 'DarkGreen' })
+        Write-SelLine "$pointer [ Continue and confirm ]" -ForegroundColor $(if ($cursor -eq $confirmIndex) { 'Green' } else { 'DarkGreen' })
         $key = Read-SelectionKey
         switch ($key) {
             'UpArrow' { $cursor = ($cursor + $Items.Count) % ($Items.Count + 1) }
@@ -237,7 +272,7 @@ function Select-Multi([string]$Title, [string[]]$Items, [string[]]$Preselected) 
             'Q' { Stop-Kit 'Cancelled.' 1 }
             'Escape' { Stop-Kit 'Cancelled.' 1 }
             'Enter' {
-                if ($cursor -eq $confirmIndex) { return @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } }) }
+                if ($cursor -eq $confirmIndex) { Restore-SelectionCursor; return @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } }) }
                 $selected[$cursor] = -not $selected[$cursor]
             }
         }
@@ -247,13 +282,13 @@ function Select-One([string]$Title, [string[]]$Items) {
     $cursor = 0
     while ($true) {
         Clear-SelectionScreen
-        Write-Host $Title -ForegroundColor Cyan
-        Write-Host 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel' -ForegroundColor DarkGray
-        Write-Host ''
+        Write-SelLine $Title -ForegroundColor Cyan
+        Write-SelLine 'Up/Down or J/K: move  |  Enter: confirm  |  Q/Escape: cancel' -ForegroundColor DarkGray
+        Write-SelLine ''
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $mark = if ($i -eq $cursor) { '[x]' } else { '[ ]' }
             $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
-            Write-Host "$pointer $mark $($Items[$i])"
+            Write-SelLine "$pointer $mark $($Items[$i])"
         }
         $key = Read-SelectionKey
         switch ($key) {
@@ -263,7 +298,7 @@ function Select-One([string]$Title, [string[]]$Items) {
             'J' { $cursor = ($cursor + 1) % $Items.Count }
             'Q' { Stop-Kit 'Cancelled.' 1 }
             'Escape' { Stop-Kit 'Cancelled.' 1 }
-            'Enter' { return $cursor }
+            'Enter' { Restore-SelectionCursor; return $cursor }
         }
     }
 }
@@ -274,6 +309,13 @@ function Get-ProjectModuleDocument([string]$Name) {
     $match = [regex]::Match($text, $pattern)
     if (-not $match.Success) { Stop-Kit "Project module documentation not found: $Name" }
     return $match.Groups[1].Value.Trim()
+}
+
+function Get-PaneWidth {
+    $width = 96
+    if ($env:SDD_TERMINAL_WIDTH -match '^\d+$') { $width = [int]$env:SDD_TERMINAL_WIDTH }
+    else { try { if ([Console]::WindowWidth -gt 0) { $width = [Console]::WindowWidth - 2 } } catch {} }
+    return $width
 }
 
 function Write-WrappedModuleLine([string]$Text, [string]$Prefix = '  ', [ConsoleColor]$Color = [ConsoleColor]::Gray) {
@@ -291,24 +333,24 @@ function Write-WrappedModuleLine([string]$Text, [string]$Prefix = '  ', [Console
         }
         if ($remaining) { $words.Add($remaining) }
     }
-    if ($words.Count -eq 0) { Write-Host ''; return }
+    if ($words.Count -eq 0) { Write-SelLine ''; return }
     $line = ''
     foreach ($word in $words) {
         if ($line -and ($line.Length + 1 + $word.Length) -gt $available) {
-            Write-Host "$Prefix$line" -ForegroundColor $Color
+            Write-SelLine "$Prefix$line" -ForegroundColor $Color
             $line = $word
         } else { $line = if ($line) { "$line $word" } else { $word } }
     }
-    if ($line) { Write-Host "$Prefix$line" -ForegroundColor $Color }
+    if ($line) { Write-SelLine "$Prefix$line" -ForegroundColor $Color }
 }
 
 function Write-ProjectModuleDetails([string]$Name) {
-    Write-Host "Module: $Name" -ForegroundColor Cyan
+    Write-SelLine "Module: $Name" -ForegroundColor Cyan
     foreach ($line in (Get-ProjectModuleDocument $Name) -split '\r?\n') {
         $trimmed = $line.Trim()
-        if (-not $trimmed) { Write-Host ''; continue }
+        if (-not $trimmed) { Write-SelLine ''; continue }
         if ($trimmed.StartsWith('### ')) {
-            Write-Host ($trimmed.Substring(4) + ':') -ForegroundColor Yellow
+            Write-SelLine ($trimmed.Substring(4) + ':') -ForegroundColor Yellow
         } elseif ($trimmed.StartsWith('- ')) {
             Write-WrappedModuleLine $trimmed.Substring(2) '  - ' DarkGray
         } else {
@@ -317,57 +359,60 @@ function Write-ProjectModuleDetails([string]$Name) {
     }
 }
 
-function Select-ProjectModules([string[]]$Preselected) {
-    $items = @($ProjectModuleNames)
-    $selected = @($items | ForEach-Object { $Preselected -contains $_ })
+# Explanation on top, choices at the bottom. The explanation area has a fixed height so the choices never jump.
+function Select-WithDetails([string]$Title, [string[]]$Items, [string[]]$Preselected, [scriptblock]$Details, [string]$EmptyMessage, [string[]]$Notes = @()) {
+    $selected = @($Items | ForEach-Object { $Preselected -contains $_ })
     $cursor = 0
-    $confirmIndex = $items.Count
+    $confirmIndex = $Items.Count
+    $reviewBlock = {
+        param($Chosen)
+        Write-SelLine 'Review selection' -ForegroundColor Cyan
+        if ($Chosen.Count) { Write-WrappedModuleLine ($Chosen -join ', ') '  ' White }
+        else { Write-WrappedModuleLine $EmptyMessage '  ' Yellow }
+        Write-SelLine ''
+        Write-WrappedModuleLine 'Press Enter to continue, or move back to change the selection.' '  ' Gray
+    }
+
+    $height = (Get-PaneLines { & $reviewBlock $Items }).Count
+    foreach ($name in $Items) { $height = [Math]::Max($height, (Get-PaneLines { & $Details $name }).Count) }
+    $fixed = 1 + $Notes.Count + 1 + 1 + $Items.Count + 4
+    try { if (-not [Console]::IsOutputRedirected) { $height = [Math]::Max(4, [Math]::Min($height, [Console]::WindowHeight - $fixed - 1)) } } catch {}
 
     while ($true) {
         Clear-SelectionScreen
-        Write-Host 'Optional project modules' -ForegroundColor Cyan
-        Write-Host 'Up/Down or J/K: move  |  Enter/Space: select or deselect' -ForegroundColor DarkGray
-        Write-Host 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel' -ForegroundColor DarkGray
-        Write-Host ''
-
-        for ($i = 0; $i -lt $items.Count; $i++) {
+        Write-SelLine $Title -ForegroundColor Cyan
+        foreach ($note in $Notes) { Write-SelLine $note -ForegroundColor Yellow }
+        Write-SelLine ''
+        $chosen = @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } })
+        $pane = if ($cursor -eq $confirmIndex) { Get-PaneLines { & $reviewBlock $chosen } } else { Get-PaneLines { & $Details $Items[$cursor] } }
+        for ($row = 0; $row -lt $height; $row++) {
+            if ($row -lt $pane.Count) { Write-SelLine $pane[$row].Text -ForegroundColor $pane[$row].Color } else { Write-SelLine '' }
+        }
+        Write-SelLine ('-' * [Math]::Min(72, [Math]::Max(1, (Get-PaneWidth) - 1))) -ForegroundColor DarkGray
+        for ($i = 0; $i -lt $Items.Count; $i++) {
             $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
             $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
             $color = if ($i -eq $cursor) { [ConsoleColor]::White } else { [ConsoleColor]::Gray }
-            Write-Host "$pointer $mark $($items[$i])" -ForegroundColor $color
+            Write-SelLine "$pointer $mark $($Items[$i])" -ForegroundColor $color
         }
         $confirmPointer = if ($cursor -eq $confirmIndex) { '>' } else { ' ' }
         $confirmColor = if ($cursor -eq $confirmIndex) { [ConsoleColor]::Green } else { [ConsoleColor]::DarkGreen }
-        Write-Host ''
-        Write-Host "$confirmPointer [ Continue and confirm ]" -ForegroundColor $confirmColor
-        Write-Host ''
-        Write-Host ('-' * 72) -ForegroundColor DarkGray
-        if ($cursor -eq $confirmIndex) {
-            $chosen = @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } })
-            Write-Host 'Review selection' -ForegroundColor Cyan
-            if ($chosen.Count) { Write-WrappedModuleLine ($chosen -join ', ') '  ' White }
-            else { Write-WrappedModuleLine 'No optional modules. The installer will apply only the core and selected agent integration.' '  ' Yellow }
-            Write-Host ''
-            Write-WrappedModuleLine 'Press Enter to continue, or move back to change the selection.' '  ' Gray
-        } else {
-            Write-ProjectModuleDetails $items[$cursor]
-        }
+        Write-SelLine ''
+        Write-SelLine "$confirmPointer [ Continue and confirm ]" -ForegroundColor $confirmColor
+        Write-SelLine ''
+        Write-WrappedModuleLine 'Up/Down or J/K: move  |  Enter/Space: select or deselect  |  A: toggle all  |  Q/Escape: cancel' '' DarkGray
+        Write-WrappedModuleLine 'Move to "Continue and confirm" and press Enter when ready.' '' DarkGray
 
         $key = Read-SelectionKey
         switch ($key) {
-            'UpArrow' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
-            'DownArrow' { $cursor = ($cursor + 1) % ($items.Count + 1) }
-            'K' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
-            'J' { $cursor = ($cursor + 1) % ($items.Count + 1) }
-            'A' {
-                $selectAll = $selected -contains $false
-                for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll }
-            }
-            'Spacebar' { if ($cursor -lt $items.Count) { $selected[$cursor] = -not $selected[$cursor] } }
+            'UpArrow' { $cursor = ($cursor + $Items.Count) % ($Items.Count + 1) }
+            'DownArrow' { $cursor = ($cursor + 1) % ($Items.Count + 1) }
+            'K' { $cursor = ($cursor + $Items.Count) % ($Items.Count + 1) }
+            'J' { $cursor = ($cursor + 1) % ($Items.Count + 1) }
+            'A' { $selectAll = $selected -contains $false; for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll } }
+            'Spacebar' { if ($cursor -lt $Items.Count) { $selected[$cursor] = -not $selected[$cursor] } }
             'Enter' {
-                if ($cursor -eq $confirmIndex) {
-                    return @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } })
-                }
+                if ($cursor -eq $confirmIndex) { Restore-SelectionCursor; return @(for ($i = 0; $i -lt $Items.Count; $i++) { if ($selected[$i]) { $Items[$i] } }) }
                 $selected[$cursor] = -not $selected[$cursor]
             }
             'Q' { Stop-Kit 'Cancelled.' 1 }
@@ -376,6 +421,9 @@ function Select-ProjectModules([string[]]$Preselected) {
     }
 }
 
+function Select-ProjectModules([string[]]$Preselected) {
+    Select-WithDetails 'Optional project modules' @($ProjectModuleNames) $Preselected { param($n) Write-ProjectModuleDetails $n } 'No optional modules. The installer will apply only the core and selected agent integration.'
+}
 function Get-ArchitectureSkillDocument([string]$Name) {
     $catalog = Join-Path $Kit 'template/module-skills.md'
     $text = [IO.File]::ReadAllText($catalog)
@@ -386,68 +434,19 @@ function Get-ArchitectureSkillDocument([string]$Name) {
 }
 
 function Write-ArchitectureSkillDetails([string]$Name) {
-    Write-Host "Architecture skill: $Name" -ForegroundColor Cyan
+    Write-SelLine "Architecture skill: $Name" -ForegroundColor Cyan
     foreach ($line in (Get-ArchitectureSkillDocument $Name) -split '\r?\n') {
         $trimmed = $line.Trim()
-        if (-not $trimmed) { Write-Host ''; continue }
-        if ($trimmed.StartsWith('### ')) { Write-Host ($trimmed.Substring(4) + ':') -ForegroundColor Yellow }
+        if (-not $trimmed) { Write-SelLine ''; continue }
+        if ($trimmed.StartsWith('### ')) { Write-SelLine ($trimmed.Substring(4) + ':') -ForegroundColor Yellow }
         elseif ($trimmed.StartsWith('- ')) { Write-WrappedModuleLine $trimmed.Substring(2) '  - ' DarkGray }
         else { Write-WrappedModuleLine $trimmed '  ' Gray }
     }
 }
 
 function Select-ArchitectureSkills([string[]]$Preselected) {
-    $items = @('backend', 'frontend', 'mobile')
-    $selected = @($items | ForEach-Object { $Preselected -contains $_ })
-    $cursor = 0
-    $confirmIndex = $items.Count
-
-    while ($true) {
-        Clear-SelectionScreen
-        Write-Host 'Architecture module skills' -ForegroundColor Cyan
-        Write-Host 'clean-code is always installed and is not part of this selection.' -ForegroundColor Yellow
-        Write-Host 'Up/Down or J/K: move  |  Enter/Space: select or deselect' -ForegroundColor DarkGray
-        Write-Host 'Move to "Continue and confirm" and press Enter when ready.  A: toggle all  |  Q: cancel' -ForegroundColor DarkGray
-        Write-Host ''
-        for ($i = 0; $i -lt $items.Count; $i++) {
-            $pointer = if ($i -eq $cursor) { '>' } else { ' ' }
-            $mark = if ($selected[$i]) { '[x]' } else { '[ ]' }
-            $color = if ($i -eq $cursor) { [ConsoleColor]::White } else { [ConsoleColor]::Gray }
-            Write-Host "$pointer $mark $($items[$i])" -ForegroundColor $color
-        }
-        Write-Host ''
-        $confirmPointer = if ($cursor -eq $confirmIndex) { '>' } else { ' ' }
-        $confirmColor = if ($cursor -eq $confirmIndex) { [ConsoleColor]::Green } else { [ConsoleColor]::DarkGreen }
-        Write-Host "$confirmPointer [ Continue and confirm ]" -ForegroundColor $confirmColor
-        Write-Host ''
-        Write-Host ('-' * 72) -ForegroundColor DarkGray
-        if ($cursor -eq $confirmIndex) {
-            $chosen = @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } })
-            Write-Host 'Review selection' -ForegroundColor Cyan
-            if ($chosen.Count) { Write-WrappedModuleLine ($chosen -join ', ') '  ' White }
-            else { Write-WrappedModuleLine 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.' '  ' Yellow }
-            Write-Host ''
-            Write-WrappedModuleLine 'Press Enter to continue, or move back to change the selection.' '  ' Gray
-        } else { Write-ArchitectureSkillDetails $items[$cursor] }
-
-        $key = Read-SelectionKey
-        switch ($key) {
-            'UpArrow' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
-            'DownArrow' { $cursor = ($cursor + 1) % ($items.Count + 1) }
-            'K' { $cursor = ($cursor + $items.Count) % ($items.Count + 1) }
-            'J' { $cursor = ($cursor + 1) % ($items.Count + 1) }
-            'A' { $selectAll = $selected -contains $false; for ($i = 0; $i -lt $selected.Count; $i++) { $selected[$i] = $selectAll } }
-            'Spacebar' { if ($cursor -lt $items.Count) { $selected[$cursor] = -not $selected[$cursor] } }
-            'Enter' {
-                if ($cursor -eq $confirmIndex) { return @(for ($i = 0; $i -lt $items.Count; $i++) { if ($selected[$i]) { $items[$i] } }) }
-                $selected[$cursor] = -not $selected[$cursor]
-            }
-            'Q' { Stop-Kit 'Cancelled.' 1 }
-            'Escape' { Stop-Kit 'Cancelled.' 1 }
-        }
-    }
+    Select-WithDetails 'Architecture module skills' @('backend', 'frontend', 'mobile') $Preselected { param($n) Write-ArchitectureSkillDetails $n } 'No architecture module skill. clean-code and the Spec Kit workflow skills remain installed.' @('clean-code is always installed and is not part of this selection.')
 }
-
 function Get-NodeMajorVersion {
     $node = Get-Command node -ErrorAction SilentlyContinue
     if (-not $node) { return 0 }
@@ -493,11 +492,15 @@ function Install-LatestNodeLts {
 
 function Confirm-NodeForFullInstall([bool]$MayPrompt) {
     if ($InstallNode -and $SkipNode) { Stop-Kit 'Use either -InstallNode or -SkipNode, not both.' }
-    if ((Get-NodeMajorVersion) -ge 22 -or $SkipNode) { return }
+    if ($SkipNode) { return }
+    if ((Get-NodeMajorVersion) -ge 22) {
+        if ($MayPrompt -and -not $Json) { Write-Host "Node.js $(& node --version) is already installed (22+ is required). Nothing to install." }
+        return
+    }
     if ($InstallNode) { Install-LatestNodeLts; return }
     if (-not $MayPrompt) { return }
 
-    $choice = Select-One 'Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' @('yes', 'no, continue without Node.js')
+    $choice = Select-One 'Optional: Node.js 22+ runs walkthrough, diagram, table, and quality scripts. Install the latest Node.js LTS now?' @('yes', 'no, continue without Node.js')
     if ($choice -eq 0) { Install-LatestNodeLts }
     else { Write-Host 'Continuing without Node.js. The native installer and Markdown skills still work.' }
 }
@@ -518,7 +521,7 @@ function Write-ArchitectureSkillBrief([string]$Name) {
 
 function Resolve-ArchitectureSkills([bool]$MayPrompt) {
     if ($MayPrompt -and -not $ModuleSkillsExplicit) {
-        $script:ModuleSkills = @(Select-ArchitectureSkills $ArchitectureSkillNames)
+        $script:ModuleSkills = @(Select-ArchitectureSkills @())
     } elseif (-not $MayPrompt -and -not $ModuleSkillsExplicit) {
         $script:ModuleSkills = @($ArchitectureSkillNames)
     }
@@ -567,7 +570,7 @@ function Write-ProjectModuleBrief([string]$Name) {
 }
 function Resolve-ProjectModules([bool]$MayPrompt) {
     if ($MayPrompt -and -not $ProjectModulesExplicit) {
-        $picked = Select-ProjectModules @('commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
+        $picked = Select-ProjectModules @()
         $script:ProjectModules = @($picked)
     } elseif (-not $MayPrompt -and -not $ProjectModulesExplicit) {
         # Preserve the modules installed by automated full-install commands before modular selection existed.
@@ -736,7 +739,7 @@ if ($needAsk) {
                 $Project = if ($where -eq 0) { $here } else { Read-Host 'Folder of the repository' }
             }
             if ($Agent.Count -eq 0) {
-                $pickedAgents = Select-Multi 'Which agents should the full kit configure?' $AllAgents @('claude')
+                $pickedAgents = Select-Multi 'Which agents should the full kit configure?' $AllAgents @()
                 if ($pickedAgents.Count -eq 0) { Stop-Kit 'No agent selected.' 1 }
                 $Agent = @($pickedAgents)
             }
@@ -756,11 +759,12 @@ if ($needAsk) {
         }
     }
     if ($Agent.Count -eq 0) {
-        $picked = Select-Multi 'Which agents do you use?' ($AllAgents + @('agents')) @('claude')
+        $picked = Select-Multi 'Which agents do you use?' ($AllAgents + @('agents')) @()
         if ($picked.Count -eq 0) { Stop-Kit 'No agent selected.' 1 }
         $Agent = @($picked)
     }
     if ($Skills.Count -eq 0) {
+        Confirm-NodeForFullInstall $onlySkillsInteractive
         Resolve-ArchitectureSkills $onlySkillsInteractive
         $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
     }

@@ -255,7 +255,7 @@ test(
     const project = await tempProject();
     try {
       const down = '\u001b[B';
-      const input = `${down}\nk\nj\njj\nk\n`;
+      const input = `${down}\n\nk\n\njj\nj\nk\n`;
       const result = invoke(['-Project', project], { SDD_ALLOW_STDIN: '1' }, input);
       assert.equal(result.status, 0, result.stderr);
       await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
@@ -277,7 +277,7 @@ test(
     const project = await tempProject();
     try {
       const down = '\u001b[B';
-      const input = `\n${down}\n${down.repeat(6)}\n\n${down}\n${down.repeat(2)}\n`;
+      const input = `\n\n${down}\n${down.repeat(6)}\n${down.repeat(2)}\n${down}\n`;
       const result = invoke(['-Project', project], { SDD_ALLOW_STDIN: '1' }, input);
       assert.equal(result.status, 0, result.stderr);
       for (const agentRoot of ['.claude/skills', '.kiro/skills']) {
@@ -303,7 +303,7 @@ test(
   { skip: process.platform !== 'win32' },
   async () => {
     const down = '\u001b[B';
-    for (const input of [`${down}\nk\n\u001b`, `${down}\nk\n`]) {
+    for (const input of [`${down}\n\nk\n\u001b`, `${down}\n\nk\n`]) {
       const project = await tempProject();
       try {
         const result = invoke(['-Project', project], { SDD_ALLOW_STDIN: '1' }, input);
@@ -327,7 +327,7 @@ test(
       const result = invoke(
         ['-Project', project],
         { SDD_ALLOW_STDIN: '1', SDD_TERMINAL_WIDTH: '32' },
-        `${down}\nk\nq`,
+        `${down}\n\nk\nq`,
       );
       assert.equal(result.status, 1);
       const plain = result.stdout.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
