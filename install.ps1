@@ -521,7 +521,7 @@ function Write-ArchitectureSkillBrief([string]$Name) {
 
 function Resolve-ArchitectureSkills([bool]$MayPrompt) {
     if ($MayPrompt -and -not $ModuleSkillsExplicit) {
-        $script:ModuleSkills = @(Select-ArchitectureSkills $ArchitectureSkillNames)
+        $script:ModuleSkills = @(Select-ArchitectureSkills @())
     } elseif (-not $MayPrompt -and -not $ModuleSkillsExplicit) {
         $script:ModuleSkills = @($ArchitectureSkillNames)
     }
@@ -570,7 +570,7 @@ function Write-ProjectModuleBrief([string]$Name) {
 }
 function Resolve-ProjectModules([bool]$MayPrompt) {
     if ($MayPrompt -and -not $ProjectModulesExplicit) {
-        $picked = Select-ProjectModules @('commit-message', 'pre-commit', 'pre-push', 'github-issues', 'github-pr', 'adr', 'boundaries')
+        $picked = Select-ProjectModules @()
         $script:ProjectModules = @($picked)
     } elseif (-not $MayPrompt -and -not $ProjectModulesExplicit) {
         # Preserve the modules installed by automated full-install commands before modular selection existed.
@@ -739,7 +739,7 @@ if ($needAsk) {
                 $Project = if ($where -eq 0) { $here } else { Read-Host 'Folder of the repository' }
             }
             if ($Agent.Count -eq 0) {
-                $pickedAgents = Select-Multi 'Which agents should the full kit configure?' $AllAgents @('claude')
+                $pickedAgents = Select-Multi 'Which agents should the full kit configure?' $AllAgents @()
                 if ($pickedAgents.Count -eq 0) { Stop-Kit 'No agent selected.' 1 }
                 $Agent = @($pickedAgents)
             }
@@ -759,7 +759,7 @@ if ($needAsk) {
         }
     }
     if ($Agent.Count -eq 0) {
-        $picked = Select-Multi 'Which agents do you use?' ($AllAgents + @('agents')) @('claude')
+        $picked = Select-Multi 'Which agents do you use?' ($AllAgents + @('agents')) @()
         if ($picked.Count -eq 0) { Stop-Kit 'No agent selected.' 1 }
         $Agent = @($picked)
     }

@@ -362,7 +362,7 @@ confirm_node_for_full_install() { # 1 allows an interactive prompt; 0 only honor
 resolve_architecture_skills() { # 1 allows interactive prompt; 0 preserves automation defaults
   local may_prompt="$1" raw name canonical out=""
   if [ "$may_prompt" -eq 1 ] && [ "$MODULE_SKILLS_SET" -eq 0 ]; then
-    MODULE_SKILLS="$(select_architecture_skills 'backend frontend mobile')" || exit $?
+    MODULE_SKILLS="$(select_architecture_skills '')" || exit $?
   elif [ "$may_prompt" -eq 0 ] && [ "$MODULE_SKILLS_SET" -eq 0 ]; then
     MODULE_SKILLS='backend frontend mobile'
   fi
@@ -390,7 +390,7 @@ resolve_architecture_skills() { # 1 allows interactive prompt; 0 preserves autom
 resolve_project_modules() { # 1 allows an interactive prompt; 0 validates automation
   local may_prompt="$1" raw module expanded out=""
   if [ "$may_prompt" -eq 1 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
-    PROJECT_MODULES="$(select_project_modules 'commit-message pre-commit pre-push github-issues github-pr adr boundaries')" || exit $?
+    PROJECT_MODULES="$(select_project_modules '')" || exit $?
   elif [ "$may_prompt" -eq 0 ] && [ "$PROJECT_MODULES_SET" -eq 0 ]; then
     # Preserve the modules installed by automated full-install commands before modular selection existed.
     PROJECT_MODULES='commit-message pre-commit pre-push github-issues github-pr adr boundaries'
@@ -610,7 +610,7 @@ if [ $NEED_ASK -eq 1 ]; then
           case "$where" in this_folder*) PROJECT="$PWD";; *) printf 'Folder of the repository: ' >&2; IFS= read -r PROJECT <&"$INPUT_FD";; esac
         fi
         if [ -z "$AGENT" ]; then
-          PICKED="$(select_multi 'Which agents should the full kit configure?' "$ALL_AGENTS" 'claude')" || exit $?
+          PICKED="$(select_multi 'Which agents should the full kit configure?' "$ALL_AGENTS" '')" || exit $?
           [ -n "$PICKED" ] || die 'No agent selected.' 1
           AGENT="$(printf '%s' "$PICKED" | tr ' ' ',')"
         fi
@@ -629,7 +629,7 @@ if [ $NEED_ASK -eq 1 ]; then
     esac
   fi
   if [ -z "$AGENT" ]; then
-    PICKED="$(select_multi "Which agents do you use?" "$ALL_AGENTS agents" "claude")" || exit $?
+    PICKED="$(select_multi "Which agents do you use?" "$ALL_AGENTS agents" "")" || exit $?
     AGENT="$(printf '%s' "$PICKED" | tr ' ' ',')"
     [ -n "$AGENT" ] || die "No agent selected." 1
   fi

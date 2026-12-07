@@ -212,7 +212,7 @@ test('Bash interactive module selector uses Enter to toggle and explicit confirm
   const project = await tempProject('sdd interactive ');
   try {
     const down = '\u001b[B';
-    const input = `${down}\n${down}\n${down.repeat(5)}\n${down.repeat(3)}\n\n${down.repeat(8)}\n`;
+    const input = `${down}\n\n${down}\n${down.repeat(5)}\n${down.repeat(3)}\n\n${down}\n${down.repeat(7)}\n`;
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1' },
@@ -239,7 +239,7 @@ test('Bash only-skills flow derives baseline and architecture skills without a g
   const project = await tempProject('sdd only skills ');
   try {
     const down = '\u001b[B';
-    const input = `\n${down}\n${down.repeat(6)}\n\n${down}\n${down.repeat(2)}\n`;
+    const input = `\n\n${down}\n${down.repeat(6)}\n${down.repeat(2)}\n${down}\n`;
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1' },
@@ -267,7 +267,7 @@ test('Bash interactive selector supports J/K and selecting two architecture skil
   const project = await tempProject('sdd keyboard ');
   try {
     const down = '\u001b[B';
-    const input = `${down}\nk\nj\njj\nk\n`;
+    const input = `${down}\n\nk\n\njj\nj\nk\n`;
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1' },
@@ -285,7 +285,7 @@ test('Bash interactive selector supports J/K and selecting two architecture skil
 
 test('Bash interactive selector cancels on Escape and truncated input', { skip: !available }, async () => {
   const down = '\u001b[B';
-  for (const input of [`${down}\nk\n\u001b`, `${down}\nk\n`]) {
+  for (const input of [`${down}\n\nk\n\u001b`, `${down}\n\nk\n`]) {
     const project = await tempProject('sdd cancel ');
     try {
       const result = run('bash', [script, '--project', project], {
@@ -309,7 +309,7 @@ test('Bash details wrap to a narrow terminal width', { skip: !available }, async
     const result = run('bash', [script, '--project', project], {
       cwd: root,
       env: { ...process.env, SDD_ALLOW_STDIN: '1', SDD_TERMINAL_WIDTH: '32' },
-      input: `${down}\nk\nq`,
+      input: `${down}\n\nk\nq`,
     });
     assert.equal(result.status, 1);
     const plain = result.stderr.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
