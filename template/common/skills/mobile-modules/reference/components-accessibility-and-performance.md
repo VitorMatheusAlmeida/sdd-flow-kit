@@ -28,6 +28,18 @@ A screen reader user walks the same journey as everyone else: a button without a
 - Never rely only on colour, gesture, vibration or sound.
 - **Camera journeys** offer a non-camera alternative and an announced result; the raw scanned payload is never read aloud (MM-06.7).
 
+## Journey UX review
+
+Architecture and accessibility do not prove that a person can find or learn a journey. Before fixing navigation or a critical flow:
+
+- run a **cognitive walkthrough** with a cross-functional group: at each step ask whether a first-time user has the goal, finds the action, understands it and sees useful feedback;
+- run **tree testing** when labels, destinations or navigation hierarchy change;
+- observe representative people doing realistic tasks; record completion without help, time, error, recovery, abandonment and first destination;
+- test interruption (background, app restart, network loss), return and cancellation; a journey that only works straight through is incomplete;
+- measure each critical task separately. An aggregate success rate must not hide a bad checkout, login or staff operation (MM-06.9).
+
+These methods evaluate product intent; they do not authorize a product decision. Tabs, labels, targets and time budgets belong in the spec after evidence.
+
 ## Performance
 
 - **Baseline before optimising,** on a **release build** and **representative devices**, including a modest Android: cold start, dropped frames, JS and UI thread load, memory, database time, image cost, network and battery.
@@ -66,6 +78,7 @@ export function LessonRow({ title, durationLabel, completed, onComplete, pending
 - MM-06.6 font scaling is not disabled and layouts survive large sizes;
 - MM-06.7 camera journeys have an alternative and never read the raw payload aloud;
 - MM-06.8 performance claims come from a release-build baseline on representative devices;
+- MM-06.9 each critical journey is inspected for learnability and tested as a realistic task, with per-task measures;
 - MM-02.3 `ui` does not fetch data.
 
 ## Sources
@@ -74,3 +87,7 @@ export function LessonRow({ title, durationLabel, completed, onComplete, pending
 - [Apple HIG, accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)
 - [Android accessibility](https://developer.android.com/guide/topics/ui/accessibility/apps)
 - [React Native performance](https://reactnative.dev/docs/performance)
+- [Nielsen Norman Group: cognitive walkthroughs](https://www.nngroup.com/articles/cognitive-walkthroughs/)
+- [Nielsen Norman Group: tree testing](https://www.nngroup.com/articles/tree-testing/)
+- [Nielsen Norman Group: usability](https://www.nngroup.com/articles/usability-101-introduction-to-usability/)
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/)

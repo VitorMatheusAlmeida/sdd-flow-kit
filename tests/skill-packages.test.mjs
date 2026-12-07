@@ -41,6 +41,24 @@ test('dependency graph is one-way and canonical packages have no sibling depende
   assert.equal(dirs.includes('modulos-backend'), false);
 });
 
+test('UI and UX guidance covers journey learning, accessibility and operational use', async () => {
+  const guide = await readFile(path.join(root, 'UI-UX-GUIDE.md'), 'utf8');
+  for (const term of [
+    'cognitive walkthrough',
+    'tree testing',
+    'representative people',
+    'VoiceOver',
+    'TalkBack',
+    'Staff and high-pressure operations',
+    'Definition of done',
+  ]) assert.match(guide, new RegExp(term, 'i'));
+
+  const frontend = await readFile(path.join(skillsRoot, 'frontend-modules/reference/review-checklist.md'), 'utf8');
+  const mobile = await readFile(path.join(skillsRoot, 'mobile-modules/reference/review-checklist.md'), 'utf8');
+  assert.match(frontend, /FM-011.*cognitive walkthrough/);
+  assert.match(mobile, /MM-06\.9.*cognitive walkthrough/);
+});
+
 test('feature packages use English construction and stable review indexes', async () => {
   const forbidden = /\b(não|deve|dados|usuário|segurança|privacidade|exemplo|módulo)\b/i;
   for (const pkg of packages) {

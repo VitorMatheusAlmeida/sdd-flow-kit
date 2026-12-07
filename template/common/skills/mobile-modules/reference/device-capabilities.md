@@ -82,6 +82,7 @@ export const secureStorage: SecureStorage = {
 ## Sources
 
 - [Android permissions: explaining access](https://developer.android.com/training/permissions/explaining-access)
+- [Android notification runtime permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
 - [Expo Camera](https://docs.expo.dev/versions/latest/sdk/camera/)
 - [Expo Notifications](https://docs.expo.dev/versions/latest/sdk/notifications/)
 - [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/)

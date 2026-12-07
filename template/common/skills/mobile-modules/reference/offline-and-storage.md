@@ -17,7 +17,7 @@ Cached data has expiry but no migration, no per-account separation, no transacti
 - **Logout and account switch erase** the account's data, keys and files (MM-08.5). The logout is composed in a `feature` (it touches several scopes).
 - **Sync applies removals in one transaction** (MM-08.6). Push may hint at a sync; it never proves a revocation.
 - **Offline writes have their own design or do not exist** (MM-08.7). The design names: an outbox per account, an idempotency key per operation, the conflict rule decided by the API, a visible pending state and what happens to pending items at logout. Without it, the action is disabled or fails closed with an explanation.
-- **User control** (MM-08.8): the UI shows what is available offline, the size before a large download, and allows manual removal.
+- **User control** (MM-08.8): the UI shows what is available offline, the size before a large download, progress, cancel/retry, the last successful sync and manual removal. A partial file is never labelled ready; background sync does not block valid saved content.
 - **No automatic export** of protected content to Photos, Downloads or other public areas (MM-08.9).
 - **Local database migrations** are additive, so an OTA rollback still opens the database (MM-09.7).
 
@@ -60,3 +60,4 @@ export interface LocalDatabase {
 - [Expo SQLite](https://docs.expo.dev/versions/latest/sdk/sqlite/)
 - [Expo FileSystem](https://docs.expo.dev/versions/latest/sdk/filesystem/)
 - [Android Auto Backup](https://developer.android.com/identity/data/autobackup)
+- [Android: build an offline-first app](https://developer.android.com/topic/architecture/data-layer/offline-first)

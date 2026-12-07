@@ -14,3 +14,4 @@ Levels: **S** static, **C** component, **I** integration, **E** end-to-end, **O*
 | FM-008 | Production bundles meet recorded performance budgets measured with field or lab data. | O |
 | FM-009 | API and route changes are compatible and release rollback is tested. | I, E |
 | FM-010 | Dependencies and client-exposed configuration are reviewed for supply-chain and secret risk. | S |
+| FM-011 | Navigation and each critical journey have a cognitive walkthrough and realistic task test, with per-task completion, time, error, recovery and abandonment. | E |

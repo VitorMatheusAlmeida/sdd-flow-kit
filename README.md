@@ -22,7 +22,8 @@ The kit includes:
 - **Table diagrams** per feature (`speckit-tables`): one `tabelas.planejado.dbml` to paste into [dbdiagram.io](https://dbdiagram.io), with only the tables of the spec as they will be (new and changed), the tables they reference and the enums they use, so it opens on its own. A checker lists what changes against the current schema; your edits made in dbdiagram are judged before they are kept.
 - **Findings menu** after every analysis (`speckit-triage`): `/speckit-analyze` ends in a selectable menu, one question per finding, explaining what is wrong and why it matters, with the solution options (recommended first); the chosen ones are applied to the feature artifacts.
 - **Flow walkthroughs** (`flow-walkthrough`): a manual test battery with fixes for each journey — 18 points per screen and route, a matrix generated from the code, scans of code, API, security, accounts and screens, captures at every viewport, and a second round before the PR.
-- **Code-quality skills**: `clean-code`, `backend-modules` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, release; review items `MM-01`..`MM-10`) — the three architecture skills never depend on one another; each uses `clean-code` as its only skill baseline — and `code-analyze` (reviews bugs and flow problems against `clean-code` plus only the architecture skills installed for that repository).
+- **UI and UX workflow**: [`UI-UX-GUIDE.md`](UI-UX-GUIDE.md) explains the complete path from user outcome to flowchart, cognitive walkthrough, tree testing, realistic task test, implementation, accessibility evidence, staff simulation, and second walkthrough. It distinguishes product decisions from reusable engineering rules.
+- **Code-quality skills**: `clean-code`, `backend-modules` (NestJS + Prisma module structure, cross-module writes, queries, cache, queues and security), `frontend-modules` (React + Next.js App Router: scope × type, boundaries, contract generated from OpenAPI, data and URL state, security, journey learnability and task evidence), `mobile-modules` (React Native + Expo for iOS and Android: scope × type with domain-free device drivers, boundaries, types generated from OpenAPI, navigation and links, offline, device capabilities, security, journey learnability, accessibility and release; review items `MM-01`..`MM-10`) — the three architecture skills never depend on one another; each uses `clean-code` as its only skill baseline — and `code-analyze` (reviews bugs and flow problems against `clean-code` plus only the architecture skills installed for that repository).
 - **Selectable project hygiene**: independent modules for ADRs, Prettier-on-staged-files, Conventional Commit messages, a repository-owned pre-push gate, GitHub issue/PR templates, architecture boundaries, and PR diff hygiene.
 
 Every project fact has one owner: what the code, the seed or an env file already states is read from there, and `sdd.config.json` holds only what no other file owns. No skill hard-codes a path, an account or a rule of your project.
@@ -45,6 +46,12 @@ Every project fact has one owner: what the code, the seed or an env file already
 /speckit-converge ◄─ recommended ──── absorb your edits to fluxos.drawio and tabelas.planejado.dbml (judged, not blindly applied)
 walkthrough R## ──► flow-walkthrough: matrix-R##.md, scans, captures, fixes, second round ─► PR on request
 ```
+
+## Design UI and UX
+
+Start with the user outcome, not a screen. Define the journey in the spec, draw every action/decision/error with `/speckit-flows`, inspect learnability before implementation, then observe representative users performing realistic tasks. Accessibility, interruption, recovery, offline behavior, and high-pressure staff conditions are part of the journey rather than a final visual review.
+
+Use [`UI-UX-GUIDE.md`](UI-UX-GUIDE.md) for the step-by-step method, tools, evidence form, web/mobile checklists, common failures, and definition of done. The reusable rules are also embedded in `frontend-modules` and `mobile-modules`, so installed agents apply them while planning, implementing, and reviewing.
 
 ## What is in the repository
 

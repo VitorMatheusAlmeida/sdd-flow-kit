@@ -71,6 +71,7 @@ A review walks this checklist **item by item** and cites the ID and the piece th
 - [ ] **MM-06.6** Font scaling is not disabled and layouts survive large sizes.
 - [ ] **MM-06.7** Camera journeys have a non-camera alternative and never read the raw payload aloud.
 - [ ] **MM-06.8** Performance claims come from a release-build baseline on representative devices.
+- [ ] **MM-06.9** Each critical journey has a cognitive walkthrough and realistic task test, with completion, time, error, recovery and abandonment measured separately.
 
 ## MM-07 Security and device — `security.md`, `device-capabilities.md`
 
@@ -95,7 +96,7 @@ A review walks this checklist **item by item** and cites the ID and the piece th
 - [ ] **MM-08.5** Logout and account switch erase everything of the account.
 - [ ] **MM-08.6** Sync removes revoked items in one transaction.
 - [ ] **MM-08.7** Offline writes exist only with their own design; otherwise they fail closed. Violation: a queue without idempotency key.
-- [ ] **MM-08.8** The UI indicates what is offline, sizes large downloads and allows manual removal.
+- [ ] **MM-08.8** The UI indicates what is offline, sizes large downloads, shows progress/cancel/retry and last sync, and allows manual removal.
 - [ ] **MM-08.9** No automatic export to a public area.
 
 ## MM-09 Push, updates and stores — `device-capabilities.md`, `testing-and-release.md`

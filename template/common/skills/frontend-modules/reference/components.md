@@ -40,6 +40,18 @@ No `className="bg-green-500"` in the page, no hex in the component.
 - visible focus, logical tab order, a dialog traps and returns focus;
 - an icon on its own has an accessible name (`aria-label`); contrast through theme tokens.
 
+### Journey review before implementation
+
+A component checklist does not prove that people can find or learn the journey. When a feature changes navigation or a critical task:
+
+- use a cognitive walkthrough to check whether a first-time user has the goal, finds the next action, understands it and sees useful feedback;
+- use tree testing for labels and hierarchy;
+- observe representative users doing realistic tasks and record completion without help, time, error, recovery and abandonment;
+- test back, cancel, refresh, lost network and return after authentication;
+- measure each task separately instead of hiding one bad journey in an aggregate rate.
+
+These methods find UX problems; the spec remains the owner of product decisions.
+
 ### Performance only with measurement
 
 Long lists paginate in the backend. `memo`, `useMemo` and `useCallback` come in when the React Profiler shows rendering that hurts. Images with `next/image`. A heavy library used on one screen only comes in through a dynamic import.
@@ -59,8 +71,12 @@ Long lists paginate in the backend. `memo`, `useMemo` and `useCallback` come in 
 - [ ] Fields with labels, actions as `button`, visible focus, keyboard working, icons with accessible names?
 - [ ] Render optimization only with a Profiler measurement?
 - [ ] Pure functions and schemas have tests; composition hooks have tests with a stubbed API?
+- [ ] Navigation and critical tasks had a cognitive walkthrough and realistic task test, with measures per journey?
 
 ## 5. Cross-links
 
 - Visual intent (hierarchy, typography, rhythm): skill `frontend-design:frontend-design`.
 - One-thing functions, names: `../../clean-code/`.
+- [Nielsen Norman Group: cognitive walkthroughs](https://www.nngroup.com/articles/cognitive-walkthroughs/).
+- [Nielsen Norman Group: tree testing](https://www.nngroup.com/articles/tree-testing/).
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/).
