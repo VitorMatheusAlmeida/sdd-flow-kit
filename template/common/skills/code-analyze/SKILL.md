@@ -27,16 +27,17 @@ The bar is the installed skills, never the surrounding code: `clean-code` always
 2. **Read whole files, not only the diff.** State, lifecycle, side effects, error paths and the boundary between layers only show in the complete file — and in the caller.
 3. **Read the intention:** spec, contract, the flow's scripts and flowchart, issue, commit messages and PR description. Each is a promise; the code must keep it.
 4. **Hunt bugs** (section 2), **flow problems** (section 3) and **inconsistencies** (section 4), in that order.
-5. **Measure against the installed bar** for what changed. First inventory which sibling skill packages exist. Apply `clean-code` to any code, then open only applicable installed architecture skills:
+5. **Run the deletion and necessity pass before praising additions.** For every package, layer, wrapper, script, check, generated artifact, catalogue, ratchet and parallel model touched or added, identify its current consumer, owner, run path and the simpler platform/framework option. Inventory nearby unused dependencies and dead files. A manual-only validator or a script with no recurrent caller is a finding; so is retaining two solutions for one concern without evidence.
+6. **Measure against the installed bar** for what changed. First inventory which sibling skill packages exist. Apply `clean-code` to any code, then open only applicable installed architecture skills:
    - backend, when installed → `backend-modules`, with `cross-module-writes.md`, `personal-data.md` and `security.md`;
    - frontend, when installed → `frontend-modules`, with `boundaries.md`, `contract.md`, `urls-and-routes.md` and `security.md`;
    - mobile, when installed → `mobile-modules`, with `boundaries.md`, `contract.md`, `security.md`, `offline-and-storage.md` and `review-checklist.md`;
    - screens → the screen points of `flow-walkthrough`, and the configured design skill for visual intent.
 
    Skip a domain section when its architecture skill is absent. Do not report the absence itself as a finding: module-skill installation follows repository scope.
-6. **Confirm before stating.** Follow the data: where it comes from, where it passes, where it is written. Library behaviour is checked in its documentation or its code (`node_modules`). Run the test when you can. Without confirmation, write "worth testing", never "it is broken".
-7. **New or pre-existing?** A problem that already existed is cited, but only blocks if the PR makes it worse or depends on it.
-8. **Classify** (section 5) and say explicitly what blocks the merge.
+7. **Confirm before stating.** Follow the data: where it comes from, where it passes, where it is written. Library behaviour is checked in its documentation or its code (`node_modules`). Run the test when you can. Without confirmation, write "worth testing", never "it is broken".
+8. **New or pre-existing?** A problem that already existed is cited, but only blocks if the PR makes it worse or depends on it.
+9. **Classify** (section 5) and say explicitly what blocks the merge.
 
 ## 2. Bugs — where to look
 

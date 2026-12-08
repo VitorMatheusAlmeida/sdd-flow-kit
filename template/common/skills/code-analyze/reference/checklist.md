@@ -55,6 +55,8 @@ Use the axes the diff touches. Each item that fails becomes a point with a prior
 - [ ] Third party wrapped behind an interface of ours; the third party's type does not cross a public signature? → `boundaries.md`
 - [ ] A design pattern only with a present problem; was the simple alternative compared? → `design-patterns.md`
 - [ ] A new dependency with a written reason (platform, framework and what is installed did not solve it); a layer or abstraction with a present problem? → `complexity-and-dependencies.md`
+- [ ] Was there a deletion-first pass: unused package/file/script/check/adapter removed; one implementation per concern; replacement removed the old path? → `complexity-and-dependencies.md`
+- [ ] Does every retained script/check run in the team's existing routine, with a caller and owner; does every layer/generated artifact have a current consumer and owned policy? → `complexity-and-dependencies.md`
 - [ ] Structure change separated from behaviour change, with a test pinning the behaviour first? → `refactoring.md`
 
 ## Tests — `clean-code` + `backend-modules`

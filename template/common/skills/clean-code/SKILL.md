@@ -20,6 +20,8 @@ Apply law and safety obligations first, then explicit requirements, repository d
 - Make intent visible through precise names and small, cohesive units.
 - Validate untrusted input at its trust boundary and keep failure paths explicit.
 - Add dependencies only for a demonstrated need after checking maintained built-ins and existing dependencies.
+- Run a deletion-first pass on the touched area: remove unused dependencies, files, scripts, wrappers, generated artifacts and duplicate solutions; retained machinery needs a current consumer, owner and routine run path.
+- A check that only works when someone remembers a special command is not protection. Put it in the existing CI/test routine or do not add it.
 - Wrap a third party only when the wrapper creates a stable policy boundary, narrows an unstable API, supports substitution, or centralizes security. Do not create pass-through wrappers.
 - Test observable behavior at the cheapest reliable level. Keep tests deterministic and independent.
 - Refactor in small behavior-preserving steps behind tests.
