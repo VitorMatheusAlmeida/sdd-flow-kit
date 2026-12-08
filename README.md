@@ -30,20 +30,20 @@ Every project fact has one owner: what the code, the seed or an env file already
 
 ## How it fits together
 
-`/speckit-flows` and `/speckit-tables` are optional but recommended, like `/speckit-clarify`: the spec-kit hooks suggest them at the right point of the cycle, and they run only when you invoke them. Skip one only when the feature has nothing for it (no journeys, no tables). `/speckit-triage` is the exception: it runs automatically after every `/speckit-analyze`.
+`/speckit-flows`, `/speckit-tables` and `/speckit-clarify` are conditional tools, not routine ceremony. The command that has enough context suggests one only when it applies: flows for a user-facing journey/screen/navigation change; tables for persisted schema changes; clarify for material ambiguity. An existing `fluxos.drawio` or `tabelas.planejado.dbml` is updated when later work changes it. `/speckit-triage` is the exception: it runs automatically after every `/speckit-analyze`.
 
 ```text
 /speckit-specify ─► spec.md (flows, preserved behaviour for refactors)
 /speckit-plan ────► plan.md, data-model, contracts
-                    └─ recommended ─► /speckit-tables ─► tabelas.planejado.dbml (dbdiagram)
-                                    └ /speckit-flows ──► fluxos.drawio + roteiros/R##-*.md
+                    └─ if schema changes ─► /speckit-tables ─► tabelas.planejado.dbml (dbdiagram)
+                    └─ if journey changes► /speckit-flows ──► fluxos.drawio + roteiros/R##-*.md
 /speckit-tasks ───► tasks.md
-                    └─ recommended ─► /speckit-flows ──► one "walkthrough of R##" task per script
+                    └─ if flow exists/needed ─► /speckit-flows ─► UX gates + one walkthrough task per script
 /speckit-analyze ─► findings report
                     └─ automatic ───► /speckit-triage ─► one question per finding, chosen fixes applied
 /speckit-implement► code
-                    └─ recommended ─► /speckit-tables ─► planned file checked against the real schema
-/speckit-converge ◄─ recommended ──── absorb your edits to fluxos.drawio and tabelas.planejado.dbml (judged, not blindly applied)
+                    └─ if planned table file exists and schema changed ─► /speckit-tables
+/speckit-converge ◄─ if artifacts exist ─── absorb your edits to fluxos.drawio/tabelas.planejado.dbml
 walkthrough R## ──► flow-walkthrough: matrix-R##.md, scans, captures, fixes, second round ─► PR on request
 ```
 

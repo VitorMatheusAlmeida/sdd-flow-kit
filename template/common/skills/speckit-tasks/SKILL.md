@@ -145,6 +145,7 @@ Output path to generated tasks.md and summary:
 - Independent test criteria for each story
 - Suggested MVP scope (typically just User Story 1)
 - Format validation: Confirm ALL tasks follow the checklist format (checkbox, ID, labels, file paths)
+- Recommend `/speckit-flows` only when `fluxos.drawio` exists and needs task synchronization, or when the generated tasks create/change screens, navigation or a multi-step user journey and no flow artifact exists yet. Do not mention it for backend-only, schema-only, tooling, CI, documentation or refactor tasks with no user journey.
 
 Context for task generation: $ARGUMENTS
 

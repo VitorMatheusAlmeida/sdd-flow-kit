@@ -118,6 +118,22 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated artifacts.
 
+### Conditional next commands
+
+Recommend these only when the completed design proves they apply; otherwise do not mention them:
+
+- **`/speckit-flows`**: recommend when the feature creates or changes a user-facing journey,
+  screen, global/role navigation, back/cancel/resume behaviour, or a multi-step interaction whose
+  decisions/errors need a walkthrough. Do not recommend for backend-only contracts, scripts,
+  refactors, CI/tooling, documentation, or a route change with no screen/journey effect.
+- **`/speckit-tables`**: recommend when the final design adds or changes persisted database tables,
+  columns, relations, constraints or enums. Do not recommend for read-only query changes, DTOs,
+  API documentation, in-memory state, file formats or features with no schema change.
+
+If applicability is uncertain, state the concrete evidence that is missing instead of recommending
+both commands by default. Existing `fluxos.drawio` or `tabelas.planejado.dbml` is evidence that the
+corresponding command applies for an update.
+
 ## Phases
 
 ### Phase 0: Outline & Research

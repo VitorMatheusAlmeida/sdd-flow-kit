@@ -1,6 +1,6 @@
 ---
 name: 'speckit-tables'
-description: 'Writes and maintains the feature tabelas.planejado.dbml, to paste into dbdiagram.io: only the tables of the spec being worked on, as they will be after it (new and changed), plus the tables they reference and the enums they use, so the file opens on its own. Optional but recommended, like /speckit-clarify: run /speckit-tables after /speckit-plan, after /speckit-implement and before /speckit-converge (the spec-kit hooks suggest it at those points; it runs only when invoked).'
+description: 'Writes and maintains the feature tabelas.planejado.dbml, to paste into dbdiagram.io: only when the feature adds or changes persisted tables, columns, relations, constraints or enums; includes referenced tables and enums so the file opens on its own. Also updates an existing planned file after implementation or before convergence when the schema it represents changed. Do not recommend or run it for features with no persisted schema change.'
 compatibility: 'Requires spec-kit project structure (.specify/), node and the Prisma DBML generator (dbml/schema.dbml)'
 metadata:
   author: 'sdd-flow-kit'

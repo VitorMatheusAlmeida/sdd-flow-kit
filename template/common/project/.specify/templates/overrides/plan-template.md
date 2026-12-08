@@ -55,16 +55,16 @@ specs/[###-feature]/
 ├── data-model.md        # Phase 1 output (/speckit-plan command)
 ├── quickstart.md        # Phase 1 output (/speckit-plan command)
 ├── contracts/           # Phase 1 output (/speckit-plan command)
-├── fluxos.drawio        # /speckit-flows (optional, recommended): detailed decision flowchart, editable
-├── roteiros/            # /speckit-flows (optional, recommended): README.md + R##-*.md (walkthrough scripts)
-├── tabelas.planejado.dbml # /speckit-tables (optional, recommended): the tables of the spec, to paste into dbdiagram.io
+├── fluxos.drawio        # /speckit-flows (when the feature changes a journey/screen/navigation): detailed decision flowchart, editable
+├── roteiros/            # /speckit-flows (same condition): README.md + R##-*.md (walkthrough scripts)
+├── tabelas.planejado.dbml # /speckit-tables (when persisted schema changes): the tables of the spec, to paste into dbdiagram.io
 └── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
 ```
 
 ### Flows, Walkthroughs and Tables
 
 <!--
-  sdd-flow-kit override. Filled when /speckit-tables and /speckit-flows are run (optional but recommended right after the plan; the after_plan hooks suggest them), in the project language (`project.locale` in sdd.config.json).
+  sdd-flow-kit override. Filled only when applicable: /speckit-flows for a user-facing journey/screen/navigation change; /speckit-tables for new or changed persisted tables, relations, constraints or enums. The plan completion report recommends only the applicable command, in the project language (`project.locale` in sdd.config.json).
   List only the summary; the detail lives in the files.
 -->
 
