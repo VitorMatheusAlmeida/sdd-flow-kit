@@ -14,5 +14,8 @@ Verification levels: **S** static inspection, **U** unit test, **I** integration
 | CC-008 | Refactoring is behavior-preserving, scoped, and protected by tests. | U, R |
 | CC-009 | Logs, fixtures, comments, and history contain no credentials or personal data. | S, R |
 | CC-010 | Exceptions to this baseline cite a requirement or repository decision and a review condition. | S, R |
+| CC-011 | The touched area was inventoried for unused dependencies, files, scripts, wrappers and duplicate solutions; each was removed or has a tracked owner and reason. | S, R |
+| CC-012 | Every new check runs in the existing CI/test routine; every retained script has a recurrent caller, owner and frequency. | S, R |
+| CC-013 | Every new layer, generated artifact or parallel model has a current consumer and owns policy that a simpler option cannot express. | S, U, R |
 
 A blocking finding must include location, rule ID, evidence, impact, minimum fix, and validation.

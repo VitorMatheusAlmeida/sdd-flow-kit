@@ -63,6 +63,20 @@ A layer, a wrapper, a configuration option, a generic abstraction: each needs a 
 ### 5. At planning time, not afterwards
 The question is asked when the plan lists the dependencies, before the first line of code: the plan declares each new package with the problem and the reason the ladder does not solve it, or writes "none". A package that shows up in the PR without going through the plan is a review finding.
 
+### 6. Deletion and routine-use pass
+
+Before adding anything, inventory what the change can remove. Review package manifests, imports, scripts, wrappers, generated artifacts, checks, commands and folders around the touched flow.
+
+- **Unused leaves now.** A package with no runtime or build import, a file with no consumer, and a script whose target no longer exists are deleted in the same work, unless another tracked issue owns the removal.
+- **One way per concern.** Two HTTP clients, form validators, query caches, notification libraries or QR renderers need an evidenced reason. Otherwise keep the platform solution or the one already used and remove the duplicate.
+- **A check must live in the routine.** A validator that only works when someone remembers a special command, a Docker image or a manual sequence does not protect the project. Put it in the existing CI/test path or do not add it. Do not add a local aggregate command that merely repeats the workflow.
+- **A script needs recurrence and an owner.** A one-off migration or investigation does not stay in `scripts/`. Recurrent behaviour becomes a test, a framework migration/seed, or a workflow step. A script with no named owner, caller and run frequency is speculative debt.
+- **A layer needs a current consumer.** No registry, catalogue, ratchet, generated mirror, parallel contract, adapter, wrapper, DTO layer or abstraction "for later". Name who calls it today, what policy it owns and what simpler option failed.
+- **A spec artifact earns maintenance.** Extra diagrams, matrices, catalogues and follow-up issues exist only when the team has a routine that reads or updates them. Historical evidence is not a reason to keep executable machinery.
+- **Delete before generalising.** If code can be inlined, moved to its owner or expressed by the language/framework, do that before extracting a common layer.
+
+A review must actively look for deletion opportunities; it is not enough to approve the additions. A change that adds maintenance without a present consumer is a finding even when it works.
+
 ## Checklist (quick review)
 
 - [ ] Does the language, the platform, the framework or an installed dependency solve it? (tested, not assumed)
@@ -71,6 +85,9 @@ The question is asked when the plan lists the dependencies, before the first lin
 - [ ] When it is a boundary, does it come in behind an interface of ours?
 - [ ] If it replaces an old one, did the old one leave?
 - [ ] Does a new layer, wrapper or option solve a present problem — not counting the layers of the architecture?
+- [ ] Was the touched area inventoried for unused dependencies, files, scripts, wrappers and duplicate libraries, and were they removed or assigned to a tracked owner?
+- [ ] Does every new check run in the existing routine, and every retained script have a recurrent caller, owner and frequency?
+- [ ] Can every new layer or generated artifact name its current consumer and the policy it owns?
 
 ## Cross-links
 

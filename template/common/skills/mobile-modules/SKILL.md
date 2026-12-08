@@ -73,7 +73,21 @@ A public client: **no token where the app's JavaScript persists it or reads it b
 
 Each rule proven at the cheapest level (unit, component, native integration, E2E); camera, push, links, biometrics and protected storage proven on real devices in release builds; native changes ship through the stores, OTA only for JavaScript and assets compatible with the installed `runtimeVersion`; signed, staged updates with a tested rollback. Detail: [`reference/testing-and-release.md`](reference/testing-and-release.md).
 
-## 13. When NOT to follow it to the letter
+## 13. Simplicity and dependencies
+
+Use React Native, Expo and first-party Expo modules before third-party native code. Before adding or retaining a package, inventory imports, native configuration, permissions, build plugins and runtime use:
+
+- remove a package with no current screen, journey, build or platform consumer;
+- one solution per concern: one server-state cache, form validator, navigation mechanism, QR/scanner path and notification path unless a current flow proves a gap;
+- a replacement removes the old package, config plugin, permission and native setup in the same work;
+- a `platform` driver exists only for a device capability that current journeys use and need to fake or vary by OS. Do not wrap ordinary JavaScript libraries or native APIs with a pass-through driver;
+- do not add offline, push, biometrics, background work, a generated mirror, a compatibility layer or a check "for later";
+- a validator, generator or device check must run in the existing CI/test/release routine. A manual command nobody routinely runs is not protection;
+- every native dependency records bundle/build impact, permissions, store declarations, maintenance state and rollback.
+
+Run a deletion-first pass on every touched journey: remove dead screens, hooks, platform drivers, config plugins and dependencies, or record a current owner and consumer.
+
+## 14. When NOT to follow it to the letter
 
 - **Do not create a type ahead of time.** `ui/` and `util/` exist when they have content; a simple journey may be just `feature-` plus `data-access/`.
 - **Do not wrap every library in a driver.** A `platform` driver exists for a device capability that journeys need to fake in tests or that behaves differently per OS.
@@ -81,7 +95,7 @@ Each rule proven at the cheapest level (unit, component, native integration, E2E
 - **Do not optimise without measuring**, and never from a debug build.
 - Every exception is **documented with its reason** (PR, decision record or `TODO(<axis>): <reason>`).
 
-## 14. Reference map
+## 15. Reference map
 
 | Topic | File |
 |---|---|
@@ -102,6 +116,6 @@ Each rule proven at the cheapest level (unit, component, native integration, E2E
 | Compatibility, local migrations, staged releases, and rollback | `reference/versioning-and-releases.md` |
 | Names, functions, comments, errors, clean tests, new packages | `../clean-code/` |
 
-## 15. Provenance
+## 16. Provenance
 
 The scope × type taxonomy and its boundaries come from the Nx library types (feature, ui, data-access, util), applied with plain folders and a lint rule; the `platform` type is the place for device drivers. Security is organised around OWASP MASVS; sign-in follows OAuth 2.0 for native apps (RFC 8252); testing and release follow the React Native and Expo documentation. The sources of each rule are listed at the end of its reference file.

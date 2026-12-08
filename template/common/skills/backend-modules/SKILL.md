@@ -26,6 +26,9 @@ Identifiers are English. Product and API text follow repository policy. Comments
 - Authorize every resource access by subject, action, resource, and tenant. Filter lists at the query, not after loading.
 - Parameterize queries, bound input and output, paginate, and select only required fields.
 - Wrap third parties only for policy, normalization, security, or substitution. Reject pass-through wrappers.
+- Run a deletion-first pass on every touched area: remove unused files, packages, scripts and duplicate mechanisms; a retained exception needs a current consumer and owner.
+- Do not add a generic `common` layer. Domain rules live with their owning module; cross-cutting infrastructure lives in a typed `core/` capability only after two current consumers or an explicit framework boundary need it.
+- A validator or generator that does not run in the existing test/CI routine is not a control. Do not add manual-only checks or local commands that merely repeat the workflow.
 
 ## Data, privacy, and operations
 

@@ -119,6 +119,21 @@ A component does one thing. `ui` only presents; the `feature` fetches and decide
 
 Detail in `reference/components.md`.
 
+## Simplicity and dependencies
+
+Use the browser and Next platform before a package. HTTP uses native `fetch` (and Next's cache/revalidation on the server), not `axios`, `node-fetch` or a pass-through HTTP wrapper. `fetch` checks `response.ok`, applies an `AbortSignal` when the call needs a deadline, and translates the API error once in `shared/data-access`.
+
+Before adding or retaining a dependency, inventory imports and runtime/build use:
+
+- remove packages with no consumer and code whose only consumers are its own tests;
+- one solution per concern: one query cache, form validator, toast system, QR renderer and date strategy unless a present flow proves a gap;
+- a replacement removes the old package, adapter and configuration in the same work;
+- do not create a `shared` helper, wrapper, hook factory, generated mirror or compatibility layer without a current consumer and policy it owns;
+- a check or code generator must run in the existing CI/test routine. A manual command the team does not routinely run is not protection;
+- compare bundle and audit impact when a package enters or leaves.
+
+Native APIs can have real gaps. Upload progress, for example, may justify `XMLHttpRequest` for that one adapter because `fetch` has no upload progress event; that exception is local and documented, not a reason for a second HTTP client everywhere.
+
 ## When NOT to follow it to the letter
 
 - **Do not create a type ahead of time.** A scope's `ui/` and `util/` are born when they have content; a simple journey may be just `feature-` + `data-access/`.
