@@ -231,6 +231,12 @@ Check if `.specify/extensions.yml` exists in the project root.
 
 Report final status with summary of completed work.
 
+Recommend `/speckit-tables` only when `FEATURE_DIR/tabelas.planejado.dbml` already exists and the
+implementation changed the persisted schema it represents. Do not mention it merely because the
+feature used a database or read existing tables. Recommend `/speckit-flows` only when an existing
+`fluxos.drawio` is now out of date because implementation changed the agreed journey; normally a
+journey change first updates the spec/flow rather than being discovered here.
+
 ## Done When
 
 - [ ] All tasks in tasks.md completed and marked `[X]`

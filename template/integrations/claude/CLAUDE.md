@@ -11,7 +11,7 @@ This project uses **sdd-flow-kit**: spec-driven development with spec-kit, flowc
 ## How work flows
 
 1. `/speckit-specify` → `/speckit-clarify` (when needed) → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
-2. `/speckit-tables` and `/speckit-flows` are optional but recommended, like `/speckit-clarify`: the hooks in `.specify/extensions.yml` suggest them after plan, clarify, tasks and implement, and before `/speckit-converge`; they run when invoked. The owner edits `fluxos.drawio` and `tabelas.planejado.dbml`; the next run judges each edit before absorbing it. A spec that changes after the flow is laid over `fluxos.drawio` and the scripts by `/speckit-flows`, never by memory.
+2. `/speckit-tables`, `/speckit-flows` and `/speckit-clarify` are conditional tools, not routine steps. The command with enough context suggests only what applies: flows for a user-facing journey/screen/navigation change; tables for persisted schema changes; clarify for material ambiguity. Existing `fluxos.drawio` or `tabelas.planejado.dbml` is updated only when later work changes it. The owner edits those artifacts; the next applicable run judges each edit before absorbing it.
 3. `/speckit-analyze` always ends in `/speckit-triage` (mandatory `after_analyze` hook): one menu question per finding, with what is wrong, why it matters and the solution options, recommended first; the chosen ones are applied to the feature artifacts, never committed without permission.
 4. Each flow (`R##`) is closed by a walkthrough with the `flow-walkthrough` skill: 18 points, matrix, second round. The PR goes out only when the matrix is complete and the owner asks.
 
