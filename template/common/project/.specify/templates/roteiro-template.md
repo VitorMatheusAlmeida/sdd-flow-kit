@@ -19,6 +19,16 @@
 | <conta/estado>       | <conta de `accounts.roles` (sdd.config.json), ou "criar na hora com o prefixo `walkthrough.testDataPrefix`"> |
 | Ver o e-mail enviado | <onde o e-mail aparece no ambiente local; o único endereço real permitido é o de teste> |
 
+**Telas e navegação** (proposta de `/speckit-flows`; escolha material fica `(a confirmar)` até evidência/decisão)
+
+| Tela | Tarefa da pessoa | Ação principal | Por que é uma tela separada |
+| ---- | ---------------- | -------------- | --------------------------- |
+|      |                  |                |                             |
+
+| Entrada | Global ou jornada focada? | Voltar | Cancelar | Sucesso | Validação |
+| ------- | -------------------------- | ------ | -------- | ------- | -------- |
+|         |                            |        |          |         | walkthrough cognitivo; tree test se muda navegação global |
+
 **O fluxo, passo a passo**
 
 ```text

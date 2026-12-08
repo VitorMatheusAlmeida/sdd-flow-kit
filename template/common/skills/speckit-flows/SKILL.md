@@ -1,6 +1,6 @@
 ---
 name: 'speckit-flows'
-description: 'Creates and maintains the feature flowchart (fluxos.drawio, editable by the owner) and the walkthrough scripts (roteiros/R##-*.md) from spec and plan; reads what the owner changed in the draw.io since the last commit, judges whether each change is valid and turns the valid ones into impact on scripts, spec and tasks; absorbs into the draw.io and the scripts what changed in spec, plan, data model and contracts since the flow last absorbed them; ensures one walkthrough task per script. Optional but recommended, like /speckit-clarify: run /speckit-flows after /speckit-plan, after /speckit-clarify, after /speckit-tasks and before /speckit-converge (the spec-kit hooks suggest it at those points; it runs only when invoked).'
+description: 'Creates and maintains the feature flowchart and walkthrough scripts; derives and records the proposed screen count, task-to-screen split, global vs focused navigation, back/cancel/resume behaviour and conditional cognitive/tree-test gates before implementation; reads owner edits in draw.io, judges them, syncs valid changes into spec/tasks, and ensures one walkthrough task per script.'
 compatibility: 'Requires spec-kit project structure (.specify/), node and git'
 metadata:
   author: 'sdd-flow-kit'
@@ -38,6 +38,7 @@ specs/<feature>/
 - **Intent flows both ways.** The owner's edits in the draw.io reach the spec through **sync**; rules that change in spec, plan, data model or contracts after the flow was drawn (a clarification, an analyze review, a decision in the conversation) reach the draw.io and the scripts through **spec**. Neither is done from memory: the script lists what changed since the last absorption.
 - **Walkthrough** (passagem) is the execution of the script by the `flow-walkthrough` skill (18 points, matrix, second round). The script is born in the plan with everything ⏳; the walkthrough fills in the status. The `R##` of a script is the flow id of the walkthrough (`<FEATURE_DIR>/<walkthrough.outputDir>/flows.json`).
 - **Generate complete, not provisional.** A spec is usually born and not modified: the flow is generated in full from it, not detailed in waves or left waiting for changes. A change of direction comes as a new spec, or as an explicit edit by the owner.
+- **Screens and navigation are product decisions, not drawing conveniences.** Before drawing screens, derive the actor's tasks and apply [`reference/ux-journey-design.md`](reference/ux-journey-design.md): keep one task together, split only at a real task/lifecycle/permission/resume boundary, and distinguish global destinations from focused stacks. A change to global navigation is a proposal until its tree-test evidence or the owner's decision is recorded.
 - **History lives in git.** There are no copies, logs or snapshots of the flow: the base for "what the owner changed" is the last commit of `fluxos.drawio`; the base for "what the spec changed" is the `spec` attribute of `<mxfile>` in the draw.io itself (git blob ids of the spec files, written by `spec-mark`). Each absorbed change is committed together with its base (by the owner, or with the owner's permission).
 
 draw.io conventions (kinds, colors, ids, the single-page process map, source format): [`reference/drawio.md`](reference/drawio.md).
@@ -58,7 +59,14 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` — `generate`, `text`, `d
 
 1. **Read** `spec.md` (user stories, acceptance scenarios, FRs, edge cases, out of scope), `plan.md`, `contracts/`, `data-model.md` and `quickstart.md` when present.
 2. **Cut the flows.** A flow (R##) is an **end-to-end journey of a user**, not a screen or a route: it starts at a trigger (someone opens a screen, an e-mail arrives) and ends at an observable result. A story may become several flows and a flow may cover several stories. Number `R01`, `R02`… in the order they happen in the product. Every acceptance scenario and edge case MUST land in at least one flow (happy path, stress or access). If one does not fit, list it and ask.
-3. **Write the source** as JSON, **outside the repository** (`$env:TEMP\speckit-flows\<feature>.json`), as a **process map**: one page, `layout: "horizontal"`, every flow in it as a zone, in the format of [`reference/drawio.md`](reference/drawio.md). It is the contract the front builds the screens from, so it comes from what the spec agreed — never from the screens the front has today — and no detail is spared. Mandatory detail (labels in pt-BR):
+3. **Design the screen and navigation proposal.** Apply [`reference/ux-journey-design.md`](reference/ux-journey-design.md) before assigning screen nodes:
+   - list the actor's tasks, trigger, goal, interruptions, safe exits and next task;
+   - record a screen inventory: screen, task, primary action and why it is separate;
+   - record the entry point and whether each screen belongs to global navigation or a focused stack, plus back/cancel/success destinations;
+   - run the cognitive-walkthrough questions for every step (right goal, finds action, understands action, perceives result) and revise the split/labels when one fails;
+   - when global navigation, destination names or role-specific entry points change, add a tree-test requirement (actors, task prompts and measures). Mark the proposal `(a confirmar)` until evidence or the owner's decision exists; do not invent a final number of tabs/pages;
+   - do not make one screen per API route, entity or acceptance criterion.
+4. **Write the source** as JSON, **outside the repository** (`$env:TEMP\speckit-flows\<feature>.json`), as a **process map**: one page, `layout: "horizontal"`, every flow in it as a zone, in the format of [`reference/drawio.md`](reference/drawio.md). It is the contract the front builds the screens from, so it comes from what the spec agreed — never from the screens the front has today — and no detail is spared. Mandatory detail (labels in pt-BR):
    - the happy path of the whole feature runs left to right on row 0, flow after flow; side journeys are bands above or below, linked to the main row by their real trigger;
    - every screen (`screen`) the person passes through, with its title on the shape and, in the caption, what it shows, **every field** (name, required or optional, the options it offers, where its value comes from) and every button with its on-screen text — format and validation rules (size, digits, pattern, uniqueness) do **not** go on the screen: they belong to the contract and show up in the verification step that follows, as the cases of its error;
    - who acts is the actor tag on each shape (no lanes);
@@ -71,11 +79,11 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` — `generate`, `text`, `d
    - rules that do not fit a shape (`note`), placed next to what they explain, starting with "Rule:";
    - captions outside the shapes, short lines broken at phrase boundaries, labelled ("Fields:", "Message:", "Buttons:", "Rule:");
    - every acceptance scenario and edge case of the spec lands somewhere on the map.
-4. **Generate** `node .specify/scripts/node/flows-drawio.mjs generate <source.json> <DRAWIO>`, then `… overlaps <DRAWIO>`, and fix the source until it passes; check by eye that no connector crosses a shape or a caption. Discard the source afterwards: from now on the draw.io is the source, and two sources are forbidden.
-5. **Write the scripts** from the template (`.specify/scripts/powershell/resolve-template.ps1 roteiro-template`): one `R##-<name>.md` per flow, in pt-BR, with the ASCII drawing matching nodes `R##-P##` and `R##-E##`, the "Esperado" that spec and contracts promise, and everything ⏳. An error message the spec does not define: write the proposal and mark it `(a confirmar)`. Write `roteiros/README.md` with the index and the status legend.
-6. **Validate** (validate mode) and fix until it passes.
-7. **Record the base:** `… spec-mark <DRAWIO> <FEATURE_DIR>` — the flow was born from the spec as it is now.
-8. Show the owner the list of flows (R##, journey, actors, US/FR covered) and the `(a confirmar)` items, and tell them the generated files need a commit before any edit, so that git has the base to compare with.
+5. **Generate** `node .specify/scripts/node/flows-drawio.mjs generate <source.json> <DRAWIO>`, then `… overlaps <DRAWIO>`, and fix the source until it passes; check by eye that no connector crosses a shape or a caption. Discard the source afterwards: from now on the draw.io is the source, and two sources are forbidden.
+6. **Write the scripts** from the template (`.specify/scripts/powershell/resolve-template.ps1 roteiro-template`): one `R##-<name>.md` per flow, in pt-BR, with the ASCII drawing matching nodes `R##-P##` and `R##-E##`, the "Esperado" that spec and contracts promise, and everything ⏳. Include the screen inventory and navigation record from step 3 (screen/task/primary action/reason to split; entry/back/cancel/success; validation and open choices). An error message or a material navigation choice the spec does not define: write the proposal and mark it `(a confirmar)`. Write `roteiros/README.md` with the index and the status legend.
+7. **Validate** (validate mode) and fix until it passes.
+8. **Record the base:** `… spec-mark <DRAWIO> <FEATURE_DIR>` — the flow was born from the spec as it is now.
+9. Show the owner the list of flows (R##, journey, actors, US/FR covered) and the `(a confirmar)` items, and tell them the generated files need a commit before any edit, so that git has the base to compare with.
 
 ## Mode sync — the owner edited the draw.io
 
@@ -83,6 +91,7 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` — `generate`, `text`, `d
 2. **Understand each change** — what it means for the product, in pt-BR and without jargon: new step, new decision, new exit, new error or different message, new input or different rule, different role, removed step. Read the surrounding nodes, the spec and the code when needed: a moved edge may change the meaning of a whole path.
 3. **Judge whether each change is valid.** A change is valid when it is coherent, not merely well drawn. Check, for each one:
    - **The flow still works:** no node without an exit, no decision without all exits, no path that never reaches an end, no dead end for the user.
+   - **The screen/navigation split still works:** every screen owns a user task and primary action; no screen exists only because an API route/entity exists; global destinations are frequent independent tasks; back/cancel/resume destinations remain explicit. A changed global navigation needs tree-test evidence or an owner decision (`reference/ux-journey-design.md`).
    - **The spec still holds:** the change fits an existing story or FR — or it is a change of intent, which only the owner decides.
    - **Other flows still hold:** a step removed here may be the trigger of another R##; a new rule here may contradict one there.
    - **Contracts and tables still hold:** a new input needs a field in the route and a column; a removed one may leave orphans. Compare with `contracts/` and `tabelas.planejado.dbml`.
@@ -117,13 +126,15 @@ Script: `node .specify/scripts/node/flows-drawio.mjs` — `generate`, `text`, `d
 
 ## Mode tasks — one walkthrough per script
 
-1. Read `TASKS`. For each `roteiros/R##-*.md`, look for a task containing `Walkthrough of R##`.
-2. If any is missing, **append at the end** (never rewrite, renumber or delete existing tasks) the section `## Phase N: Walkthrough ofs fluxos` (N = highest phase + 1; ids from the highest `T###` + 1), with, in pt-BR:
+1. Read `TASKS` and every script. For each script, also read its screen inventory/navigation record (`reference/ux-journey-design.md`).
+2. **Conditional UX decision gates:** when a script creates or changes screens, look for a task containing `UX decision of R##`. If missing, append (with the next `T###`) `UX decision of R## - cognitive walkthrough of the task/screen split and record the evidence/owner decision in <script>; MUST finish before the screen implementation tasks`. When the script changes global navigation, destination names or role-specific entry points, the same task includes a tree test (profiles, task prompts, correct destination, first click and abandonment). Do not add this task when the flow has no screen/navigation change. An unresolved `(a confirmar)` choice blocks the affected screen tasks.
+3. For each `roteiros/R##-*.md`, look for a task containing `Walkthrough of R##`.
+4. If any is missing, **append at the end** (never rewrite, renumber or delete existing tasks) the section `## Phase N: Walkthrough ofs fluxos` (N = highest phase + 1; ids from the highest `T###` + 1), with, in pt-BR:
    - `- [ ] T### [US#] Walkthrough of R## — <journey> with the flow-walkthrough skill (18 checks, happy path, stress, access, visual behavior, and absence cases) in specs/<feature>/roteiros/R##-<nome>.md; matriz em specs/<feature>/<walkthrough.outputDir>/matrix-R##.md` — one per script, in the dependency order of the stories it covers;
    - before the first walkthrough task, once: `- [ ] T### Prepare the walkthrough: entry for each R## in specs/<feature>/<walkthrough.outputDir>/flows.json and scenarios using the accounts from accounts.roles (sdd.config.json)`;
    - `- [ ] T### Second pass of every R## until there are no new findings`;
    - `- [ ] T### Close the flows: /speckit-flows validate with no divergence and an up-to-date walkthrough index`.
-3. All present: do not touch `TASKS`.
+5. All present: do not touch `TASKS`.
 
 ## Mode validate
 
