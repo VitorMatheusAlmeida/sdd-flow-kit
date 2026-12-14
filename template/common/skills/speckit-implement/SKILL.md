@@ -106,6 +106,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **IF EXISTS**: Read research.md for technical decisions and constraints
    - **IF EXISTS**: Read .specify/memory/constitution.md for governance constraints
    - **IF EXISTS**: Read quickstart.md for integration scenarios
+   - **IF spec.md has a `Design Scope` section**: load the design skill named in `sdd.config.json` (`walkthrough.designSkill`); before any task that touches a screen, read `DESIGN.md` and the page decision in plan.md. Use only `DESIGN.md` tokens; a value the contract lacks stops the task for an amendment, never an inline literal
 
 4. **Project Setup Verification**:
    - **REQUIRED**: Create/verify ignore files based on actual project setup:

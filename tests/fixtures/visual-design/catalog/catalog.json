@@ -1,0 +1,38 @@
+{
+  "$comment": "Two archetype stubs and five type pairs, so the sampler is testable before the real library exists.",
+  "archetypes": [
+    {
+      "id": "stub-showcase",
+      "boldness": 4,
+      "modes": ["persuade", "experience"],
+      "businessTypes": ["service", "place"],
+      "density": "regular",
+      "tags": { "layout": "banner-and-rail", "density": "regular", "personality": "festive", "motion": "choreographed", "interaction": "carousel" },
+      "typeTags": ["display", "grotesk"],
+      "palette": { "strategy": "full", "hueBands": [[10, 40], [320, 350]] }
+    },
+    {
+      "id": "stub-console",
+      "boldness": 2,
+      "modes": ["operate", "read"],
+      "businessTypes": ["software"],
+      "density": "compact",
+      "tags": { "layout": "sidebar-and-table", "density": "compact", "personality": "precise", "motion": "state-only", "interaction": "keyboard" },
+      "typeTags": ["humanist", "mono"],
+      "palette": { "strategy": "restrained", "hueBands": [[150, 200], [220, 250]] }
+    }
+  ],
+  "typePairs": [
+    { "id": "pair-a", "display": "Fixture Display A", "text": "Fixture Text A", "tags": ["display"], "selfHostable": true },
+    { "id": "pair-b", "display": "Fixture Grotesk B", "text": "Fixture Grotesk B", "tags": ["grotesk"], "selfHostable": true },
+    { "id": "pair-c", "display": "Fixture Humanist C", "text": "Fixture Humanist C", "tags": ["humanist"], "selfHostable": true },
+    { "id": "pair-d", "display": "Fixture Serif D", "text": "Fixture Mono D", "tags": ["mono", "serif"], "selfHostable": true },
+    { "id": "pair-e", "display": "Fixture Slab E", "text": "Fixture Sans E", "tags": ["slab"], "selfHostable": true }
+  ],
+  "theUsual": {
+    "persuade": "Centered hero with a gradient headline, three icon cards, a neutral grotesk and a blue primary.",
+    "operate": "Left sidebar, KPI cards with deltas, one line chart, a neutral grotesk and a blue primary.",
+    "read": "Centered column with a neo-grotesk, gray text and a blue link color.",
+    "experience": "Full-screen video loop with a centered title and a scroll cue."
+  }
+}

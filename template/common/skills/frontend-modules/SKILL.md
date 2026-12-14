@@ -15,7 +15,7 @@ This document defines **one arrangement** for React + Next.js (App Router) front
 
 **Language:** identifiers, folders and files in **English**, `kebab-case`; the route segments the user sees and the screen text in the **product language** (`project.locale` in `sdd.config.json`). The worked example is a pt-BR product, so its URLs and screen texts are in Portuguese.
 
-**Precedence:** in structure, boundaries, data, URL, contract, errors and security, this skill wins. Inside a function, `clean-code`. On visual intent, `frontend-design:frontend-design`.
+**Precedence:** in structure, boundaries, data, URL, contract, errors and security, this skill wins. Inside a function, `clean-code`. On visual intent, the skill configured in `walkthrough.designSkill` of `sdd.config.json`.
 
 ## The reference architecture: scope × type (Nx)
 

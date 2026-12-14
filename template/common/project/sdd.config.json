@@ -28,7 +28,7 @@
   "walkthrough": {
     "outputDir": "passagem",
     "testDataPrefix": "QA_",
-    "designSkill": "frontend-design:frontend-design",
+    "designSkill": "visual-design",
     "domainRules": ["docs/rules/pricing.md"],
     "decisions": {
       "dbIdsInUrl": "forbid",

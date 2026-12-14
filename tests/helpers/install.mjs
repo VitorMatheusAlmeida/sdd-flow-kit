@@ -6,3 +6,6 @@ export async function tempProject(){return mkdtemp(path.join(tmpdir(),'sdd insta
 export async function cleanup(dir){await rm(dir,{recursive:true,force:true});}
 export function run(command,args,options={}){return spawnSync(command,args,{encoding:'utf8',...options});}
 export const root=path.resolve(import.meta.dirname,'../..');
+const powershell=process.platform==='win32'?'powershell':'pwsh';
+/** Runs install.ps1 with the given arguments, environment additions and stdin. */
+export function invokePowerShell(args,env={},input){return run(powershell,['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'install.ps1'),...args],{cwd:root,env:{...process.env,...env},input});}

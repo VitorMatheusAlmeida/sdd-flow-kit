@@ -73,6 +73,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Phase 0: Generate research.md (resolve all NEEDS CLARIFICATION)
    - Phase 1: Generate data-model.md, contracts/, quickstart.md
    - Re-evaluate Constitution Check post-design
+   - **Design scope (kit step)**: only when the spec has a `Design Scope` section, load the design skill named in `sdd.config.json` (`walkthrough.designSkill`) and follow its Flow for this feature. `new-screen` / `screen-change`: read `DESIGN.md` and the constitution's Visual Identity, take the composition pattern of the page family, and record per screen the page decision (frame, section sequence, anatomy of the repeated item, motion) under a `Design` heading in plan.md. `identity-change`: run the skill's Direction and Contract steps and list the constitution amendment in Constitution Check. No `DESIGN.md` yet: the first step of the plan is the skill's Enter step. Without the section, do not load the design skill.
 
 ## Mandatory Post-Execution Hooks
 

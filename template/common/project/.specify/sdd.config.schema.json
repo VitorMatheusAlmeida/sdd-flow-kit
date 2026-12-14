@@ -258,7 +258,8 @@
         },
         "designSkill": {
           "type": "string",
-          "description": "Skill invoked on every captured screen (points 11 and 12). Optional."
+          "description": "Design skill: decides and records the visual identity (constitution step) and is invoked on every captured screen (points 11 and 12). Frontend and mobile architecture skills reach it only through this key. Default: visual-design.",
+          "default": "visual-design"
         },
         "domainRules": {
           "type": "array",

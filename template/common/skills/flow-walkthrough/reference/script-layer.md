@@ -19,8 +19,8 @@ A script alone finds about half; reading alone misses what is mechanical and rep
 
 ## What the scripts do and do not do
 
-- **Do:** every call × every account; every screen × every account × every viewport; foreign × nonexistent parity (status, code **and message**); touch targets on a phone; bound labels and accessible names; missing accents, Title Case, `undefined`; database id in the URL; console and network errors; overlap; horizontal scroll; whole-page capture per account.
-- **Do not:** open a dialog, force an error, an empty state, two tabs, a double click; judge hierarchy, tone or what is missing; measure contrast. That belongs to the walkthrough.
+- **Do:** every call × every account; every screen × every account × every viewport; foreign × nonexistent parity (status, code **and message**); touch targets on a phone; bound labels and accessible names; missing accents, Title Case, `undefined`; database id in the URL; console and network errors; overlap; horizontal scroll; whole-page capture per account; **contrast, focus visibility and moving media measured from computed styles**; drift from `DESIGN.md` tokens and recurring generated-interface clusters (design findings, `lib/design-rules.mjs`).
+- **Do not:** open a dialog, force an error, an empty state, two tabs, a double click; judge hierarchy, tone, whether a style choice fits the brief, or what is missing. That belongs to the walkthrough and the design skill: the script says a cluster is present, the reading pass and `DESIGN.md` say whether it is meant.
 - **Do not approve or fail.** They dump raw material and raise mechanical alerts. Every alert is decided in the matrix: fixed, or justified (false positive with the reason).
 
 ## Per flow

@@ -1,0 +1,89 @@
+{
+ "route": "/",
+ "width": 1440,
+ "fonts": {
+  "loaded": [
+   "Source Serif 4",
+   "Source Sans 3"
+  ],
+  "used": {
+   "Source Serif 4": 0.2,
+   "Source Sans 3": 0.8
+  }
+ },
+ "type": {
+  "h1": {
+   "size": 40,
+   "lineHeight": 1.1,
+   "weight": 600,
+   "tracking": 0,
+   "generic": "serif"
+  },
+  "body": {
+   "size": 17,
+   "lineHeight": 1.5,
+   "charsPerLine": 66
+  },
+  "sizes": {
+   "40px": 1,
+   "17px": 40
+  }
+ },
+ "colors": {
+  "text": {
+   "#1b1f1d": 40,
+   "#ffffff": 2
+  },
+  "background": {
+   "#f7f8f6": 0.95,
+   "#1f4d3a": 0.02
+  },
+  "border": {}
+ },
+ "radii": {
+  "4px": 3
+ },
+ "shadows": {},
+ "lowContrast": [],
+ "motion": {
+  "keyframes": 0,
+  "reducedMotionRules": 1,
+  "scrollLinked": 0,
+  "running": 0,
+  "durations": {
+   "150ms": 4
+  },
+  "easings": {
+   "cubic-bezier(0.23, 1, 0.32, 1)": 4
+  }
+ },
+ "media": [],
+ "hiddenText": 0,
+ "focus": [
+  {
+   "selector": "button \"Ver marés\"",
+   "visible": true,
+   "width": 2,
+   "contrast": 7.5,
+   "obscured": false
+  }
+ ],
+ "targets": {
+  "under24": [
+   "Fechar (16×16)"
+  ],
+  "under44": []
+ },
+ "inputsUnder16": 0,
+ "iconControlsWithoutName": 0,
+ "heroMedia": "none",
+ "signals": {
+  "glows": 0,
+  "monoLabels": 0,
+  "gradients": 0,
+  "eyebrows": 0,
+  "middleDots": 0,
+  "arrowActions": 0,
+  "centeredHero": false
+ }
+}

@@ -1,0 +1,165 @@
+{
+  "$comment": "Kit-authored archetypes (examples/<id>/) used by roll-direction.mjs. tags hold the five divergence axes; typeTags match tags in type-pairs.json; palette.hueBands are OKLCH hue ranges for the primary candidate. theUsual describes the converged default per mode, shown so the team can see what the roll avoids.",
+  "version": 1,
+  "typePairsFile": "type-pairs.json",
+  "archetypes": [
+    {
+      "id": "ledger-institutional",
+      "name": "Ledger institutional",
+      "boldness": 1,
+      "modes": ["read", "persuade"],
+      "businessTypes": ["place", "service"],
+      "density": "airy",
+      "tags": {
+        "layout": "ruled-columns",
+        "density": "airy",
+        "personality": "exact",
+        "motion": "state-only",
+        "interaction": "links"
+      },
+      "typeTags": ["serif", "trusted", "classic"],
+      "palette": {
+        "strategy": "restrained",
+        "hueBands": [[235, 262], [5, 20]] }
+    },
+    {
+      "id": "reading-column",
+      "name": "Reading column",
+      "boldness": 1,
+      "modes": ["read"],
+      "businessTypes": ["publication", "service"],
+      "density": "regular",
+      "tags": {
+        "layout": "single-column",
+        "density": "regular",
+        "personality": "quiet",
+        "motion": "state-only",
+        "interaction": "footnotes"
+      },
+      "typeTags": ["serif", "warm", "refined"],
+      "palette": {
+        "strategy": "restrained",
+        "hueBands": [[40, 70], [140, 160]] }
+    },
+    {
+      "id": "precise-console",
+      "name": "Precise console",
+      "boldness": 2,
+      "modes": ["operate", "read"],
+      "businessTypes": ["software", "service"],
+      "density": "compact",
+      "tags": {
+        "layout": "rail-and-table",
+        "density": "compact",
+        "personality": "precise",
+        "motion": "state-only",
+        "interaction": "keyboard-rows"
+      },
+      "typeTags": ["mono", "technical", "precise"],
+      "palette": {
+        "strategy": "restrained",
+        "hueBands": [[205, 235]] }
+    },
+    {
+      "id": "documentation-hub",
+      "name": "Documentation hub",
+      "boldness": 2,
+      "modes": ["read", "operate"],
+      "businessTypes": ["software", "service"],
+      "density": "regular",
+      "tags": {
+        "layout": "sidebar-and-index",
+        "density": "regular",
+        "personality": "helpful",
+        "motion": "state-only",
+        "interaction": "tabs"
+      },
+      "typeTags": ["mono", "neo-grotesk", "calm"],
+      "palette": {
+        "strategy": "restrained",
+        "hueBands": [[175, 200], [100, 125]] }
+    },
+    {
+      "id": "product-editorial",
+      "name": "Product editorial",
+      "boldness": 3,
+      "modes": ["persuade"],
+      "businessTypes": ["software", "physical-product", "service"],
+      "density": "regular",
+      "tags": {
+        "layout": "asymmetric-hero",
+        "density": "regular",
+        "personality": "confident",
+        "motion": "one-entrance",
+        "interaction": "single-action"
+      },
+      "typeTags": ["slab", "bold", "serif"],
+      "palette": {
+        "strategy": "committed",
+        "hueBands": [[45, 65], [150, 170]] }
+    },
+    {
+      "id": "marketplace-showcase",
+      "name": "Marketplace showcase",
+      "boldness": 4,
+      "modes": ["persuade"],
+      "businessTypes": ["service", "place", "physical-product"],
+      "density": "regular",
+      "tags": {
+        "layout": "banner-and-rails",
+        "density": "regular",
+        "personality": "festive",
+        "motion": "choreographed",
+        "interaction": "carousel"
+      },
+      "typeTags": ["grotesk-soft", "playful", "friendly"],
+      "palette": {
+        "strategy": "full",
+        "hueBands": [[0, 20], [70, 95]] }
+    },
+    {
+      "id": "brand-campaign",
+      "name": "Brand campaign",
+      "boldness": 4,
+      "modes": ["persuade", "experience"],
+      "businessTypes": ["service", "physical-product", "place"],
+      "density": "airy",
+      "tags": {
+        "layout": "full-bleed",
+        "density": "airy",
+        "personality": "loud",
+        "motion": "scroll-linked",
+        "interaction": "single-action"
+      },
+      "typeTags": ["wide", "bold"],
+      "palette": {
+        "strategy": "drenched",
+        "hueBands": [[25, 40], [320, 340]] }
+    },
+    {
+      "id": "immersive-story",
+      "name": "Immersive story",
+      "boldness": 5,
+      "modes": ["experience"],
+      "businessTypes": ["publication", "place"],
+      "density": "airy",
+      "tags": {
+        "layout": "sticky-figure",
+        "density": "airy",
+        "personality": "cinematic",
+        "motion": "scroll-choreographed",
+        "interaction": "scroll"
+      },
+      "typeTags": ["serif", "refined", "calm"],
+      "palette": {
+        "strategy": "drenched",
+        "hueBands": [[185, 215], [30, 50]] }
+    }
+  ],
+  "theUsual": {
+    "persuade": "Centered hero with a gradient headline over a violet-to-blue field, three icon cards, a neutral grotesk and a blue primary button.",
+    "operate": "Left icon sidebar, four KPI cards with green and red deltas, one line chart, a neutral grotesk and a blue primary.",
+    "read": "Centered column in a neo-grotesk, gray body text on white and a blue link color.",
+    "experience": "Full-screen video loop with a centered title, a scroll cue and parallax image layers."
+  }
+}

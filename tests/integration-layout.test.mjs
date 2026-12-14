@@ -8,7 +8,8 @@ test('registry and checked-in manifests satisfy schema and have no drift',()=>{c
 test('registry records have unique aliases and advertised overlays',async()=>{const r=JSON.parse(await readFile(path.join(root,'template/integrations/registry.json'),'utf8'));const aliases=r.integrations.flatMap(x=>x.aliases);assert.equal(new Set(aliases).size,aliases.length);for(const i of r.integrations){assert.equal(i.full,true);assert.equal(i.skills,true);assert((await readdir(path.join(root,'template/integrations',i.id))).length>=2)}});
 test('integration overlays contain real newlines and no escaped newline placeholder',async()=>{const registry=JSON.parse(await readFile(path.join(root,'template/integrations/registry.json'),'utf8'));for(const integration of registry.integrations.filter(x=>x.id!=='claude')){const dir=path.join(root,'template/integrations',integration.id);const markdown=(await readdir(dir)).filter(x=>x.endsWith('.md'));assert.equal(markdown.length,1);const text=await readFile(path.join(dir,markdown[0]),'utf8');assert.match(text,/^# SDD Flow Kit\r?\nUse /);assert.doesNotMatch(text,/`n/)}});
 test('active distributed docs use the canonical backend-modules name',async()=>{const active=[path.join(root,'template/common/project'),path.join(root,'template/integrations'),path.join(root,'template/optional')];const stale=[];for(const dir of active)for(const file of await filesUnder(dir)){if(!/\.(?:md|mjs)$/.test(file))continue;const text=await readFile(file,'utf8');if(text.includes('modulos-backend'))stale.push(path.relative(root,file))}assert.deepEqual(stale,[])});
-test('distributed text is valid UTF-8 and every JSON document parses',async()=>{const decoder=new TextDecoder('utf-8',{fatal:true});for(const file of await filesUnder(path.join(root,'template'))){const bytes=await readFile(file);let text;assert.doesNotThrow(()=>{text=decoder.decode(bytes)},file);if(file.endsWith('.json'))assert.doesNotThrow(()=>JSON.parse(text),file)}});
+test('distributed text is valid UTF-8 and every JSON document parses',async()=>{const decoder=new TextDecoder('utf-8',{fatal:true});for(const file of await filesUnder(path.join(root,'template'))){if(/\.(woff2?|ttf|otf)$/.test(file))continue;// binary font files of the archetype previews
+  const bytes=await readFile(file);let text;assert.doesNotThrow(()=>{text=decoder.decode(bytes)},file);if(file.endsWith('.json'))assert.doesNotThrow(()=>JSON.parse(text),file)}});
 test('both installers expose Enter-to-toggle module navigation with explicit confirmation',async()=>{
   const [powerShell,bash]=await Promise.all([readFile(path.join(root,'install.ps1'),'utf8'),readFile(path.join(root,'install.sh'),'utf8')]);
   for(const source of [powerShell,bash]){
@@ -54,7 +55,8 @@ test('architecture skill catalog documents selectable module skills and mandator
   }
 });
 
-test('portable skills contain no operational vendor-specific skill paths',async()=>{const bad=[];for(const p of await filesUnder(path.join(root,'template/common/skills'))){const text=await readFile(p,'utf8');if(/\.(?:claude|kiro|cursor|agents|gemini)[\\/]skills/.test(text))bad.push(p)}assert.deepEqual(bad,[])});
+test('portable skills contain no operational vendor-specific skill paths',async()=>{const bad=[];for(const p of await filesUnder(path.join(root,'template/common/skills'))){if(path.basename(p)==='provenance.json')continue;// source locators inside third-party repositories, not paths the skill uses
+  const text=await readFile(p,'utf8');if(/\.(?:claude|kiro|cursor|agents|gemini)[\\/]skills/.test(text))bad.push(p)}assert.deepEqual(bad,[])});
 
 test('optional project modules are isolated and the CI baseline stays stack-neutral',async()=>{
   const optional=path.join(root,'template/optional');

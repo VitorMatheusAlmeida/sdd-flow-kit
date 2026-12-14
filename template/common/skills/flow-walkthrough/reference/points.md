@@ -57,9 +57,11 @@ Project decisions come from `walkthrough.decisions` in `sdd.config.json`; domain
 ## 12. Wide desktop
 - **Look at** the **capture**: hierarchy, alignment, repeated information (e.g. the same address twice), empty spaces, columns.
 - **Design**: run the design skill too (see point 11): a whole layout does not exempt the design look.
+- **Scan**: `scan-screens` lists design findings against `DESIGN.md` at the project root (font, color, radius, size and motion outside the tokens, `measure`, `boldness-drift`, `cluster:<id>`). Each is fixed or waived by a purpose line in `DESIGN.md`; a `waived` finding shows its reason. Without `DESIGN.md` it raises `no-design-contract` and runs only the access, truth and function rules.
 
 ## 13. Accessibility
 - **Look at**: every field with a bound label, a name on icon-only buttons, no interactive element inside another (render one element), `role="alert"` on errors, visible focus, images with `alt`.
+- **Scan**: `scan-screens` measures contrast (`contrast`), focus (`focus-invisible`, `focus-contrast`, `focus-covered`; `focus-thin` is advisory, WCAG AAA), moving media without pause (`media-no-pause`), motion without a reduced alternative (`motion-no-reduced`), text left invisible (`content-hidden`), targets under 24 px (`small-target`), form text under 16 px on a phone (`input-under-16`) and icon-only controls without a name (`icon-no-name`). Only AA criteria and these kit rules block. Native screens are read on the device, not scanned.
 
 ## 14. Security and data
 Go through the whole list on every screen and route of the flow. What the screen does not use becomes "n.a." with the reason.

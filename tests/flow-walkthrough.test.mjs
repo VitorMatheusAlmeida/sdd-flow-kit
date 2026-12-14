@@ -176,3 +176,23 @@ test('the test password comes from --password, then the variable, then accounts.
   delete process.env.KIT_FIXTURE_PASSWORD;
   assert.throws(() => testPassword({ accounts: { passwordEnv: 'KIT_FIXTURE_PASSWORD' } }, {}), /No test password/);
 });
+
+test('collectDesignFacts reports autoplay without pause, invisible focus and low contrast in a real browser', async (t) => {
+  const { findBrowser, openBrowser } = await import('../template/common/skills/flow-walkthrough/scripts/lib/browser.mjs');
+  if (!findBrowser()) {
+    t.skip('Chrome or Edge not found (set SDD_BROWSER to run this case)');
+    return;
+  }
+  const browser = await openBrowser();
+  try {
+    await browser.width(1280);
+    await browser.go(`file:///${path.join(here, 'fixtures', 'visual-design', 'probe', 'page.html').replace(/\\/g, '/').replace(/^\/+/, '')}`, 800);
+    await browser.evaluate(fs.readFileSync(path.join(scripts, 'screen-probe.js'), 'utf8'));
+    const facts = await browser.evaluate('window.__sddDesignFacts()');
+    assert.ok(facts.media.some((m) => m.kind === 'video' && m.autoplay && m.loop && !m.pauseControl), JSON.stringify(facts.media));
+    assert.ok(facts.focus.some((f) => /Focus leaves no trace/.test(f.selector) && !f.visible), JSON.stringify(facts.focus));
+    assert.ok(facts.lowContrast.some((c) => c.ratio < 4.5), JSON.stringify(facts.lowContrast));
+  } finally {
+    await browser.close();
+  }
+});

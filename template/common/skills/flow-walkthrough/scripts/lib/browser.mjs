@@ -31,16 +31,22 @@ const CANDIDATES = [
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Path of the first Chrome or Edge found (SDD_BROWSER first), or undefined. */
+export function findBrowser() {
+  return CANDIDATES.find((c) => fs.existsSync(c));
+}
+
 export async function openBrowser() {
   if (typeof WebSocket === 'undefined') throw new Error('Node 22+ is required (global WebSocket).');
-  const executable = CANDIDATES.find((c) => fs.existsSync(c));
+  const executable = findBrowser();
   if (!executable) throw new Error('Chrome or Edge not found. Set SDD_BROWSER to the browser executable.');
 
   const port = 9300 + Math.floor(Math.random() * 500);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-browser-'));
   const proc = spawn(
     executable,
-    ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'],
+    // --allow-file-access-from-files: a static page's own stylesheets must be readable by the probe.
+    ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: 'ignore' },
   );
 
@@ -81,6 +87,9 @@ export async function openBrowser() {
   await cdp('Page.enable');
   await cdp('Network.enable');
   await cdp('Runtime.enable');
+  // A headless page never has window focus, so :focus would never match and every focus ring would read as
+  // invisible to the design scan.
+  await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
 
   let currentWidth = 1280;
   const browser = {
@@ -105,6 +114,7 @@ export async function openBrowser() {
       });
     },
     async go(url, wait = 4000) {
+      let timer;
       const loaded = new Promise((resolve) => {
         const stop = browser.listen((method) => {
           if (method === 'Page.loadEventFired') {
@@ -112,10 +122,11 @@ export async function openBrowser() {
             resolve();
           }
         });
-        setTimeout(resolve, 20000);
+        timer = setTimeout(resolve, 20000);
       });
       await cdp('Page.navigate', { url });
       await loaded;
+      clearTimeout(timer); // a pending timer would keep the process alive for the full 20 s
       await sleep(wait);
     },
     /** Evaluates in the page; awaits promises; returns the value (JSON) or throws the page error. */
@@ -152,9 +163,12 @@ export async function openBrowser() {
       } catch {
         // already closed
       }
+      let timer;
       const exited = new Promise((resolve) => (proc.exitCode !== null ? resolve() : proc.once('exit', resolve)));
+      const limit = new Promise((resolve) => (timer = setTimeout(resolve, 5000)));
       proc.kill();
-      await Promise.race([exited, sleep(5000)]);
+      await Promise.race([exited, limit]);
+      clearTimeout(timer); // a pending timer would keep the process alive for the full 5 s
       // Windows keeps the profile locked for a moment after the exit; a leftover temp folder is not a failure.
       try {
         fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });

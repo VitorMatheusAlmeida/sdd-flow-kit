@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@theme {
+  --color-brand: #7a3e1d;
+  --color-ink: #222018;
+  --color-paper: #f3efe6;
+  --font-display: "Fraunces", serif;
+  --radius-card: 12px;
+}
+.hero { color: #222018; background: #f3efe6; font-family: "Fraunces", serif; }
+.cta { background: #7a3e1d; border-radius: 12px; }
+.tag { background: #7a3e1d; border-radius: 12px; font-family: "Fraunces", serif; }
+.body { color: #222018; background: #f3efe6; }
+.accent { color: #2f6f4e; }
+.accent-2 { color: #2f6f4e; }

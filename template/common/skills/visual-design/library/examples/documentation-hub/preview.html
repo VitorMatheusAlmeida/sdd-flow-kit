@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cidade Aberta API — arquétipo documentation-hub</title>
+<style>
+@font-face{font-family:"Chivo";src:url("fonts/chivo/chivo-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Chivo";src:url("fonts/chivo/chivo-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Chivo Mono";src:url("fonts/chivo-mono/chivo-mono-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+:root{--primary:#0f6e6e;--bg:#fff;--surface:#f6f7f9;--text:#1c2430;--muted:#5a6472;--border:#dde1e6;--sans:"Chivo",system-ui,sans-serif;--mono:"Chivo Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.6 var(--sans)}
+a{color:var(--primary);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.top{display:flex;align-items:center;gap:16px;height:56px;padding:0 24px;border-bottom:1px solid var(--border);font-weight:700}
+.top .v{font:400 14px/1 var(--mono);color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 8px}
+main p{max-width:62ch}
+.layout{display:grid;grid-template-columns:264px minmax(0,72ch) 1fr;gap:32px}
+.side{background:var(--surface);border-right:1px solid var(--border);padding:24px 16px;min-height:calc(100vh - 56px)}
+.side h2{font:700 14px/1.4 var(--sans);color:var(--muted);margin:16px 8px 4px}
+.side ul{list-style:none;margin:0;padding:0}
+.side a{display:block;padding:6px 8px;border-radius:4px;color:var(--text);text-decoration:none;font-size:15px}
+.side a:hover{background:#eceff3}
+.side a[aria-current=page]{color:var(--primary);font-weight:700;background:#e3f0f0}
+main{padding:32px 0 96px}
+.crumb{font-size:14px;color:var(--muted);margin:0 0 8px}
+h1{font:700 34px/1.2 var(--sans);margin:0 0 8px}
+.endpoint{font:400 15px/1 var(--mono);display:inline-flex;gap:8px;align-items:center;margin:8px 0 24px}
+.endpoint b{background:var(--primary);color:#fff;border-radius:4px;padding:4px 8px;font-weight:400}
+h2.s{font:700 22px/1.3 var(--sans);margin:40px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:14px}
+code{font:400 14px/1.6 var(--mono)}
+.tabs{border:1px solid var(--border);border-radius:6px;overflow:hidden}
+[role=tablist]{display:flex;gap:4px;padding:4px;background:var(--surface);border-bottom:1px solid var(--border)}
+[role=tab]{font:700 14px/1 var(--sans);color:var(--muted);background:none;border:0;border-radius:4px;padding:10px 12px;cursor:pointer;transition:color 120ms ease-out}
+[role=tab][aria-selected=true]{color:var(--primary);background:var(--bg)}
+[role=tabpanel]{position:relative;background:var(--surface)}
+pre{margin:0;padding:16px;overflow:auto}
+.copy{position:absolute;top:8px;right:8px;font:700 13px/1 var(--sans);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px 10px;cursor:pointer;color:var(--text)}
+.toc{padding:32px 24px 0 0;font-size:14px}
+.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+@media (max-width:1200px){.layout{grid-template-columns:264px minmax(0,1fr)}.toc{display:none}main{padding-right:24px}}
+@media (max-width:900px){.layout{display:block}.side{min-height:0;border-right:0;border-bottom:1px solid var(--border)}main{padding:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">Cidade Aberta API <span class="v">v1</span></div>
+<div class="layout">
+  <nav class="side" aria-label="Documentação">
+    <h2>Começar</h2><ul><li><a href="#">Autenticação</a></li><li><a href="#">Limites de uso</a></li></ul>
+    <h2>Transporte</h2><ul><li><a href="#">Linhas</a></li><li><a href="#" aria-current="page">Paradas próximas</a></li><li><a href="#">Horários</a></li></ul>
+    <h2>Orçamento</h2><ul><li><a href="#">Despesas por órgão</a></li></ul>
+  </nav>
+  <main>
+    <p class="crumb">Transporte / Paradas próximas</p>
+    <h1>Paradas próximas</h1>
+    <p>Devolve as paradas de ônibus num raio em metros a partir de um ponto, ordenadas pela distância.</p>
+    <p class="endpoint"><b>GET</b> /v1/transporte/paradas</p>
+    <h2 class="s" id="params">Parâmetros</h2>
+    <table><thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Descrição</th></tr></thead>
+      <tbody><tr><td><code>lat</code>, <code>lng</code></td><td>número</td><td>Ponto de referência em graus decimais.</td></tr>
+      <tr><td><code>raio</code></td><td>inteiro</td><td>Raio em metros, de 50 a 2000. Padrão: 500.</td></tr></tbody></table>
+    <h2 class="s" id="exemplo">Exemplo</h2>
+    <div class="tabs">
+      <div role="tablist" aria-label="Linguagem do exemplo">
+        <button role="tab" id="t-curl" aria-selected="true" aria-controls="p-curl" tabindex="0">curl</button>
+        <button role="tab" id="t-js" aria-selected="false" aria-controls="p-js" tabindex="-1">JavaScript</button>
+        <button role="tab" id="t-py" aria-selected="false" aria-controls="p-py" tabindex="-1">Python</button>
+      </div>
+      <div role="tabpanel" id="p-curl" aria-labelledby="t-curl"><pre><code>curl "$BASE/v1/transporte/paradas?lat=-20.07&amp;lng=-44.57&amp;raio=300"</code></pre><button class="copy">Copiar</button></div>
+      <div role="tabpanel" id="p-js" aria-labelledby="t-js" hidden><pre><code>const res = await fetch(`${base}/v1/transporte/paradas?lat=-20.07&amp;lng=-44.57&amp;raio=300`);</code></pre><button class="copy">Copiar</button></div>
+      <div role="tabpanel" id="p-py" aria-labelledby="t-py" hidden><pre><code>res = get(f"{base}/v1/transporte/paradas", params={"lat": -20.07, "lng": -44.57, "raio": 300})</code></pre><button class="copy">Copiar</button></div>
+    </div>
+    <p role="status" aria-live="polite" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+  </main>
+  <nav class="toc" aria-label="Nesta página"><a href="#params">Parâmetros</a><a href="#exemplo">Exemplo</a></nav>
+</div>
+<script>
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function select(tab){tabs.forEach(t=>{const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on});tab.focus()}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>select(t));t.addEventListener('keydown',e=>{const k={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];if(k===undefined)return;e.preventDefault();select(tabs[(k+tabs.length)%tabs.length])})});
+const live=document.querySelector('[role=status]');
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{const text=b.previousElementSibling.textContent;try{await navigator.clipboard.writeText(text);b.textContent='Copiado';live.textContent='Exemplo copiado'}catch{b.textContent='Selecione e copie';live.textContent='Não foi possível copiar automaticamente'}setTimeout(()=>{b.textContent='Copiar'},2000)}));
+</script>
+</body>
+</html>

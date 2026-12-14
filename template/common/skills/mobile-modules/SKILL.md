@@ -17,7 +17,7 @@ The skill carries **engineering rules, never product decisions**. What the produ
 
 **Language:** identifiers, folders and files in **English** `kebab-case`; text the user sees in the **product language**.
 
-**Precedence:** in structure, boundaries, data, navigation, contract, device, errors and security, this skill wins. Inside a function — names, size, comments, error handling, tests, a new dependency — `clean-code` ([`../clean-code/`](../clean-code/SKILL.md)).
+**Precedence:** in structure, boundaries, data, navigation, contract, device, errors and security, this skill wins. Inside a function — names, size, comments, error handling, tests, a new dependency — `clean-code` ([`../clean-code/`](../clean-code/SKILL.md)). On visual intent, the skill configured in `walkthrough.designSkill` of `sdd.config.json`.
 
 ## 2. Stack
 

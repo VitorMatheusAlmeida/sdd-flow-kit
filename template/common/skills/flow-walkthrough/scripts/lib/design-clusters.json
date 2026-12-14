@@ -1,0 +1,331 @@
+{
+  "$comment": "Facts-level signals of the pattern clusters where generated interfaces converge. Twin of library/clusters.json of the design skill configured in walkthrough.designSkill (same ids, minTraits and facts signals; tests/design-md-contract.test.mjs fails when they diverge). Dated data, not law: a cluster is a style finding only when minTraits traits match on one screen and DESIGN.md gives no reason for it.",
+  "$notice": "Modification notice: this file contains portions adapted from files licensed under the Apache License 2.0, changed by the sdd-flow-kit (rewritten and consolidated). Source files, commits and hashes: provenance.json of the design skill; license text: THIRD_PARTY_NOTICES.md of the kit.",
+  "version": 1,
+  "observedAt": "2026-12-14",
+  "reviewBy": "2027-06-14",
+  "clusters": [
+    {
+      "id": "warm-paper-serif",
+      "name": "Warm paper, high-contrast serif display, terracotta accent",
+      "minTraits": 2,
+      "legitimateWhen": "The physical scene or brand commitments call for paper, print or craft (a bookshop, a press, a stationery maker) and DESIGN.md says so.",
+      "traits": [
+        {
+          "id": "cream-background",
+          "description": "Page background is a warm off-white",
+          "facts": {
+            "kind": "dominantBackground",
+            "l": [
+              0.9,
+              0.98
+            ],
+            "c": [
+              0.008,
+              0.045
+            ],
+            "h": [
+              60,
+              105
+            ]
+          }
+        },
+        {
+          "id": "serif-display",
+          "description": "Display and headline roles use a serif face",
+          "facts": {
+            "kind": "h1Generic",
+            "generic": "serif"
+          }
+        },
+        {
+          "id": "terracotta-accent",
+          "description": "Accent color is a muted orange-red",
+          "facts": {
+            "kind": "colorPresent",
+            "l": [
+              0.55,
+              0.75
+            ],
+            "c": [
+              0.09,
+              0.2
+            ],
+            "h": [
+              25,
+              55
+            ],
+            "minShare": 0.01
+          }
+        }
+      ]
+    },
+    {
+      "id": "dark-acid",
+      "name": "Near-black canvas with one acid accent",
+      "minTraits": 2,
+      "legitimateWhen": "The product lives in low light (night use, stage, terminal) or the acid color is a declared brand commitment.",
+      "traits": [
+        {
+          "id": "near-black-background",
+          "description": "Page background is near black",
+          "facts": {
+            "kind": "dominantBackground",
+            "l": [
+              0,
+              0.22
+            ],
+            "c": [
+              0,
+              0.03
+            ],
+            "h": [
+              0,
+              360
+            ]
+          }
+        },
+        {
+          "id": "acid-accent",
+          "description": "One very saturated green or vermilion accent",
+          "facts": {
+            "kind": "colorPresentAny",
+            "ranges": [
+              {
+                "l": [
+                  0.6,
+                  0.95
+                ],
+                "c": [
+                  0.17,
+                  0.4
+                ],
+                "h": [
+                  115,
+                  160
+                ]
+              },
+              {
+                "l": [
+                  0.55,
+                  0.75
+                ],
+                "c": [
+                  0.18,
+                  0.4
+                ],
+                "h": [
+                  22,
+                  40
+                ]
+              }
+            ],
+            "minShare": 0.005
+          }
+        },
+        {
+          "id": "glow",
+          "description": "Colored glow shadows without offset",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "glows",
+            "min": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "newspaper-grid",
+      "name": "Newspaper layout: hairlines, zero radius, dense columns, small mono labels",
+      "minTraits": 2,
+      "legitimateWhen": "The product is a publication or an archive and the brief asks for an editorial register.",
+      "traits": [
+        {
+          "id": "zero-radius",
+          "description": "Every radius is 2 px or less",
+          "facts": {
+            "kind": "radiusMax",
+            "max": 2
+          }
+        },
+        {
+          "id": "mono-labels",
+          "description": "Small labels set in a monospaced face",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "monoLabels",
+            "min": 3
+          }
+        },
+        {
+          "id": "serif-display",
+          "description": "Display and headline roles use a serif face",
+          "facts": {
+            "kind": "h1Generic",
+            "generic": "serif"
+          }
+        }
+      ]
+    },
+    {
+      "id": "saas-card-kit",
+      "name": "SaaS card kit: one radius for everything, the same gray shadow, decorative gradients, default sans",
+      "minTraits": 3,
+      "legitimateWhen": "Rarely; the kit is the category default. Use only when DESIGN.md records why the product must look like its category.",
+      "traits": [
+        {
+          "id": "uniform-radius",
+          "description": "A single radius of 8 px or more on every component",
+          "facts": {
+            "kind": "radiusUniform",
+            "minPx": 8,
+            "minShare": 0.8
+          }
+        },
+        {
+          "id": "gray-shadow",
+          "description": "The same soft black shadow at about 10 % alpha",
+          "facts": {
+            "kind": "shadowShare",
+            "pattern": "rgba\\(0, 0, 0, 0\\.(0[5-9]|1[0-5]?)\\)",
+            "minCount": 4
+          }
+        },
+        {
+          "id": "decorative-gradient",
+          "description": "Gradients used as decoration",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "gradients",
+            "min": 2
+          }
+        },
+        {
+          "id": "default-sans",
+          "description": "The text face is one of the most generated default sans faces",
+          "facts": {
+            "kind": "familyIn",
+            "families": [
+              "Inter",
+              "Roboto",
+              "Geist",
+              "Plus Jakarta Sans",
+              "Space Grotesk",
+              "Poppins",
+              "Manrope",
+              "DM Sans"
+            ],
+            "minShare": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "template-chrome",
+      "name": "Template chrome: tracked uppercase eyebrows, middle-dot metadata, tinted near-black text, mono micro-labels, arrows on links",
+      "minTraits": 3,
+      "legitimateWhen": "Each element encodes real information (a true sequence, a real category) and DESIGN.md says which.",
+      "traits": [
+        {
+          "id": "tinted-near-black",
+          "description": "Body text is a tinted near-black instead of the contract's ink",
+          "facts": {
+            "kind": "dominantText",
+            "l": [
+              0.12,
+              0.26
+            ],
+            "c": [
+              0,
+              0.02
+            ],
+            "h": [
+              0,
+              360
+            ]
+          }
+        },
+        {
+          "id": "tracked-eyebrow",
+          "description": "Small text with wide tracking used above headings",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "eyebrows",
+            "min": 2
+          }
+        },
+        {
+          "id": "mono-labels",
+          "description": "Small labels set in a monospaced face",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "monoLabels",
+            "min": 3
+          }
+        },
+        {
+          "id": "middle-dot-metadata",
+          "description": "Metadata joined by middle dots",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "middleDots",
+            "min": 3
+          }
+        },
+        {
+          "id": "arrow-actions",
+          "description": "Arrow glyph at the end of links and buttons",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "arrowActions",
+            "min": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "violet-gradient-hero",
+      "name": "Blue-to-violet gradient, violet primary, centered hero unrelated to the content",
+      "minTraits": 2,
+      "legitimateWhen": "The violet is an existing brand color recorded in PRODUCT.md brand commitments.",
+      "traits": [
+        {
+          "id": "violet-primary",
+          "description": "Primary color sits in the blue-violet band",
+          "facts": {
+            "kind": "colorPresent",
+            "l": [
+              0.4,
+              0.75
+            ],
+            "c": [
+              0.12,
+              0.35
+            ],
+            "h": [
+              265,
+              310
+            ],
+            "minShare": 0.01
+          }
+        },
+        {
+          "id": "decorative-gradient",
+          "description": "Gradients used as decoration",
+          "facts": {
+            "kind": "countAtLeast",
+            "field": "gradients",
+            "min": 1
+          }
+        },
+        {
+          "id": "centered-hero",
+          "description": "Hero heading centered with no product media",
+          "facts": {
+            "kind": "centeredHeroWithoutMedia"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[
+  { "date": "2026-12-14", "seed": 418, "archetype": "reading-column", "concreteReference": "the chalk tide board at the harbor master's office", "divergenceAxis": "density", "status": "approved", "palettePrimary": "#1f4d3a", "typePair": "source-serif-source-sans" },
+  { "date": "2026-12-14", "seed": 418, "archetype": "product-editorial", "concreteReference": "the chalk tide board at the harbor master's office", "divergenceAxis": "layout", "status": "discarded", "palettePrimary": "#7a3e1d", "typePair": "fraunces-inter" }
+]

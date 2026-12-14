@@ -1,0 +1,4459 @@
+{
+ "$comment": "Starting points with measured WCAG 2.2 contrast. Tune to the domain; never ship one verbatim. Third-party sightings were removed.",
+ "palettes": [
+  {
+   "id": "white-link-blue",
+   "name": "Sheet and biro",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral",
+    "mono-accent"
+   ],
+   "trades": [
+    "saas",
+    "devtool",
+    "fintech",
+    "law",
+    "clinic",
+    "retail"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f4f4f4",
+     "oklch": "oklch(0.97 0.000 0)"
+    },
+    "ink": {
+     "hex": "#111111",
+     "oklch": "oklch(0.18 0.000 0)"
+    },
+    "muted": {
+     "hex": "#6b6b6b",
+     "oklch": "oklch(0.53 0.000 0)"
+    },
+    "accent": {
+     "hex": "#1a4be0",
+     "oklch": "oklch(0.49 0.231 265)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 18.88
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 18.88,
+    "mutedOnBg": 5.33,
+    "accentInkOnAccent": 6.72,
+    "accentOnBg": 6.72
+   },
+   "note": "White holds the whole page with black type, one grey for secondary lines and a pale grey step for tiles and inputs; the footer may invert to black. Blue is the colour of text links and the one button, and nothing else is tinted.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "cool-white-slate",
+   "name": "Frost and slate",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral"
+   ],
+   "trades": [
+    "clinic",
+    "wellness",
+    "saas",
+    "fintech",
+    "law",
+    "hardware"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f7f9fa",
+     "oklch": "oklch(0.98 0.003 229)"
+    },
+    "surface": {
+     "hex": "#ecf0f2",
+     "oklch": "oklch(0.95 0.005 229)"
+    },
+    "ink": {
+     "hex": "#1f3038",
+     "oklch": "oklch(0.30 0.027 229)"
+    },
+    "muted": {
+     "hex": "#5d6b72",
+     "oklch": "oklch(0.52 0.020 229)"
+    },
+    "accent": {
+     "hex": "#0d7480",
+     "oklch": "oklch(0.51 0.085 208)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 12.93,
+    "mutedOnBg": 5.22,
+    "accentInkOnAccent": 5.49,
+    "accentOnBg": 5.2
+   },
+   "note": "Cool white and one paler blue-grey step hold everything, with type in dark slate instead of black. Teal appears once per screen at most, as the primary button or one small detail beside the product photograph.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "rose-grey-green",
+   "name": "Rose grey, green",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral"
+   ],
+   "trades": [
+    "cafe",
+    "bakery",
+    "studio",
+    "wellness",
+    "wedding",
+    "retail"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ebe5e3",
+     "oklch": "oklch(0.93 0.007 39)"
+    },
+    "surface": {
+     "hex": "#e1dad7",
+     "oklch": "oklch(0.89 0.009 45)"
+    },
+    "ink": {
+     "hex": "#2b2622",
+     "oklch": "oklch(0.27 0.010 61)"
+    },
+    "muted": {
+     "hex": "#6a615d",
+     "oklch": "oklch(0.50 0.013 46)"
+    },
+    "accent": {
+     "hex": "#0f7d45",
+     "oklch": "oklch(0.52 0.127 154)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 12.01,
+    "mutedOnBg": 4.84,
+    "accentInkOnAccent": 5.2,
+    "accentOnBg": 4.17
+   },
+   "note": "A single rosy grey covers the page from top to bottom with brown-black text and grey secondary lines; pictures keep the treatment section 0 deals, greyscale only where it deals black-and-white. Green appears only on the current-page link and on one button in the footer.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "paper-grey-brass",
+   "name": "Newsprint and brass",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral"
+   ],
+   "trades": [
+    "agency",
+    "studio",
+    "restaurant",
+    "workshop",
+    "law"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e8e8e3",
+     "oklch": "oklch(0.93 0.007 107)"
+    },
+    "surface": {
+     "hex": "#dcdcd6",
+     "oklch": "oklch(0.89 0.008 107)"
+    },
+    "ink": {
+     "hex": "#181715",
+     "oklch": "oklch(0.20 0.004 85)"
+    },
+    "muted": {
+     "hex": "#63625c",
+     "oklch": "oklch(0.50 0.009 99)"
+    },
+    "accent": {
+     "hex": "#bfb21a",
+     "oklch": "oklch(0.75 0.153 104)"
+    },
+    "accentInk": {
+     "hex": "#181715",
+     "oklch": "oklch(0.20 0.004 85)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#181715",
+      "oklch": "oklch(0.20 0.004 85)"
+     },
+     "ink": {
+      "hex": "#e8e8e3",
+      "oklch": "oklch(0.93 0.007 107)"
+     },
+     "contrast": 14.57
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 14.57,
+    "mutedOnBg": 4.98,
+    "accentInkOnAccent": 8.19,
+    "accentOnBg": 1.78
+   },
+   "note": "Warm paper grey with near-black type holds the upper page, then whole sections flip to near-black with paper-grey type; no section is tinted. Brass yellow marks one small detail per screen, such as the button or a single word.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "stone-blueprint",
+   "name": "Stone and blueprint",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral"
+   ],
+   "trades": [
+    "workshop",
+    "hardware",
+    "agency",
+    "studio",
+    "devtool"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#dfdedb",
+     "oklch": "oklch(0.90 0.004 91)"
+    },
+    "surface": {
+     "hex": "#d3d2ce",
+     "oklch": "oklch(0.86 0.006 95)"
+    },
+    "ink": {
+     "hex": "#26251e",
+     "oklch": "oklch(0.26 0.013 101)"
+    },
+    "muted": {
+     "hex": "#5f5d55",
+     "oklch": "oklch(0.48 0.013 95)"
+    },
+    "accent": {
+     "hex": "#2456d6",
+     "oklch": "oklch(0.50 0.204 264)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 11.43,
+    "mutedOnBg": 4.9,
+    "accentInkOnAccent": 6.22,
+    "accentOnBg": 4.62
+   },
+   "note": "Stone paper carries the whole page with near-black and grey text. One image at a time is printed in the accent blue as its only ink, and the same blue fills the single button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "white-navy-tab",
+   "name": "Navy on white",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral",
+    "photographic-neutral"
+   ],
+   "trades": [
+    "hotel",
+    "retail",
+    "consumer-product",
+    "clinic"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f4f4f2",
+     "oklch": "oklch(0.97 0.003 106)"
+    },
+    "ink": {
+     "hex": "#1f2b4d",
+     "oklch": "oklch(0.30 0.064 268)"
+    },
+    "muted": {
+     "hex": "#6a7186",
+     "oklch": "oklch(0.55 0.034 271)"
+    },
+    "accent": {
+     "hex": "#f7941d",
+     "oklch": "oklch(0.75 0.165 63)"
+    },
+    "accentInk": {
+     "hex": "#1f2b4d",
+     "oklch": "oklch(0.30 0.064 268)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#05070a",
+      "oklch": "oklch(0.13 0.009 254)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 20.17
+    },
+    {
+     "bg": {
+      "hex": "#e3e1dc",
+      "oklch": "oklch(0.91 0.007 89)"
+     },
+     "ink": {
+      "hex": "#1f2b4d",
+      "oklch": "oklch(0.30 0.064 268)"
+     },
+     "contrast": 10.64
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 13.9,
+    "mutedOnBg": 4.86,
+    "accentInkOnAccent": 6.09,
+    "accentOnBg": 2.28
+   },
+   "note": "Pure white pages with navy type sit between full-bleed photographs, opening on near-black and closing on a warm grey footer. Tangerine is one small tab or button, never larger than a thumbnail.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "three-stones",
+   "name": "Three stones",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral",
+    "photographic-neutral"
+   ],
+   "trades": [
+    "hotel",
+    "wellness",
+    "wedding",
+    "studio",
+    "law",
+    "clinic"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#eeecea",
+     "oklch": "oklch(0.94 0.003 68)"
+    },
+    "surface": {
+     "hex": "#e4e1dd",
+     "oklch": "oklch(0.91 0.006 75)"
+    },
+    "ink": {
+     "hex": "#333231",
+     "oklch": "oklch(0.32 0.002 68)"
+    },
+    "muted": {
+     "hex": "#6b6763",
+     "oklch": "oklch(0.52 0.008 68)"
+    },
+    "accent": {
+     "hex": "#5c6b54",
+     "oklch": "oklch(0.51 0.040 135)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#cdc3b6",
+      "oklch": "oklch(0.82 0.021 75)"
+     },
+     "ink": {
+      "hex": "#333231",
+      "oklch": "oklch(0.32 0.002 68)"
+     },
+     "contrast": 7.36
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 10.86,
+    "mutedOnBg": 4.76,
+    "accentInkOnAccent": 5.7,
+    "accentOnBg": 4.83
+   },
+   "note": "Three close stone tones share the interface: the lightest for the page, the middle one for panels, the darkest for a single band, all with charcoal type. Saturated colour is left to the photographs and their backdrops; the grey-green fills the button only.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "putty-black-teal",
+   "name": "Putty and black",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral",
+    "photographic-neutral"
+   ],
+   "trades": [
+    "cafe",
+    "restaurant",
+    "workshop",
+    "studio",
+    "hardware",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#dedad3",
+     "oklch": "oklch(0.89 0.010 82)"
+    },
+    "surface": {
+     "hex": "#d3cec6",
+     "oklch": "oklch(0.85 0.012 80)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#5c5852",
+     "oklch": "oklch(0.46 0.011 78)"
+    },
+    "accent": {
+     "hex": "#256f82",
+     "oklch": "oklch(0.50 0.077 218)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 14.21,
+    "mutedOnBg": 5.07,
+    "accentInkOnAccent": 5.71,
+    "accentOnBg": 4.1
+   },
+   "note": "Warm putty covers the page and pure black handles all type and the main shapes. The only tint in the interface is teal, used for the one button or a single marker placed near the photographs.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "moss-sand",
+   "name": "Sand and moss",
+   "strategy": "full",
+   "mood": [
+    "light-neutral",
+    "earth"
+   ],
+   "trades": [
+    "cafe",
+    "bakery",
+    "hotel",
+    "wellness",
+    "restaurant",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ddd6c6",
+     "oklch": "oklch(0.88 0.023 87)"
+    },
+    "surface": {
+     "hex": "#d2cab8",
+     "oklch": "oklch(0.84 0.026 87)"
+    },
+    "ink": {
+     "hex": "#2a2a26",
+     "oklch": "oklch(0.28 0.007 107)"
+    },
+    "muted": {
+     "hex": "#59574e",
+     "oklch": "oklch(0.46 0.014 97)"
+    },
+    "accent": {
+     "hex": "#4f6238",
+     "oklch": "oklch(0.47 0.068 129)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#3f5a2a",
+      "oklch": "oklch(0.43 0.080 133)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 7.76
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 9.95,
+    "mutedOnBg": 5.01,
+    "accentInkOnAccent": 6.7,
+    "accentOnBg": 4.63
+   },
+   "note": "Sand grey holds the page with charcoal type, and one deep leaf-green band may close it. Moss green is reserved for buttons; brighter greens and blues arrive only through photographs.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "green-mat-chocolate",
+   "name": "Bone, green, chocolate",
+   "strategy": "full",
+   "mood": [
+    "light-neutral",
+    "earth"
+   ],
+   "trades": [
+    "cafe",
+    "bakery",
+    "restaurant",
+    "hotel",
+    "retail"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e5e1d8",
+     "oklch": "oklch(0.91 0.013 87)"
+    },
+    "surface": {
+     "hex": "#dad5ca",
+     "oklch": "oklch(0.87 0.016 86)"
+    },
+    "ink": {
+     "hex": "#2a1d17",
+     "oklch": "oklch(0.24 0.023 46)"
+    },
+    "muted": {
+     "hex": "#6b5b51",
+     "oklch": "oklch(0.48 0.026 54)"
+    },
+    "accent": {
+     "hex": "#456f3a",
+     "oklch": "oklch(0.50 0.093 139)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#456f3a",
+      "oklch": "oklch(0.50 0.093 139)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 5.85
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 12.51,
+    "mutedOnBg": 4.97,
+    "accentInkOnAccent": 5.85,
+    "accentOnBg": 4.49
+   },
+   "note": "Bone ground with chocolate-brown text takes most of the page. The green is spent on one large flat block, about a third of a screen, and on the button; all other colour comes from photographs.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "lunar-grey-bronze",
+   "name": "Lunar and bronze",
+   "strategy": "restrained",
+   "mood": [
+    "dark-neutral"
+   ],
+   "trades": [
+    "hardware",
+    "ai",
+    "fintech",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#111111",
+     "oklch": "oklch(0.18 0.000 0)"
+    },
+    "surface": {
+     "hex": "#1c1c1c",
+     "oklch": "oklch(0.23 0.000 0)"
+    },
+    "ink": {
+     "hex": "#f2f2f2",
+     "oklch": "oklch(0.96 0.000 0)"
+    },
+    "muted": {
+     "hex": "#8f8f8f",
+     "oklch": "oklch(0.65 0.000 0)"
+    },
+    "accent": {
+     "hex": "#a08672",
+     "oklch": "oklch(0.64 0.043 59)"
+    },
+    "accentInk": {
+     "hex": "#111111",
+     "oklch": "oklch(0.18 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 16.87,
+    "mutedOnBg": 5.84,
+    "accentInkOnAccent": 5.53,
+    "accentOnBg": 5.53
+   },
+   "note": "Soft black holds the page with panels one step lighter, white text and grey secondary lines, so photographs supply all the colour. Muted bronze goes on small markers and the one button only.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "blue-black-cornflower",
+   "name": "Night and sky blue",
+   "strategy": "restrained",
+   "mood": [
+    "dark-neutral"
+   ],
+   "trades": [
+    "ai",
+    "devtool",
+    "saas",
+    "fintech",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0a0d14",
+     "oklch": "oklch(0.16 0.016 267)"
+    },
+    "surface": {
+     "hex": "#131824",
+     "oklch": "oklch(0.21 0.025 267)"
+    },
+    "ink": {
+     "hex": "#e9edf3",
+     "oklch": "oklch(0.94 0.009 258)"
+    },
+    "muted": {
+     "hex": "#8891a1",
+     "oklch": "oklch(0.65 0.026 262)"
+    },
+    "accent": {
+     "hex": "#5ab9fc",
+     "oklch": "oklch(0.76 0.132 242)"
+    },
+    "accentInk": {
+     "hex": "#0a0d14",
+     "oklch": "oklch(0.16 0.016 267)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 16.54,
+    "mutedOnBg": 6.12,
+    "accentInkOnAccent": 9.05,
+    "accentOnBg": 9.05
+   },
+   "note": "Blue-black ground and slate panels with silver-white text fill the page; no section changes colour. A sky blue marks the buttons and the links, nothing else.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "green-black-bone",
+   "name": "Green-black and bone",
+   "strategy": "full",
+   "mood": [
+    "dark-neutral",
+    "earth"
+   ],
+   "trades": [
+    "ai",
+    "devtool",
+    "hardware",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#161c1a",
+     "oklch": "oklch(0.22 0.010 173)"
+    },
+    "surface": {
+     "hex": "#1f2725",
+     "oklch": "oklch(0.26 0.012 179)"
+    },
+    "ink": {
+     "hex": "#e3e2da",
+     "oklch": "oklch(0.91 0.011 101)"
+    },
+    "muted": {
+     "hex": "#8e948d",
+     "oklch": "oklch(0.66 0.012 141)"
+    },
+    "accent": {
+     "hex": "#9fc7b8",
+     "oklch": "oklch(0.80 0.048 170)"
+    },
+    "accentInk": {
+     "hex": "#161c1a",
+     "oklch": "oklch(0.22 0.010 173)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 13.3,
+    "mutedOnBg": 5.57,
+    "accentInkOnAccent": 9.33,
+    "accentOnBg": 9.33
+   },
+   "note": "Bone type on green-black from top to bottom, with panels and drawn details barely lighter than the ground so photographs supply the colour. Pale jade is for the booking or contact button alone.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "black-crimson",
+   "name": "Black and crimson",
+   "strategy": "restrained",
+   "mood": [
+    "dark-neutral",
+    "mono-accent"
+   ],
+   "trades": [
+    "game",
+    "hardware"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "surface": {
+     "hex": "#151515",
+     "oklch": "oklch(0.20 0.000 0)"
+    },
+    "ink": {
+     "hex": "#efefef",
+     "oklch": "oklch(0.95 0.000 0)"
+    },
+    "muted": {
+     "hex": "#8c8c8c",
+     "oklch": "oklch(0.64 0.000 0)"
+    },
+    "accent": {
+     "hex": "#b11226",
+     "oklch": "oklch(0.49 0.187 23)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#efefef",
+      "oklch": "oklch(0.95 0.000 0)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 17.22
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 17.22,
+    "mutedOnBg": 5.89,
+    "accentInkOnAccent": 7.04,
+    "accentOnBg": 2.81
+   },
+   "note": "Black with off-white text and mid-grey texture takes nearly the whole page, and the last sections may invert to off-white with black type. Deep crimson is scattered sparingly: a few characters in a heading, a slider fill, the one button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "forest-pale-lime",
+   "name": "Forest and lime",
+   "strategy": "full",
+   "mood": [
+    "dark-neutral",
+    "earth"
+   ],
+   "trades": [
+    "game",
+    "devtool",
+    "ai"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0f1f10",
+     "oklch": "oklch(0.22 0.036 146)"
+    },
+    "surface": {
+     "hex": "#162a17",
+     "oklch": "oklch(0.26 0.044 145)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#9aa39a",
+     "oklch": "oklch(0.71 0.016 145)"
+    },
+    "accent": {
+     "hex": "#c6f19d",
+     "oklch": "oklch(0.91 0.118 130)"
+    },
+    "accentInk": {
+     "hex": "#0f1f10",
+     "oklch": "oklch(0.22 0.036 146)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 21
+    },
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#0f1f10",
+      "oklch": "oklch(0.22 0.036 146)"
+     },
+     "contrast": 17.16
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 17.16,
+    "mutedOnBg": 6.6,
+    "accentInkOnAccent": 13.46,
+    "accentOnBg": 13.46
+   },
+   "note": "Forest green, black and white sections alternate, with forest green holding the most; photographs stay in moss greens and stone browns. Pale lime sits on small squares only, such as arrow buttons and the closing wordmark.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "charcoal-room-sage",
+   "name": "Charcoal and sage",
+   "strategy": "restrained",
+   "mood": [
+    "dark-neutral",
+    "photographic-neutral"
+   ],
+   "trades": [
+    "hardware",
+    "ai",
+    "fintech"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#1c1c1c",
+     "oklch": "oklch(0.23 0.000 0)"
+    },
+    "surface": {
+     "hex": "#262626",
+     "oklch": "oklch(0.27 0.000 0)"
+    },
+    "ink": {
+     "hex": "#f1f1ef",
+     "oklch": "oklch(0.96 0.003 106)"
+    },
+    "muted": {
+     "hex": "#9a9b96",
+     "oklch": "oklch(0.69 0.007 116)"
+    },
+    "accent": {
+     "hex": "#8fa68e",
+     "oklch": "oklch(0.70 0.043 144)"
+    },
+    "accentInk": {
+     "hex": "#1c1c1c",
+     "oklch": "oklch(0.23 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#c8c5ba",
+      "oklch": "oklch(0.82 0.015 94)"
+     },
+     "ink": {
+      "hex": "#1c1c1c",
+      "oklch": "oklch(0.23 0.000 0)"
+     },
+     "contrast": 9.86
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 15.07,
+    "mutedOnBg": 6.09,
+    "accentInkOnAccent": 6.5,
+    "accentOnBg": 6.5
+   },
+   "note": "Charcoal holds the page with off-white text, and one section may flip to a pale concrete tone with dark text. Colour comes from the photographs; grey sage is used for the single button and the active state of a control.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "warm-black-gold",
+   "name": "Warm black, gold",
+   "strategy": "restrained",
+   "mood": [
+    "dark-neutral",
+    "photographic-neutral"
+   ],
+   "trades": [
+    "game",
+    "hardware",
+    "fintech"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0c0a08",
+     "oklch": "oklch(0.15 0.006 69)"
+    },
+    "surface": {
+     "hex": "#181512",
+     "oklch": "oklch(0.20 0.008 67)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#8f8a84",
+     "oklch": "oklch(0.64 0.011 73)"
+    },
+    "accent": {
+     "hex": "#c9a45a",
+     "oklch": "oklch(0.74 0.103 83)"
+    },
+    "accentInk": {
+     "hex": "#0c0a08",
+     "oklch": "oklch(0.15 0.006 69)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 19.76,
+    "mutedOnBg": 5.78,
+    "accentInkOnAccent": 8.41,
+    "accentOnBg": 8.41
+   },
+   "note": "Warm near-black fills the page and photographs sit bright against it, with pure white small type; panels warm to a brown-black. Gold is for one text link or small button per screen, never a field.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "graphite-safety-orange",
+   "name": "Graphite and orange",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent",
+    "dark-neutral"
+   ],
+   "trades": [
+    "hardware",
+    "devtool",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#18191b",
+     "oklch": "oklch(0.21 0.004 264)"
+    },
+    "surface": {
+     "hex": "#222427",
+     "oklch": "oklch(0.26 0.006 258)"
+    },
+    "ink": {
+     "hex": "#eff0f1",
+     "oklch": "oklch(0.95 0.002 248)"
+    },
+    "muted": {
+     "hex": "#9c9ea3",
+     "oklch": "oklch(0.70 0.008 269)"
+    },
+    "accent": {
+     "hex": "#ff4a1f",
+     "oklch": "oklch(0.67 0.223 34)"
+    },
+    "accentInk": {
+     "hex": "#18191b",
+     "oklch": "oklch(0.21 0.004 264)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#eff0f1",
+      "oklch": "oklch(0.95 0.002 248)"
+     },
+     "ink": {
+      "hex": "#18191b",
+      "oklch": "oklch(0.21 0.004 264)"
+     },
+     "contrast": 15.42
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 15.42,
+    "mutedOnBg": 6.56,
+    "accentInkOnAccent": 5.24,
+    "accentOnBg": 5.24
+   },
+   "note": "Graphite and cool light-grey sections alternate, graphite taking about two thirds, and photographs are chosen calm and low in colour so nothing competes (in full colour where the pictures carry the colour; greyscale only where section 0 deals black-and-white). Safety orange marks the buttons, one thick solid bar across the top of the page and the highlighted item in a list or chart.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "soot-pale-lime",
+   "name": "Soot and lime",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent",
+    "dark-neutral"
+   ],
+   "trades": [
+    "devtool",
+    "ai",
+    "saas",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0f0f0f",
+     "oklch": "oklch(0.17 0.000 0)"
+    },
+    "surface": {
+     "hex": "#1a1a1a",
+     "oklch": "oklch(0.22 0.000 0)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#8f8f8f",
+     "oklch": "oklch(0.65 0.000 0)"
+    },
+    "accent": {
+     "hex": "#dafa9c",
+     "oklch": "oklch(0.94 0.124 124)"
+    },
+    "accentInk": {
+     "hex": "#0f0f0f",
+     "oklch": "oklch(0.17 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#0f0f0f",
+      "oklch": "oklch(0.17 0.000 0)"
+     },
+     "contrast": 19.17
+    },
+    {
+     "bg": {
+      "hex": "#dafa9c",
+      "oklch": "oklch(0.94 0.124 124)"
+     },
+     "ink": {
+      "hex": "#0f0f0f",
+      "oklch": "oklch(0.17 0.000 0)"
+     },
+     "contrast": 16.55
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 19.17,
+    "mutedOnBg": 5.93,
+    "accentInkOnAccent": 16.55,
+    "accentOnBg": 16.55
+   },
+   "note": "A soot-black opening and close bracket white middle sections, all in black, white and grey. Pale lime is the single action colour: every button, and at most one headline set in it on the dark ground.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "plum-black-pink",
+   "name": "Plum-black and pink",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent",
+    "dark-neutral"
+   ],
+   "trades": [
+    "game",
+    "ai"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0d060b",
+     "oklch": "oklch(0.14 0.018 337)"
+    },
+    "surface": {
+     "hex": "#1b0e17",
+     "oklch": "oklch(0.19 0.027 339)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#9a8f97",
+     "oklch": "oklch(0.66 0.017 335)"
+    },
+    "accent": {
+     "hex": "#ff488b",
+     "oklch": "oklch(0.68 0.223 3)"
+    },
+    "accentInk": {
+     "hex": "#0d060b",
+     "oklch": "oklch(0.14 0.018 337)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#470c35",
+      "oklch": "oklch(0.28 0.100 343)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 15.31
+    },
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#101421",
+      "oklch": "oklch(0.19 0.027 271)"
+     },
+     "contrast": 18.36
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 20.04,
+    "mutedOnBg": 6.44,
+    "accentInkOnAccent": 6.25,
+    "accentOnBg": 6.25
+   },
+   "note": "Near-black and plum at the top and bottom bracket a white middle with navy-black text. Hot pink is reserved for primary buttons, bars in charts and map markers; it never fills a section.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "white-signal-red",
+   "name": "Signal red, white",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent"
+   ],
+   "trades": [
+    "restaurant",
+    "retail",
+    "agency",
+    "consumer-product",
+    "hardware"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f2f2f2",
+     "oklch": "oklch(0.96 0.000 0)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#6b6b6b",
+     "oklch": "oklch(0.53 0.000 0)"
+    },
+    "accent": {
+     "hex": "#d92b21",
+     "oklch": "oklch(0.57 0.210 29)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 21
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 19.8,
+    "mutedOnBg": 5.33,
+    "accentInkOnAccent": 4.86,
+    "accentOnBg": 4.86
+   },
+   "note": "White ground, black text and paper grey for filled panels, with one full black band allowed. Signal red is the only colour in the interface: the button and a few solid blocks, never a word in a headline.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "white-mint-tiles",
+   "name": "Greys and mint",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent"
+   ],
+   "trades": [
+    "saas",
+    "ai",
+    "fintech",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f3f3f3",
+     "oklch": "oklch(0.96 0.000 0)"
+    },
+    "ink": {
+     "hex": "#232323",
+     "oklch": "oklch(0.26 0.000 0)"
+    },
+    "muted": {
+     "hex": "#6e6e6e",
+     "oklch": "oklch(0.54 0.000 0)"
+    },
+    "accent": {
+     "hex": "#a1ffcb",
+     "oklch": "oklch(0.93 0.115 159)"
+    },
+    "accentInk": {
+     "hex": "#232323",
+     "oklch": "oklch(0.26 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#a1ffcb",
+      "oklch": "oklch(0.93 0.115 159)"
+     },
+     "ink": {
+      "hex": "#232323",
+      "oklch": "oklch(0.26 0.000 0)"
+     },
+     "contrast": 13.23
+    },
+    {
+     "bg": {
+      "hex": "#232323",
+      "oklch": "oklch(0.26 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 15.72
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 15.72,
+    "mutedOnBg": 5.1,
+    "accentInkOnAccent": 13.23,
+    "accentOnBg": 1.19
+   },
+   "note": "White, near-black and two greys fill a board of flat tiles. Mint floods a few whole tiles (one statement, one figure, the closing call to action) and appears nowhere else.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "cool-grey-cobalt",
+   "name": "Cool grey, cobalt",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent"
+   ],
+   "trades": [
+    "devtool",
+    "saas",
+    "ai",
+    "fintech",
+    "hardware"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#eef0f3",
+     "oklch": "oklch(0.95 0.005 258)"
+    },
+    "surface": {
+     "hex": "#e2e5ea",
+     "oklch": "oklch(0.92 0.008 261)"
+    },
+    "ink": {
+     "hex": "#0b0c0e",
+     "oklch": "oklch(0.15 0.005 264)"
+    },
+    "muted": {
+     "hex": "#5d6470",
+     "oklch": "oklch(0.50 0.021 261)"
+    },
+    "accent": {
+     "hex": "#1f2de6",
+     "oklch": "oklch(0.45 0.265 267)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#1f2de6",
+      "oklch": "oklch(0.45 0.265 267)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 8.15
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 17.14,
+    "mutedOnBg": 5.22,
+    "accentInkOnAccent": 8.15,
+    "accentOnBg": 7.14
+   },
+   "note": "Cool pale grey holds the page with near-black type and nothing else tinted. Cobalt starts as the button and one highlighted sentence, takes one whole section as a flat field with white text, then returns as a single button block.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "offwhite-bottle-yellow",
+   "name": "Bottle ink, yellow",
+   "strategy": "restrained",
+   "mood": [
+    "mono-accent"
+   ],
+   "trades": [
+    "bakery",
+    "cafe",
+    "retail",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f7f7f7",
+     "oklch": "oklch(0.98 0.000 0)"
+    },
+    "surface": {
+     "hex": "#ebebeb",
+     "oklch": "oklch(0.94 0.000 0)"
+    },
+    "ink": {
+     "hex": "#0d2a1c",
+     "oklch": "oklch(0.26 0.044 160)"
+    },
+    "muted": {
+     "hex": "#5f6b64",
+     "oklch": "oklch(0.52 0.018 160)"
+    },
+    "accent": {
+     "hex": "#f6e016",
+     "oklch": "oklch(0.90 0.185 102)"
+    },
+    "accentInk": {
+     "hex": "#0d2a1c",
+     "oklch": "oklch(0.26 0.044 160)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#f6e016",
+      "oklch": "oklch(0.90 0.185 102)"
+     },
+     "ink": {
+      "hex": "#0d2a1c",
+      "oklch": "oklch(0.26 0.044 160)"
+     },
+     "contrast": 11.42
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 14.36,
+    "mutedOnBg": 5.19,
+    "accentInkOnAccent": 11.42,
+    "accentOnBg": 1.26
+   },
+   "note": "Off-white ground with all type in a near-black bottle green instead of black. Yellow is the only saturated note: the button or one small object on most screens, and one later section that turns fully yellow.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "teal-on-paper",
+   "name": "Teal on paper",
+   "strategy": "committed",
+   "mood": [
+    "two-tone"
+   ],
+   "trades": [
+    "clinic",
+    "law",
+    "wellness",
+    "fintech",
+    "saas"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f7f9f8",
+     "oklch": "oklch(0.98 0.002 165)"
+    },
+    "surface": {
+     "hex": "#ebf0ee",
+     "oklch": "oklch(0.95 0.006 170)"
+    },
+    "ink": {
+     "hex": "#06525c",
+     "oklch": "oklch(0.40 0.067 209)"
+    },
+    "muted": {
+     "hex": "#2f737d",
+     "oklch": "oklch(0.52 0.069 208)"
+    },
+    "accent": {
+     "hex": "#06525c",
+     "oklch": "oklch(0.40 0.067 209)"
+    },
+    "accentInk": {
+     "hex": "#f7f9f8",
+     "oklch": "oklch(0.98 0.002 165)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#06525c",
+      "oklch": "oklch(0.40 0.067 209)"
+     },
+     "ink": {
+      "hex": "#f7f9f8",
+      "oklch": "oklch(0.98 0.002 165)"
+     },
+     "contrast": 8.38
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.38,
+    "mutedOnBg": 5.13,
+    "accentInkOnAccent": 8.38,
+    "accentOnBg": 8.38
+   },
+   "note": "Cool white paper and a single teal used for every word, shape and button, with no black anywhere. The accent is that same teal filled solid, for the button and for one inverted band with paper-coloured type.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "navy-pink",
+   "name": "Navy and pink",
+   "strategy": "drenched",
+   "mood": [
+    "two-tone",
+    "single-field"
+   ],
+   "trades": [
+    "agency",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#1a2039",
+     "oklch": "oklch(0.25 0.048 272)"
+    },
+    "surface": {
+     "hex": "#212846",
+     "oklch": "oklch(0.29 0.056 272)"
+    },
+    "ink": {
+     "hex": "#f9a3c0",
+     "oklch": "oklch(0.81 0.107 358)"
+    },
+    "muted": {
+     "hex": "#b9879c",
+     "oklch": "oklch(0.68 0.067 352)"
+    },
+    "accent": {
+     "hex": "#f9a3c0",
+     "oklch": "oklch(0.81 0.107 358)"
+    },
+    "accentInk": {
+     "hex": "#1a2039",
+     "oklch": "oklch(0.25 0.048 272)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 8.42,
+    "mutedOnBg": 5.35,
+    "accentInkOnAccent": 8.42,
+    "accentOnBg": 8.42
+   },
+   "note": "One navy field runs the entire page. Pink does everything else, from the name and headings to body text, and fills one solid button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "blush-aubergine",
+   "name": "Blush and aubergine",
+   "strategy": "committed",
+   "mood": [
+    "two-tone"
+   ],
+   "trades": [
+    "wedding",
+    "studio",
+    "agency",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#edccbe",
+     "oklch": "oklch(0.87 0.042 44)"
+    },
+    "surface": {
+     "hex": "#e8c2b2",
+     "oklch": "oklch(0.84 0.049 44)"
+    },
+    "ink": {
+     "hex": "#351a2b",
+     "oklch": "oklch(0.26 0.050 343)"
+    },
+    "muted": {
+     "hex": "#6c4857",
+     "oklch": "oklch(0.45 0.054 353)"
+    },
+    "accent": {
+     "hex": "#351a2b",
+     "oklch": "oklch(0.26 0.050 343)"
+    },
+    "accentInk": {
+     "hex": "#edccbe",
+     "oklch": "oklch(0.87 0.042 44)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#351a2b",
+      "oklch": "oklch(0.26 0.050 343)"
+     },
+     "ink": {
+      "hex": "#edccbe",
+      "oklch": "oklch(0.87 0.042 44)"
+     },
+     "contrast": 10.48
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 10.48,
+    "mutedOnBg": 5.17,
+    "accentInkOnAccent": 10.48,
+    "accentOnBg": 10.48
+   },
+   "note": "Blush pink and dark aubergine alternate as full fields and serve as each other's text colour, in roughly equal shares. There is no third colour: the button is a solid block of whichever of the two is not the ground.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "cobalt-on-sand",
+   "name": "Cobalt on sand",
+   "strategy": "committed",
+   "mood": [
+    "two-tone"
+   ],
+   "trades": [
+    "bakery",
+    "cafe",
+    "studio",
+    "retail",
+    "agency",
+    "workshop"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e6dbc7",
+     "oklch": "oklch(0.89 0.029 83)"
+    },
+    "surface": {
+     "hex": "#ddd0b9",
+     "oklch": "oklch(0.86 0.034 82)"
+    },
+    "ink": {
+     "hex": "#062b8a",
+     "oklch": "oklch(0.34 0.162 264)"
+    },
+    "muted": {
+     "hex": "#3a5aa8",
+     "oklch": "oklch(0.48 0.131 265)"
+    },
+    "accent": {
+     "hex": "#062b8a",
+     "oklch": "oklch(0.34 0.162 264)"
+    },
+    "accentInk": {
+     "hex": "#e6dbc7",
+     "oklch": "oklch(0.89 0.029 83)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 8.91,
+    "mutedOnBg": 4.78,
+    "accentInkOnAccent": 8.91,
+    "accentOnBg": 8.91
+   },
+   "note": "Sand paper and one cobalt do everything: text, drawings and solid shapes are all the same blue. The button is a cobalt block with sand-coloured type, and no black or second hue is used.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "oxblood-grey",
+   "name": "Oxblood and grey",
+   "strategy": "committed",
+   "mood": [
+    "two-tone"
+   ],
+   "trades": [
+    "restaurant",
+    "law",
+    "agency",
+    "retail",
+    "studio"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e2e2e2",
+     "oklch": "oklch(0.91 0.000 0)"
+    },
+    "surface": {
+     "hex": "#d6d6d6",
+     "oklch": "oklch(0.88 0.000 0)"
+    },
+    "ink": {
+     "hex": "#7d0c14",
+     "oklch": "oklch(0.38 0.144 25)"
+    },
+    "muted": {
+     "hex": "#7a4a4e",
+     "oklch": "oklch(0.47 0.066 15)"
+    },
+    "accent": {
+     "hex": "#7d0c14",
+     "oklch": "oklch(0.38 0.144 25)"
+    },
+    "accentInk": {
+     "hex": "#e2e2e2",
+     "oklch": "oklch(0.91 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#7d0c14",
+      "oklch": "oklch(0.38 0.144 25)"
+     },
+     "ink": {
+      "hex": "#e2e2e2",
+      "oklch": "oklch(0.91 0.000 0)"
+     },
+     "contrast": 8.38
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.38,
+    "mutedOnBg": 5.56,
+    "accentInkOnAccent": 8.38,
+    "accentOnBg": 8.38
+   },
+   "note": "Deep red text on grey paper holds most of the page, then pale grey text on a solid red field takes one long section and the footer. Photographs are chosen calm and low in colour so nothing breaks the pair (in full colour where the pictures carry the colour; greyscale only where section 0 deals black-and-white), and the button is a solid red block.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "olive-on-bone",
+   "name": "Olive on bone",
+   "strategy": "full",
+   "mood": [
+    "two-tone",
+    "earth"
+   ],
+   "trades": [
+    "restaurant",
+    "hotel",
+    "wellness",
+    "bakery",
+    "studio",
+    "law"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ecebe7",
+     "oklch": "oklch(0.94 0.005 95)"
+    },
+    "surface": {
+     "hex": "#e1dfd9",
+     "oklch": "oklch(0.90 0.008 91)"
+    },
+    "ink": {
+     "hex": "#38450f",
+     "oklch": "oklch(0.37 0.078 122)"
+    },
+    "muted": {
+     "hex": "#5d683a",
+     "oklch": "oklch(0.50 0.069 120)"
+    },
+    "accent": {
+     "hex": "#38450f",
+     "oklch": "oklch(0.37 0.078 122)"
+    },
+    "accentInk": {
+     "hex": "#ecebe7",
+     "oklch": "oklch(0.94 0.005 95)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#38450f",
+      "oklch": "oklch(0.37 0.078 122)"
+     },
+     "ink": {
+      "hex": "#ecebe7",
+      "oklch": "oklch(0.94 0.005 95)"
+     },
+     "contrast": 8.69
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.69,
+    "mutedOnBg": 5.02,
+    "accentInkOnAccent": 8.69,
+    "accentOnBg": 8.69
+   },
+   "note": "A bone page with every word, large or small, in one olive green; the footer inverts to a solid olive field with bone text. Photography supplies all other colour, and the button is the same olive, filled.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "burgundy-bubblegum",
+   "name": "Burgundy and bubblegum",
+   "strategy": "committed",
+   "mood": [
+    "two-tone"
+   ],
+   "trades": [
+    "agency",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#3d0012",
+     "oklch": "oklch(0.23 0.092 11)"
+    },
+    "surface": {
+     "hex": "#4d0519",
+     "oklch": "oklch(0.27 0.102 12)"
+    },
+    "ink": {
+     "hex": "#ff99d3",
+     "oklch": "oklch(0.81 0.140 346)"
+    },
+    "muted": {
+     "hex": "#c77aa0",
+     "oklch": "oklch(0.67 0.107 349)"
+    },
+    "accent": {
+     "hex": "#ff99d3",
+     "oklch": "oklch(0.81 0.140 346)"
+    },
+    "accentInk": {
+     "hex": "#3d0012",
+     "oklch": "oklch(0.23 0.092 11)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 8.9,
+    "mutedOnBg": 5.57,
+    "accentInkOnAccent": 8.9,
+    "accentOnBg": 8.9
+   },
+   "note": "Deep burgundy is the ground for the whole page and bubblegum pink sets every word on it. The button and the active state of a control are solid pink with burgundy type; product photographs supply any other colour.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "bottle-green-gold",
+   "name": "Bottle green, gold",
+   "strategy": "full",
+   "mood": [
+    "two-tone",
+    "earth"
+   ],
+   "trades": [
+    "restaurant",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#133621",
+     "oklch": "oklch(0.30 0.056 155)"
+    },
+    "surface": {
+     "hex": "#1a4429",
+     "oklch": "oklch(0.35 0.067 153)"
+    },
+    "ink": {
+     "hex": "#f4d96c",
+     "oklch": "oklch(0.89 0.132 96)"
+    },
+    "muted": {
+     "hex": "#b3a55e",
+     "oklch": "oklch(0.72 0.093 98)"
+    },
+    "accent": {
+     "hex": "#f4d96c",
+     "oklch": "oklch(0.89 0.132 96)"
+    },
+    "accentInk": {
+     "hex": "#133621",
+     "oklch": "oklch(0.30 0.056 155)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 9.5,
+    "mutedOnBg": 5.36,
+    "accentInkOnAccent": 9.5,
+    "accentOnBg": 9.5
+   },
+   "note": "Bottle green covers the page and warm gold sets all the type, with panels one step lighter than the ground. The button is solid gold with green text, and photographs are kept dark and warm so the pair is not disturbed.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "cobalt-field",
+   "name": "Cobalt field",
+   "strategy": "drenched",
+   "mood": [
+    "single-field"
+   ],
+   "trades": [
+    "agency",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#0034eb",
+     "oklch": "oklch(0.46 0.269 264)"
+    },
+    "surface": {
+     "hex": "#002fd6",
+     "oklch": "oklch(0.43 0.250 264)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#dfe4f2",
+     "oklch": "oklch(0.92 0.020 270)"
+    },
+    "accent": {
+     "hex": "#e9e34a",
+     "oklch": "oklch(0.89 0.167 107)"
+    },
+    "accentInk": {
+     "hex": "#111111",
+     "oklch": "oklch(0.18 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 7.8,
+    "mutedOnBg": 6.14,
+    "accentInkOnAccent": 13.98,
+    "accentOnBg": 5.78
+   },
+   "note": "One electric cobalt fills everything, with white and pale type; photographs keep their own colour and are shown large. A single yellow dot or button is the only other colour on the page.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "mustard-field",
+   "name": "Mustard and black",
+   "strategy": "drenched",
+   "mood": [
+    "single-field"
+   ],
+   "trades": [
+    "agency",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e1ac10",
+     "oklch": "oklch(0.77 0.156 86)"
+    },
+    "surface": {
+     "hex": "#cd9d0f",
+     "oklch": "oklch(0.72 0.145 86)"
+    },
+    "ink": {
+     "hex": "#0b0b0b",
+     "oklch": "oklch(0.15 0.000 0)"
+    },
+    "muted": {
+     "hex": "#4d3d0a",
+     "oklch": "oklch(0.37 0.069 90)"
+    },
+    "accent": {
+     "hex": "#24338f",
+     "oklch": "oklch(0.37 0.152 270)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 9.48,
+    "mutedOnBg": 5.09,
+    "accentInkOnAccent": 10.8,
+    "accentOnBg": 5.2
+   },
+   "note": "One warm mustard field for the whole page with black ink only. Royal blue is the single interruption, kept to a sliver along one edge or one small button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "carmine-field",
+   "name": "Carmine field",
+   "strategy": "drenched",
+   "mood": [
+    "single-field"
+   ],
+   "trades": [
+    "agency",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#9c1220",
+     "oklch": "oklch(0.44 0.169 24)"
+    },
+    "surface": {
+     "hex": "#8a101c",
+     "oklch": "oklch(0.41 0.154 24)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#f0b9bd",
+     "oklch": "oklch(0.84 0.064 14)"
+    },
+    "accent": {
+     "hex": "#ffd9dc",
+     "oklch": "oklch(0.92 0.043 13)"
+    },
+    "accentInk": {
+     "hex": "#9c1220",
+     "oklch": "oklch(0.44 0.169 24)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#2a2a2a",
+      "oklch": "oklch(0.29 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 14.35
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.33,
+    "mutedOnBg": 4.91,
+    "accentInkOnAccent": 6.43,
+    "accentOnBg": 6.43
+   },
+   "note": "A deep red field bookends or fills the page, with white type and pale pink secondary lines; work shown in between sits on flat charcoal so it keeps its own colours. The button is a pale pink block with red type.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "pink-field-lime",
+   "name": "Bubblegum and lime",
+   "strategy": "drenched",
+   "mood": [
+    "single-field"
+   ],
+   "trades": [
+    "consumer-product",
+    "agency"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ff87ab",
+     "oklch": "oklch(0.77 0.150 2)"
+    },
+    "surface": {
+     "hex": "#ff739d",
+     "oklch": "oklch(0.73 0.174 4)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#6b1f3a",
+     "oklch": "oklch(0.37 0.110 2)"
+    },
+    "accent": {
+     "hex": "#def915",
+     "oklch": "oklch(0.93 0.213 117)"
+    },
+    "accentInk": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ff87ab",
+      "oklch": "oklch(0.77 0.150 2)"
+     },
+     "contrast": 8.77
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.77,
+    "mutedOnBg": 4.94,
+    "accentInkOnAccent": 16.66,
+    "accentOnBg": 1.9
+   },
+   "note": "A flat bubblegum pink field with black type from top to bottom. Fluorescent lime is the action colour only: the menu button, one highlighter swipe behind a word and the main button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "sky-field-navy",
+   "name": "Sky and navy",
+   "strategy": "drenched",
+   "mood": [
+    "single-field"
+   ],
+   "trades": [
+    "consumer-product",
+    "agency"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#6bb4ee",
+     "oklch": "oklch(0.75 0.112 244)"
+    },
+    "surface": {
+     "hex": "#7dbdf0",
+     "oklch": "oklch(0.77 0.098 244)"
+    },
+    "ink": {
+     "hex": "#0e1822",
+     "oklch": "oklch(0.20 0.025 249)"
+    },
+    "muted": {
+     "hex": "#1b3d5c",
+     "oklch": "oklch(0.35 0.067 248)"
+    },
+    "accent": {
+     "hex": "#ff5a1f",
+     "oklch": "oklch(0.68 0.211 38)"
+    },
+    "accentInk": {
+     "hex": "#0e1822",
+     "oklch": "oklch(0.20 0.025 249)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#0e1822",
+      "oklch": "oklch(0.20 0.025 249)"
+     },
+     "contrast": 17.91
+    },
+    {
+     "bg": {
+      "hex": "#0e1822",
+      "oklch": "oklch(0.20 0.025 249)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 17.91
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.01,
+    "mutedOnBg": 5.02,
+    "accentInkOnAccent": 5.74,
+    "accentOnBg": 1.39
+   },
+   "note": "Sky blue sits behind everything, white cards lie on top of it, and navy handles all text and the footer. Orange is for buttons and one highlighted word, so orange against blue is the single clash on the page.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "orange-field-black",
+   "name": "Orange and black",
+   "strategy": "drenched",
+   "mood": [
+    "single-field",
+    "two-tone"
+   ],
+   "trades": [
+    "agency",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ff7a1f",
+     "oklch": "oklch(0.72 0.186 48)"
+    },
+    "surface": {
+     "hex": "#ff8633",
+     "oklch": "oklch(0.74 0.173 51)"
+    },
+    "ink": {
+     "hex": "#050f16",
+     "oklch": "oklch(0.16 0.022 238)"
+    },
+    "muted": {
+     "hex": "#5a2306",
+     "oklch": "oklch(0.33 0.090 44)"
+    },
+    "accent": {
+     "hex": "#050f16",
+     "oklch": "oklch(0.16 0.022 238)"
+    },
+    "accentInk": {
+     "hex": "#ff7a1f",
+     "oklch": "oklch(0.72 0.186 48)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#050f16",
+      "oklch": "oklch(0.16 0.022 238)"
+     },
+     "contrast": 19.33
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 7.42,
+    "mutedOnBg": 4.8,
+    "accentInkOnAccent": 7.42,
+    "accentOnBg": 7.42
+   },
+   "note": "Hot orange is the page: one flat field with blue-black type, flipping at a hard horizontal seam to a white section when the content needs a rest. The button is a solid block of the same blue-black with orange text, and every other colour comes from the objects shown.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "tobacco-olive",
+   "name": "Tobacco and olive",
+   "strategy": "drenched",
+   "mood": [
+    "single-field",
+    "earth"
+   ],
+   "trades": [
+    "restaurant",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#472913",
+     "oklch": "oklch(0.31 0.056 55)"
+    },
+    "surface": {
+     "hex": "#55321a",
+     "oklch": "oklch(0.35 0.063 54)"
+    },
+    "ink": {
+     "hex": "#e4e0cf",
+     "oklch": "oklch(0.91 0.023 96)"
+    },
+    "muted": {
+     "hex": "#b39f84",
+     "oklch": "oklch(0.71 0.044 75)"
+    },
+    "accent": {
+     "hex": "#525e1b",
+     "oklch": "oklch(0.46 0.091 119)"
+    },
+    "accentInk": {
+     "hex": "#e4e0cf",
+     "oklch": "oklch(0.91 0.023 96)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#c79a3e",
+      "oklch": "oklch(0.71 0.120 82)"
+     },
+     "ink": {
+      "hex": "#2b170a",
+      "oklch": "oklch(0.23 0.039 53)"
+     },
+     "contrast": 6.6
+    },
+    {
+     "bg": {
+      "hex": "#525e1b",
+      "oklch": "oklch(0.46 0.091 119)"
+     },
+     "ink": {
+      "hex": "#e4e0cf",
+      "oklch": "oklch(0.91 0.023 96)"
+     },
+     "contrast": 5.33
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 9.95,
+    "mutedOnBg": 5.15,
+    "accentInkOnAccent": 5.33,
+    "accentOnBg": 1.87
+   },
+   "note": "Tobacco brown fills the page with bone type, and photographs stay in browns and ochre. One olive block holds the main text or the button, and a single ochre band may break the brown once.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "poster-chapters",
+   "name": "Poster chapters",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "agency",
+    "game",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e6e0d2",
+     "oklch": "oklch(0.91 0.020 88)"
+    },
+    "surface": {
+     "hex": "#dcd5c5",
+     "oklch": "oklch(0.87 0.023 87)"
+    },
+    "ink": {
+     "hex": "#1a1a1a",
+     "oklch": "oklch(0.22 0.000 0)"
+    },
+    "muted": {
+     "hex": "#5f5b52",
+     "oklch": "oklch(0.47 0.015 87)"
+    },
+    "accent": {
+     "hex": "#18bc42",
+     "oklch": "oklch(0.69 0.205 146)"
+    },
+    "accentInk": {
+     "hex": "#1a1a1a",
+     "oklch": "oklch(0.22 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#ed4b44",
+      "oklch": "oklch(0.64 0.200 27)"
+     },
+     "ink": {
+      "hex": "#0f0f0f",
+      "oklch": "oklch(0.17 0.000 0)"
+     },
+     "contrast": 5.19
+    },
+    {
+     "bg": {
+      "hex": "#1a1a1a",
+      "oklch": "oklch(0.22 0.000 0)"
+     },
+     "ink": {
+      "hex": "#e6e0d2",
+      "oklch": "oklch(0.91 0.020 88)"
+     },
+     "contrast": 13.23
+    },
+    {
+     "bg": {
+      "hex": "#18bc42",
+      "oklch": "oklch(0.69 0.205 146)"
+     },
+     "ink": {
+      "hex": "#1a1a1a",
+      "oklch": "oklch(0.22 0.000 0)"
+     },
+     "contrast": 6.89
+    },
+    {
+     "bg": {
+      "hex": "#f2c21a",
+      "oklch": "oklch(0.83 0.166 90)"
+     },
+     "ink": {
+      "hex": "#1a1a1a",
+      "oklch": "oklch(0.22 0.000 0)"
+     },
+     "contrast": 10.37
+    },
+    {
+     "bg": {
+      "hex": "#e6e0d2",
+      "oklch": "oklch(0.91 0.020 88)"
+     },
+     "ink": {
+      "hex": "#1a1a1a",
+      "oklch": "oklch(0.22 0.000 0)"
+     },
+     "contrast": 13.23
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 13.23,
+    "mutedOnBg": 5.14,
+    "accentInkOnAccent": 6.89,
+    "accentOnBg": 1.92
+   },
+   "note": "Each chapter takes one flat field in turn (coral red, near-black, bone, green, yellow) with black or bone type and no tints between them. Green doubles as the accent for the one button when the ground is bone or black.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "blue-red-black",
+   "name": "Blue, red, black",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "agency",
+    "devtool"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f3f3f3",
+     "oklch": "oklch(0.96 0.000 0)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#6b6b6b",
+     "oklch": "oklch(0.53 0.000 0)"
+    },
+    "accent": {
+     "hex": "#1f30e0",
+     "oklch": "oklch(0.45 0.256 267)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#1f30e0",
+      "oklch": "oklch(0.45 0.256 267)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 8.21
+    },
+    {
+     "bg": {
+      "hex": "#ff3b1f",
+      "oklch": "oklch(0.65 0.234 31)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 5.56
+    },
+    {
+     "bg": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 19.8
+    },
+    {
+     "bg": {
+      "hex": "#050a5c",
+      "oklch": "oklch(0.23 0.138 267)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 17.44
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 19.8,
+    "mutedOnBg": 5.33,
+    "accentInkOnAccent": 8.21,
+    "accentOnBg": 8.21
+   },
+   "note": "Three flat poster colours each own whole sections: electric blue, red-orange and black, with white for the areas that show the product. No tints sit between them, and blue is the button colour on white.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "charcoal-primaries",
+   "name": "Charcoal and primaries",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "game",
+    "agency"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#191919",
+     "oklch": "oklch(0.21 0.000 0)"
+    },
+    "surface": {
+     "hex": "#242424",
+     "oklch": "oklch(0.26 0.000 0)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#9a9a9a",
+     "oklch": "oklch(0.69 0.000 0)"
+    },
+    "accent": {
+     "hex": "#0c7866",
+     "oklch": "oklch(0.51 0.092 177)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#d71e1e",
+      "oklch": "oklch(0.56 0.216 28)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 5.13
+    },
+    {
+     "bg": {
+      "hex": "#1e4bd7",
+      "oklch": "oklch(0.48 0.219 265)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 6.9
+    },
+    {
+     "bg": {
+      "hex": "#0c7866",
+      "oklch": "oklch(0.51 0.092 177)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 5.39
+    },
+    {
+     "bg": {
+      "hex": "#ffe927",
+      "oklch": "oklch(0.92 0.187 102)"
+     },
+     "ink": {
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0.000 0)"
+     },
+     "contrast": 15.23
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 17.58,
+    "mutedOnBg": 6.25,
+    "accentInkOnAccent": 5.39,
+    "accentOnBg": 3.26
+   },
+   "note": "A charcoal ground holds flat poster primaries assigned to whole panels: red, blue, teal green and yellow, each placed against a different one. Type is white, or black on yellow; teal green is the button colour on charcoal.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "ultramarine-yellow",
+   "name": "Ultramarine and yellow",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "agency",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#1423b8",
+     "oklch": "oklch(0.39 0.224 267)"
+    },
+    "surface": {
+     "hex": "#1220a6",
+     "oklch": "oklch(0.36 0.206 267)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#e4e2d6",
+     "oklch": "oklch(0.91 0.016 99)"
+    },
+    "accent": {
+     "hex": "#1fc27a",
+     "oklch": "oklch(0.72 0.164 157)"
+    },
+    "accentInk": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#1423b8",
+      "oklch": "oklch(0.39 0.224 267)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 10.7
+    },
+    {
+     "bg": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 21
+    },
+    {
+     "bg": {
+      "hex": "#f7dd47",
+      "oklch": "oklch(0.89 0.163 99)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 15.39
+    },
+    {
+     "bg": {
+      "hex": "#e9479f",
+      "oklch": "oklch(0.65 0.213 351)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 5.87
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 10.7,
+    "mutedOnBg": 8.23,
+    "accentInkOnAccent": 8.54,
+    "accentOnBg": 4.62
+   },
+   "note": "Each section is one flat field in sequence: ultramarine, black, yellow, then ultramarine again, with white type on blue and black, and black type on yellow. Green is the only small accent and never grows larger than a button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "candy-chapters",
+   "name": "Candy chapters",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "consumer-product",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffd249",
+     "oklch": "oklch(0.88 0.156 90)"
+    },
+    "surface": {
+     "hex": "#f5c63c",
+     "oklch": "oklch(0.85 0.155 89)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#5e4a0a",
+     "oklch": "oklch(0.42 0.081 90)"
+    },
+    "accent": {
+     "hex": "#f53fd6",
+     "oklch": "oklch(0.69 0.261 336)"
+    },
+    "accentInk": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#ffd249",
+      "oklch": "oklch(0.88 0.156 90)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 13.73
+    },
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 19.8
+    },
+    {
+     "bg": {
+      "hex": "#ffc4ef",
+      "oklch": "oklch(0.89 0.087 336)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 13.57
+    },
+    {
+     "bg": {
+      "hex": "#a4f6f8",
+      "oklch": "oklch(0.92 0.080 198)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 16.14
+    },
+    {
+     "bg": {
+      "hex": "#f9a21f",
+      "oklch": "oklch(0.78 0.163 70)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 9.63
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 13.73,
+    "mutedOnBg": 5.92,
+    "accentInkOnAccent": 6.19,
+    "accentOnBg": 2.22
+   },
+   "note": "Each section owns one flat candy colour: yellow first, then white, pink, cyan and orange, with all type in black. Magenta is kept for buttons alone.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "orange-sky-lime",
+   "name": "Orange, sky, lime",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "consumer-product",
+    "agency"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ff8126",
+     "oklch": "oklch(0.73 0.180 50)"
+    },
+    "surface": {
+     "hex": "#ff8d3a",
+     "oklch": "oklch(0.75 0.166 53)"
+    },
+    "ink": {
+     "hex": "#111111",
+     "oklch": "oklch(0.18 0.000 0)"
+    },
+    "muted": {
+     "hex": "#5c2a05",
+     "oklch": "oklch(0.35 0.086 51)"
+    },
+    "accent": {
+     "hex": "#de194b",
+     "oklch": "oklch(0.58 0.221 16)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#ff8126",
+      "oklch": "oklch(0.73 0.180 50)"
+     },
+     "ink": {
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0.000 0)"
+     },
+     "contrast": 7.57
+    },
+    {
+     "bg": {
+      "hex": "#4db3ff",
+      "oklch": "oklch(0.74 0.145 244)"
+     },
+     "ink": {
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0.000 0)"
+     },
+     "contrast": 8.28
+    },
+    {
+     "bg": {
+      "hex": "#c5f53d",
+      "oklch": "oklch(0.91 0.205 124)"
+     },
+     "ink": {
+      "hex": "#111111",
+      "oklch": "oklch(0.18 0.000 0)"
+     },
+     "contrast": 14.84
+    },
+    {
+     "bg": {
+      "hex": "#161615",
+      "oklch": "oklch(0.20 0.002 107)"
+     },
+     "ink": {
+      "hex": "#f2f2f2",
+      "oklch": "oklch(0.96 0.000 0)"
+     },
+     "contrast": 16.18
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 7.57,
+    "mutedOnBg": 4.71,
+    "accentInkOnAccent": 4.83,
+    "accentOnBg": 1.94
+   },
+   "note": "The page ground changes as you read: orange first, then sky blue, then acid lime at the end, with one near-black band between; type stays black on all three colours. Crimson is one small button per field.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "post-red-mustard",
+   "name": "Post red, mustard",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "agency",
+    "restaurant"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#e2dccf",
+     "oklch": "oklch(0.90 0.019 86)"
+    },
+    "surface": {
+     "hex": "#d7d0c1",
+     "oklch": "oklch(0.86 0.022 86)"
+    },
+    "ink": {
+     "hex": "#2a1110",
+     "oklch": "oklch(0.22 0.042 24)"
+    },
+    "muted": {
+     "hex": "#6b524c",
+     "oklch": "oklch(0.46 0.035 34)"
+    },
+    "accent": {
+     "hex": "#4a6f84",
+     "oklch": "oklch(0.52 0.054 234)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#dc1928",
+      "oklch": "oklch(0.57 0.221 26)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 4.98
+    },
+    {
+     "bg": {
+      "hex": "#952625",
+      "oklch": "oklch(0.45 0.147 26)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 8.13
+    },
+    {
+     "bg": {
+      "hex": "#e0a912",
+      "oklch": "oklch(0.77 0.154 84)"
+     },
+     "ink": {
+      "hex": "#2a1110",
+      "oklch": "oklch(0.22 0.042 24)"
+     },
+     "contrast": 8.31
+    },
+    {
+     "bg": {
+      "hex": "#4a6f84",
+      "oklch": "oklch(0.52 0.054 234)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 5.39
+    },
+    {
+     "bg": {
+      "hex": "#e2dccf",
+      "oklch": "oklch(0.90 0.019 86)"
+     },
+     "ink": {
+      "hex": "#2a1110",
+      "oklch": "oklch(0.22 0.042 24)"
+     },
+     "contrast": 12.96
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 12.96,
+    "mutedOnBg": 5.23,
+    "accentInkOnAccent": 5.39,
+    "accentOnBg": 3.94
+   },
+   "note": "Post red and bone alternate as full section fields, with red holding the opening and the close. Mustard, slate blue and maroon are kept for whole card frames, and slate blue also fills the one button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "mint-orange-grey",
+   "name": "Grey, mint, orange",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "agency",
+    "saas"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f5f5f5",
+     "oklch": "oklch(0.97 0.000 0)"
+    },
+    "ink": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#666666",
+     "oklch": "oklch(0.51 0.000 0)"
+    },
+    "accent": {
+     "hex": "#a7ff9c",
+     "oklch": "oklch(0.92 0.156 142)"
+    },
+    "accentInk": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#c5c5c5",
+      "oklch": "oklch(0.82 0.000 0)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 12.17
+    },
+    {
+     "bg": {
+      "hex": "#a7ff9c",
+      "oklch": "oklch(0.92 0.156 142)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 17.43
+    },
+    {
+     "bg": {
+      "hex": "#ff6831",
+      "oklch": "oklch(0.70 0.196 39)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 7.28
+    },
+    {
+     "bg": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 21
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 21,
+    "mutedOnBg": 5.74,
+    "accentInkOnAccent": 17.43,
+    "accentOnBg": 1.21
+   },
+   "note": "Black on white to start, then whole sections flood with flat mid-grey, acid mint and orange in turn. Photographs inside a flooded section keep the treatment section 0 deals (black-and-white only where it deals that), and mint is also the button colour on white and black.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "report-blocks",
+   "name": "Report blocks",
+   "strategy": "drenched",
+   "mood": [
+    "flat-loud"
+   ],
+   "trades": [
+    "agency",
+    "fintech"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#f6f6f6",
+     "oklch": "oklch(0.97 0.000 0)"
+    },
+    "ink": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#5f5f5f",
+     "oklch": "oklch(0.49 0.000 0)"
+    },
+    "accent": {
+     "hex": "#fe7141",
+     "oklch": "oklch(0.71 0.183 39)"
+    },
+    "accentInk": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#fe7141",
+      "oklch": "oklch(0.71 0.183 39)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 7.65
+    },
+    {
+     "bg": {
+      "hex": "#d1ddd3",
+      "oklch": "oklch(0.89 0.019 151)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 14.99
+    },
+    {
+     "bg": {
+      "hex": "#f0ff1c",
+      "oklch": "oklch(0.96 0.211 114)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 19.03
+    },
+    {
+     "bg": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#f4f4f4",
+      "oklch": "oklch(0.97 0.000 0)"
+     },
+     "contrast": 19.09
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 21,
+    "mutedOnBg": 6.39,
+    "accentInkOnAccent": 7.65,
+    "accentOnBg": 2.74
+   },
+   "note": "A white base with flat blocks of orange, sage, acid yellow and black assigned to whole modules: figure tiles, quote panels and chapter bands. Text is black on every colour and off-white on black, and orange is also the button colour.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "card-pastels",
+   "name": "Card pastels",
+   "strategy": "full",
+   "mood": [
+    "pastel-fields"
+   ],
+   "trades": [
+    "agency",
+    "saas",
+    "consumer-product",
+    "studio"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f7f7f5",
+     "oklch": "oklch(0.98 0.003 106)"
+    },
+    "surface": {
+     "hex": "#ebebe8",
+     "oklch": "oklch(0.94 0.004 106)"
+    },
+    "ink": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#666662",
+     "oklch": "oklch(0.51 0.006 107)"
+    },
+    "accent": {
+     "hex": "#d0106f",
+     "oklch": "oklch(0.56 0.221 0)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#97cef6",
+      "oklch": "oklch(0.83 0.080 240)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 12.48
+    },
+    {
+     "bg": {
+      "hex": "#bbf697",
+      "oklch": "oklch(0.91 0.137 134)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 16.74
+    },
+    {
+     "bg": {
+      "hex": "#fed878",
+      "oklch": "oklch(0.90 0.123 88)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 15.31
+    },
+    {
+     "bg": {
+      "hex": "#6ef8fb",
+      "oklch": "oklch(0.90 0.120 197)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 16.48
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 19.58,
+    "mutedOnBg": 5.38,
+    "accentInkOnAccent": 5.27,
+    "accentOnBg": 4.91
+   },
+   "note": "Neutral paper ground and black type, with each card or tile given its own flat pastel (sky, lime, amber or cyan), never two alike side by side. Magenta is reserved for the logo, the email address and text links.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "mint-pink-accounts",
+   "name": "Mint and pink",
+   "strategy": "full",
+   "mood": [
+    "pastel-fields"
+   ],
+   "trades": [
+    "fintech",
+    "saas",
+    "bakery",
+    "retail"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f8f8f8",
+     "oklch": "oklch(0.98 0.000 0)"
+    },
+    "surface": {
+     "hex": "#eeeeee",
+     "oklch": "oklch(0.95 0.000 0)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#6a6a6a",
+     "oklch": "oklch(0.52 0.000 0)"
+    },
+    "accent": {
+     "hex": "#1f6b3a",
+     "oklch": "oklch(0.47 0.108 151)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#c3edce",
+      "oklch": "oklch(0.91 0.061 153)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 15.39
+    },
+    {
+     "bg": {
+      "hex": "#f8c7c9",
+      "oklch": "oklch(0.87 0.056 16)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 13.2
+    },
+    {
+     "bg": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 19.8
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 18.64,
+    "mutedOnBg": 5.09,
+    "accentInkOnAccent": 6.52,
+    "accentOnBg": 6.14
+   },
+   "note": "Near-white base with black type; mint and pink are the only two colours and each stands for one side of the product. They first appear as small circles, then as full-screen section fields, and deep green is used only for the button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "swap-pastels",
+   "name": "Swapping pastels",
+   "strategy": "full",
+   "mood": [
+    "pastel-fields"
+   ],
+   "trades": [
+    "agency",
+    "studio",
+    "consumer-product",
+    "ai"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#c3d7e5",
+     "oklch": "oklch(0.87 0.029 238)"
+    },
+    "surface": {
+     "hex": "#d0e0eb",
+     "oklch": "oklch(0.90 0.023 238)"
+    },
+    "ink": {
+     "hex": "#141414",
+     "oklch": "oklch(0.19 0.000 0)"
+    },
+    "muted": {
+     "hex": "#4a5068",
+     "oklch": "oklch(0.44 0.040 274)"
+    },
+    "accent": {
+     "hex": "#0f5257",
+     "oklch": "oklch(0.40 0.063 203)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#c3d7e5",
+      "oklch": "oklch(0.87 0.029 238)"
+     },
+     "ink": {
+      "hex": "#141414",
+      "oklch": "oklch(0.19 0.000 0)"
+     },
+     "contrast": 12.43
+    },
+    {
+     "bg": {
+      "hex": "#efd3da",
+      "oklch": "oklch(0.89 0.032 1)"
+     },
+     "ink": {
+      "hex": "#141414",
+      "oklch": "oklch(0.19 0.000 0)"
+     },
+     "contrast": 13.16
+    },
+    {
+     "bg": {
+      "hex": "#e6dccd",
+      "oklch": "oklch(0.90 0.023 78)"
+     },
+     "ink": {
+      "hex": "#141414",
+      "oklch": "oklch(0.19 0.000 0)"
+     },
+     "contrast": 13.58
+    },
+    {
+     "bg": {
+      "hex": "#cfd3cb",
+      "oklch": "oklch(0.86 0.012 129)"
+     },
+     "ink": {
+      "hex": "#141414",
+      "oklch": "oklch(0.19 0.000 0)"
+     },
+     "contrast": 12.14
+    },
+    {
+     "bg": {
+      "hex": "#f9cdbd",
+      "oklch": "oklch(0.88 0.055 41)"
+     },
+     "ink": {
+      "hex": "#141414",
+      "oklch": "oklch(0.19 0.000 0)"
+     },
+     "contrast": 12.72
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 12.43,
+    "mutedOnBg": 5.37,
+    "accentInkOnAccent": 8.88,
+    "accentOnBg": 5.99
+   },
+   "note": "One flat pastel is the whole background and it swaps per project or chapter: pale sky, pink, sand, sage, peach. Type and one solid box stay near-black on all five, and dark teal is only for the button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "blush-sage-slate",
+   "name": "Blush, sage, slate",
+   "strategy": "full",
+   "mood": [
+    "pastel-fields",
+    "earth"
+   ],
+   "trades": [
+    "studio",
+    "wedding",
+    "agency",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#a6b3bc",
+     "oklch": "oklch(0.76 0.019 238)"
+    },
+    "surface": {
+     "hex": "#b2bdc5",
+     "oklch": "oklch(0.79 0.017 239)"
+    },
+    "ink": {
+     "hex": "#1c1c1c",
+     "oklch": "oklch(0.23 0.000 0)"
+    },
+    "muted": {
+     "hex": "#38424a",
+     "oklch": "oklch(0.37 0.019 242)"
+    },
+    "accent": {
+     "hex": "#2c3620",
+     "oklch": "oklch(0.32 0.040 128)"
+    },
+    "accentInk": {
+     "hex": "#e3e2da",
+     "oklch": "oklch(0.91 0.011 101)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#a6b3bc",
+      "oklch": "oklch(0.76 0.019 238)"
+     },
+     "ink": {
+      "hex": "#1c1c1c",
+      "oklch": "oklch(0.23 0.000 0)"
+     },
+     "contrast": 7.95
+    },
+    {
+     "bg": {
+      "hex": "#b7c8be",
+      "oklch": "oklch(0.82 0.023 160)"
+     },
+     "ink": {
+      "hex": "#1c1c1c",
+      "oklch": "oklch(0.23 0.000 0)"
+     },
+     "contrast": 9.75
+    },
+    {
+     "bg": {
+      "hex": "#d6c4b8",
+      "oklch": "oklch(0.83 0.026 56)"
+     },
+     "ink": {
+      "hex": "#1c1c1c",
+      "oklch": "oklch(0.23 0.000 0)"
+     },
+     "contrast": 10.1
+    },
+    {
+     "bg": {
+      "hex": "#2c3620",
+      "oklch": "oklch(0.32 0.040 128)"
+     },
+     "ink": {
+      "hex": "#e3e2da",
+      "oklch": "oklch(0.91 0.011 101)"
+     },
+     "contrast": 9.76
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 7.95,
+    "mutedOnBg": 4.79,
+    "accentInkOnAccent": 9.76,
+    "accentOnBg": 5.92
+   },
+   "note": "Slate blue-grey, sage and blush share the page as soft flat blocks, one per chapter or menu tile, with dark type; one deep olive block anchors the close with pale type. Olive is also the button colour, and photographs of sea and sky do the rest.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "candy-on-black",
+   "name": "Candy on black",
+   "strategy": "full",
+   "mood": [
+    "pastel-fields"
+   ],
+   "trades": [
+    "game",
+    "ai"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    },
+    "surface": {
+     "hex": "#0d0d0d",
+     "oklch": "oklch(0.16 0.000 0)"
+    },
+    "ink": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    },
+    "muted": {
+     "hex": "#999999",
+     "oklch": "oklch(0.68 0.000 0)"
+    },
+    "accent": {
+     "hex": "#93f1f7",
+     "oklch": "oklch(0.90 0.090 201)"
+    },
+    "accentInk": {
+     "hex": "#000000",
+     "oklch": "oklch(0.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#9ae187",
+      "oklch": "oklch(0.84 0.140 139)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 13.49
+    },
+    {
+     "bg": {
+      "hex": "#93f1f7",
+      "oklch": "oklch(0.90 0.090 201)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 16.17
+    },
+    {
+     "bg": {
+      "hex": "#f3ea7a",
+      "oklch": "oklch(0.92 0.134 105)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 16.86
+    },
+    {
+     "bg": {
+      "hex": "#fbb65c",
+      "oklch": "oklch(0.82 0.133 71)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 11.95
+    },
+    {
+     "bg": {
+      "hex": "#b9e2ff",
+      "oklch": "oklch(0.89 0.059 239)"
+     },
+     "ink": {
+      "hex": "#000000",
+      "oklch": "oklch(0.00 0.000 0)"
+     },
+     "contrast": 15.39
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 21,
+    "mutedOnBg": 7.37,
+    "accentInkOnAccent": 16.17,
+    "accentOnBg": 16.17
+   },
+   "note": "Black ground and dark photographs take nearly all of the surface. The only flat colour is a solid block behind each title, which takes a new candy pastel per project (mint, cyan, lemon, orange, sky); cyan is the default for the button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "sky-sand",
+   "name": "Sky and sand",
+   "strategy": "full",
+   "mood": [
+    "pastel-fields"
+   ],
+   "trades": [
+    "consumer-product",
+    "agency",
+    "studio"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#cbe4f2",
+     "oklch": "oklch(0.90 0.033 232)"
+    },
+    "surface": {
+     "hex": "#bcdcee",
+     "oklch": "oklch(0.88 0.042 233)"
+    },
+    "ink": {
+     "hex": "#0a0a0a",
+     "oklch": "oklch(0.14 0.000 0)"
+    },
+    "muted": {
+     "hex": "#44606e",
+     "oklch": "oklch(0.47 0.040 230)"
+    },
+    "accent": {
+     "hex": "#b0298f",
+     "oklch": "oklch(0.53 0.199 340)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#cbe4f2",
+      "oklch": "oklch(0.90 0.033 232)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 15.01
+    },
+    {
+     "bg": {
+      "hex": "#f1e3b5",
+      "oklch": "oklch(0.92 0.062 93)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 15.46
+    },
+    {
+     "bg": {
+      "hex": "#ffc013",
+      "oklch": "oklch(0.84 0.170 84)"
+     },
+     "ink": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "contrast": 12.07
+    },
+    {
+     "bg": {
+      "hex": "#0a0a0a",
+      "oklch": "oklch(0.14 0.000 0)"
+     },
+     "ink": {
+      "hex": "#f2f2f2",
+      "oklch": "oklch(0.96 0.000 0)"
+     },
+     "contrast": 17.68
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 15.01,
+    "mutedOnBg": 5.06,
+    "accentInkOnAccent": 5.9,
+    "accentOnBg": 4.47
+   },
+   "note": "Sky blue and sand yellow are the constant ground, each holding whole sections, with black text throughout. Saturated colour arrives only as small solid objects, and magenta is kept for the contact card and its button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "studio-grey",
+   "name": "Studio grey",
+   "strategy": "restrained",
+   "mood": [
+    "photographic-neutral"
+   ],
+   "trades": [
+    "hardware",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#a8a8aa",
+     "oklch": "oklch(0.73 0.003 286)"
+    },
+    "surface": {
+     "hex": "#b4b4b6",
+     "oklch": "oklch(0.77 0.003 286)"
+    },
+    "ink": {
+     "hex": "#0e0e0e",
+     "oklch": "oklch(0.16 0.000 0)"
+    },
+    "muted": {
+     "hex": "#3a3a3c",
+     "oklch": "oklch(0.35 0.003 286)"
+    },
+    "accent": {
+     "hex": "#1f5c49",
+     "oklch": "oklch(0.43 0.070 169)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#1b1b1c",
+      "oklch": "oklch(0.22 0.002 286)"
+     },
+     "ink": {
+      "hex": "#ffffff",
+      "oklch": "oklch(1.00 0.000 0)"
+     },
+     "contrast": 17.21
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 8.13,
+    "mutedOnBg": 4.78,
+    "accentInkOnAccent": 7.82,
+    "accentOnBg": 3.29
+   },
+   "note": "One mid grey serves as both page and studio backdrop, so the photographed object seems to stand on the page itself; type is black and one black band comes late. Colour comes only from the product, and racing green is for the single button.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "walnut-tan",
+   "name": "Walnut and tan",
+   "strategy": "full",
+   "mood": [
+    "photographic-neutral",
+    "earth"
+   ],
+   "trades": [
+    "hardware",
+    "game"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#2b2216",
+     "oklch": "oklch(0.26 0.025 74)"
+    },
+    "surface": {
+     "hex": "#382d1e",
+     "oklch": "oklch(0.30 0.030 75)"
+    },
+    "ink": {
+     "hex": "#e4e2da",
+     "oklch": "oklch(0.91 0.011 95)"
+    },
+    "muted": {
+     "hex": "#a39a8b",
+     "oklch": "oklch(0.69 0.024 81)"
+    },
+    "accent": {
+     "hex": "#bda38b",
+     "oklch": "oklch(0.73 0.045 65)"
+    },
+    "accentInk": {
+     "hex": "#2b2216",
+     "oklch": "oklch(0.26 0.025 74)"
+    }
+   },
+   "fields": [
+    {
+     "bg": {
+      "hex": "#bda38b",
+      "oklch": "oklch(0.73 0.045 65)"
+     },
+     "ink": {
+      "hex": "#1c150d",
+      "oklch": "oklch(0.20 0.019 70)"
+     },
+     "contrast": 7.55
+    }
+   ],
+   "contrast": {
+    "inkOnBg": 12.05,
+    "mutedOnBg": 5.62,
+    "accentInkOnAccent": 6.53,
+    "accentOnBg": 6.53
+   },
+   "note": "Dark walnut holds the opening and the close with bone type, and the middle of the page may turn to flat tan around honey-lit photographs. There is no bright accent: tan is the fill for the one button on walnut.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "warm-paper-walnut",
+   "name": "Warm paper and walnut",
+   "strategy": "full",
+   "mood": [
+    "light-neutral",
+    "earth"
+   ],
+   "trades": [
+    "cafe",
+    "bakery",
+    "hotel",
+    "wedding",
+    "studio",
+    "retail"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f7f3ec",
+     "oklch": "oklch(0.97 0.010 82)"
+    },
+    "surface": {
+     "hex": "#ede6da",
+     "oklch": "oklch(0.93 0.018 81)"
+    },
+    "ink": {
+     "hex": "#2a2622",
+     "oklch": "oklch(0.27 0.009 67)"
+    },
+    "muted": {
+     "hex": "#665e55",
+     "oklch": "oklch(0.49 0.017 71)"
+    },
+    "accent": {
+     "hex": "#7a4a2c",
+     "oklch": "oklch(0.46 0.079 52)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 13.57,
+    "mutedOnBg": 5.76,
+    "accentInkOnAccent": 7.39,
+    "accentOnBg": 6.68
+   },
+   "note": "Warm off-white holds the page with brown-black type and one darker paper step for the visit panel and the goods cards. Walnut brown is the one button, the focus ring and the links; photographs carry the rest of the colour.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "flour-terracotta",
+   "name": "Flour and terracotta",
+   "strategy": "full",
+   "mood": [
+    "light-neutral",
+    "earth"
+   ],
+   "trades": [
+    "bakery",
+    "cafe",
+    "restaurant",
+    "retail",
+    "workshop"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f6f1e7",
+     "oklch": "oklch(0.96 0.014 85)"
+    },
+    "surface": {
+     "hex": "#ebe3d4",
+     "oklch": "oklch(0.92 0.022 83)"
+    },
+    "ink": {
+     "hex": "#2b241e",
+     "oklch": "oklch(0.27 0.015 63)"
+    },
+    "muted": {
+     "hex": "#6a5f54",
+     "oklch": "oklch(0.49 0.022 67)"
+    },
+    "accent": {
+     "hex": "#a3472b",
+     "oklch": "oklch(0.51 0.129 37)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 13.58,
+    "mutedOnBg": 5.52,
+    "accentInkOnAccent": 6.01,
+    "accentOnBg": 5.34
+   },
+   "note": "A flour-white ground with warm brown-black type and a sand step for panels. Terracotta red is the main button and the brand band, never a second fill; the photographs of ovens, tiles and bread bring the warmth.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "linen-harbour",
+   "name": "Linen and harbour blue",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral"
+   ],
+   "trades": [
+    "hotel",
+    "wellness",
+    "wedding",
+    "cafe",
+    "clinic"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f3f1ec",
+     "oklch": "oklch(0.96 0.007 89)"
+    },
+    "surface": {
+     "hex": "#e6e2d9",
+     "oklch": "oklch(0.91 0.013 87)"
+    },
+    "ink": {
+     "hex": "#1d2530",
+     "oklch": "oklch(0.26 0.024 256)"
+    },
+    "muted": {
+     "hex": "#5a6270",
+     "oklch": "oklch(0.49 0.025 262)"
+    },
+    "accent": {
+     "hex": "#2c5877",
+     "oklch": "oklch(0.44 0.071 241)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 13.68,
+    "mutedOnBg": 5.45,
+    "accentInkOnAccent": 7.58,
+    "accentOnBg": 6.72
+   },
+   "note": "Linen white with blue-black type and one greyer linen step for the booking form and the room cards. A muted harbour blue is the one button and the brand band; nothing else is tinted.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "limewash-ochre",
+   "name": "Limewash and ochre",
+   "strategy": "full",
+   "mood": [
+    "light-neutral",
+    "earth"
+   ],
+   "trades": [
+    "bakery",
+    "hotel",
+    "studio",
+    "workshop",
+    "restaurant"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f4efe5",
+     "oklch": "oklch(0.95 0.014 85)"
+    },
+    "surface": {
+     "hex": "#e7dfcf",
+     "oklch": "oklch(0.91 0.023 85)"
+    },
+    "ink": {
+     "hex": "#29251e",
+     "oklch": "oklch(0.27 0.014 82)"
+    },
+    "muted": {
+     "hex": "#675e51",
+     "oklch": "oklch(0.49 0.023 77)"
+    },
+    "accent": {
+     "hex": "#8c6418",
+     "oklch": "oklch(0.53 0.101 78)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 13.3,
+    "mutedOnBg": 5.56,
+    "accentInkOnAccent": 5.31,
+    "accentOnBg": 4.64
+   },
+   "note": "A limewashed off-white with near-black brown type and a straw step for panels. Ochre is the button and the focus ring, darkened so its white label reads; the ground stays quiet under warm photographs.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "clay-pine",
+   "name": "Clay and pine",
+   "strategy": "full",
+   "mood": [
+    "light-neutral",
+    "earth"
+   ],
+   "trades": [
+    "wellness",
+    "hotel",
+    "cafe",
+    "workshop",
+    "studio"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#efe9e0",
+     "oklch": "oklch(0.94 0.014 78)"
+    },
+    "surface": {
+     "hex": "#e2d9cb",
+     "oklch": "oklch(0.89 0.021 79)"
+    },
+    "ink": {
+     "hex": "#22261f",
+     "oklch": "oklch(0.26 0.014 132)"
+    },
+    "muted": {
+     "hex": "#5f6158",
+     "oklch": "oklch(0.49 0.014 117)"
+    },
+    "accent": {
+     "hex": "#2e5b44",
+     "oklch": "oklch(0.43 0.063 160)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 12.75,
+    "mutedOnBg": 5.21,
+    "accentInkOnAccent": 7.79,
+    "accentOnBg": 6.45
+   },
+   "note": "Pale clay holds the page with green-black type and a darker clay step for panels. Pine green is the one button and may fill the brand band at the close; wood, stone and plants in the photographs match it.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "chalk-tomato",
+   "name": "Chalk and tomato",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral",
+    "mono-accent"
+   ],
+   "trades": [
+    "restaurant",
+    "cafe",
+    "retail",
+    "bakery"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f8f5ef",
+     "oklch": "oklch(0.97 0.009 85)"
+    },
+    "surface": {
+     "hex": "#ede7dc",
+     "oklch": "oklch(0.93 0.016 83)"
+    },
+    "ink": {
+     "hex": "#1f1b18",
+     "oklch": "oklch(0.23 0.008 59)"
+    },
+    "muted": {
+     "hex": "#645c54",
+     "oklch": "oklch(0.48 0.016 67)"
+    },
+    "accent": {
+     "hex": "#b8381f",
+     "oklch": "oklch(0.53 0.169 33)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 15.71,
+    "mutedOnBg": 6.03,
+    "accentInkOnAccent": 5.8,
+    "accentOnBg": 5.33
+   },
+   "note": "Chalk white with near-black type and one warm step for the menu panel. Tomato red is the order button and the brand band and appears nowhere else; the menu stays black type on the ground.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "plaster-rose",
+   "name": "Plaster and rose",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral"
+   ],
+   "trades": [
+    "wedding",
+    "retail",
+    "bakery",
+    "wellness",
+    "studio"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#f6f0eb",
+     "oklch": "oklch(0.96 0.009 63)"
+    },
+    "surface": {
+     "hex": "#ebe0d9",
+     "oklch": "oklch(0.91 0.015 55)"
+    },
+    "ink": {
+     "hex": "#2c2325",
+     "oklch": "oklch(0.27 0.014 3)"
+    },
+    "muted": {
+     "hex": "#6a5d5e",
+     "oklch": "oklch(0.49 0.017 12)"
+    },
+    "accent": {
+     "hex": "#9a3c4c",
+     "oklch": "oklch(0.49 0.126 13)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 13.52,
+    "mutedOnBg": 5.56,
+    "accentInkOnAccent": 6.72,
+    "accentOnBg": 5.95
+   },
+   "note": "Pale plaster with warm near-black type and a pinker plaster step for panels. A deep rose is the one button and the brand band; flowers and fabric in the photographs carry the softer colour.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  },
+  {
+   "id": "steel-orange",
+   "name": "Steel and orange",
+   "strategy": "restrained",
+   "mood": [
+    "light-neutral",
+    "mono-accent"
+   ],
+   "trades": [
+    "workshop",
+    "hardware",
+    "retail",
+    "consumer-product"
+   ],
+   "tokens": {
+    "bg": {
+     "hex": "#eeeeeb",
+     "oklch": "oklch(0.95 0.004 106)"
+    },
+    "surface": {
+     "hex": "#e1e1dd",
+     "oklch": "oklch(0.91 0.005 107)"
+    },
+    "ink": {
+     "hex": "#1c1d1f",
+     "oklch": "oklch(0.23 0.004 264)"
+    },
+    "muted": {
+     "hex": "#5c5e62",
+     "oklch": "oklch(0.48 0.007 265)"
+    },
+    "accent": {
+     "hex": "#c2501b",
+     "oklch": "oklch(0.57 0.159 42)"
+    },
+    "accentInk": {
+     "hex": "#ffffff",
+     "oklch": "oklch(1.00 0.000 0)"
+    }
+   },
+   "fields": [],
+   "contrast": {
+    "inkOnBg": 14.51,
+    "mutedOnBg": 5.59,
+    "accentInkOnAccent": 4.71,
+    "accentOnBg": 4.05
+   },
+   "note": "Light steel grey with graphite type and one darker grey step for panels and the price rows. Workshop orange is the one button and the focus ring; tools and bikes in the photographs bring their own colour.",
+   "source": "Leonxlnx/taste-skill",
+   "sourceCommit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "license": "MIT",
+   "transformation": "correct"
+  }
+ ]
+}
