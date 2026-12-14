@@ -72,3 +72,32 @@ test('feature packages use English construction and stable review indexes', asyn
     assert.match(checklist,new RegExp(prefix+'0'));
   }
 });
+
+test('visual-design is a self-contained package that depends only on clean-code', async () => {
+  const dir = path.join(skillsRoot, 'visual-design');
+  const entry = await readFile(path.join(dir, 'SKILL.md'), 'utf8');
+  const fm = frontmatter(entry);
+  assert.equal(fm?.name, 'visual-design');
+  assert.ok(fm?.description?.length > 30);
+  assert.match(entry, /clean-code/);
+  const forbidden = /\b(não|deve|dados|usuário|segurança|privacidade|exemplo|módulo)\b/i;
+  for (const file of (await files(dir)).filter((f) => f.endsWith('.md'))) {
+    const body = await readFile(file, 'utf8');
+    const rel = path.relative(root, file);
+    for (const sibling of ['backend-modules', 'frontend-modules', 'mobile-modules', 'modulos-backend']) assert.equal(body.includes(sibling), false, `${rel} references ${sibling}`);
+    assert.equal(forbidden.test(body), false, `Portuguese prose in ${rel}`);
+    for (const link of markdownLinks(body)) {
+      const target = path.resolve(path.dirname(file), decodeURIComponent(link.split('#')[0]));
+      await access(target).catch(() => assert.fail(`broken local link in ${rel}: ${link}`));
+    }
+  }
+  const anti = await readFile(path.join(dir, 'reference/anti-patterns.md'), 'utf8');
+  assert.match(anti, /VD-AP-001/);
+});
+
+test('flow-walkthrough never names visual-design and the design skill is reached only through configuration', async () => {
+  for (const file of await files(path.join(skillsRoot, 'flow-walkthrough'))) {
+    if (!/\.(md|mjs|js|json)$/.test(file)) continue;
+    assert.equal((await readFile(file, 'utf8')).includes('visual-design'), false, `${path.relative(root, file)} names visual-design`);
+  }
+});

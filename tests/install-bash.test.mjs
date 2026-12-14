@@ -113,6 +113,7 @@ test('Bash installs only selected architecture skills and always keeps clean-cod
     assert.equal(result.status, 0, result.stderr);
     await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
     await access(path.join(project, '.claude/skills/mobile-modules/SKILL.md'));
+    await access(path.join(project, '.claude/skills/visual-design/SKILL.md'));
     await access(path.join(project, '.claude/skills/speckit-specify/SKILL.md'));
     assert.match(await readFile(path.join(project, '.claude/skills/code-analyze/SKILL.md'),'utf8'),/architecture skills apply only when their package exists/i);
     await assert.rejects(access(path.join(project, '.claude/skills/backend-modules/SKILL.md')));
@@ -133,7 +134,7 @@ test('Bash architecture skill none still installs clean-code', { skip: !availabl
     assert.match(result.stderr, /Selected architecture skills: none \(clean-code remains installed\)/);
     assert.match(result.stderr, /Selected optional project modules: none/);
     await access(path.join(project, '.claude/skills/clean-code/SKILL.md'));
-    for (const skill of ['backend-modules', 'frontend-modules', 'mobile-modules']) {
+    for (const skill of ['backend-modules', 'frontend-modules', 'mobile-modules', 'visual-design']) {
       await assert.rejects(access(path.join(project, `.claude/skills/${skill}/SKILL.md`)));
     }
   } finally {
@@ -147,7 +148,7 @@ test('Bash automated full install preserves pre-modular defaults', { skip: !avai
     const result = invoke(['--template', '--project', project, '--agent', 'claude']);
     assert.equal(result.status, 0, result.stderr);
     await access(path.join(project, '.husky/commit-msg'));
-    for (const skill of ['backend-modules', 'frontend-modules', 'mobile-modules']) {
+    for (const skill of ['backend-modules', 'frontend-modules', 'mobile-modules', 'visual-design']) {
       await access(path.join(project, `.claude/skills/${skill}/SKILL.md`));
     }
     await access(path.join(project, '.husky/pre-commit'));

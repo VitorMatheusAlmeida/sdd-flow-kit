@@ -1,0 +1,13 @@
+:root {
+  --color-primary: #2b5f8a;
+  --color-text: #1c1c1c;
+  --color-surface: #fbfaf7;
+}
+body { font-family: "Source Sans 3", sans-serif; font-size: 16px; color: #1c1c1c; background: #fbfaf7; }
+h1 { font-family: "Source Sans 3", sans-serif; color: #1c1c1c; }
+.button { background: #2b5f8a; border-radius: 6px; font-family: "Source Sans 3", sans-serif; font-size: 16px; }
+.link { color: #2b5f8a; }
+.card { border-radius: 6px; background: #fbfaf7; box-shadow: 0 1px 2px rgba(0,0,0,.08); font-size: 16px; }
+.chip { border-radius: 6px; }
+.alert { color: #b3261e; }
+.badge { color: #b3261e; }
