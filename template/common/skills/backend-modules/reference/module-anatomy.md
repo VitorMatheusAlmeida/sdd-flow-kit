@@ -232,7 +232,9 @@ export const COURSE_CATALOG_PROVIDER = Symbol('ICourseCatalogProvider');
 
 ### What stays outside the modules
 
-Cross-cutting infrastructure lives in `core/`, grouped by type and exposed through barrels (`index.ts`): `config/` (the environment, validated at startup), `database/`, `guards/`, `filters/`, `pipes/`, `validators/`, `logger/` (JSON logs and the `requestId`), `health/` (Terminus: database and Redis), and, when the project uses them, `cache/` (the `CacheStore` interface over Redis), `queue/` (the queue connection), `mail/` (the `Mailer` interface), `crypto/` (the `FieldCipher` interface) and `integrations/<service>/` (the external service client, which implements the consumer's port). A reusable validator and a transformation pipe belong to `core/`, not to the module that used them first.
+Cross-cutting infrastructure lives in `core/`, grouped by type and imported file by file: `config/` (the environment, validated at startup), `database/`, `guards/`, `filters/`, `pipes/`, `validators/`, `logger/` (JSON logs and the `requestId`), `health/` (Terminus: database and Redis), and, when the project uses them, `cache/` (the `CacheStore` interface over Redis), `queue/` (the queue connection), `mail/` (the `Mailer` interface), `crypto/` (the `FieldCipher` interface) and `integrations/<service>/` (the external service client, which implements the consumer's port). A reusable validator and a transformation pipe belong to `core/`, not to the module that used them first.
+
+No barrel (`index.ts`) in `core/`: the consumer imports the file. The NestJS documentation (Circular dependency) warns that barrel files cause circular dependencies and says to avoid them for module and provider classes, which `core/` holds; a barrel also loads every re-exported file in each test.
 
 The global `ExceptionFilter` normalizes **the format** of every error response, the Nest default (`{ statusCode, message, error }`), which is what the front end reads, and translates a database constraint violation into a **generic**, friendly status and message (duplicate record → 409, record in use → 409, record that disappeared → 404), with no constraint name, column or Postgres `detail`. It does not replace throwing the right exception in the service: the filter never decides a business rule.
 
@@ -260,7 +262,7 @@ The global `ExceptionFilter` normalizes **the format** of every error response, 
 - [ ] Does `.tokens.ts` exist only if the module declares a port, and is each port in `ports/`?
 - [ ] Do queue and schedule enter through a single `<module>.jobs.ts`, which only delegates to the service?
 - [ ] Does `helpers/` have only pure functions; does `types.ts` hold no port?
-- [ ] Is what is cross-cutting (validator, pipe, guard, filter) in `core/`?
+- [ ] Is what is cross-cutting (validator, pipe, guard, filter) in `core/`, imported file by file, with no barrel?
 
 ## 5. Cross-links
 
