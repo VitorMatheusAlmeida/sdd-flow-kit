@@ -1,0 +1,94 @@
+{
+  "$comment": "Generated-text tells for Brazilian Portuguese product and marketing copy. Kit-authored from English tell lists of the sources in provenance.json (C8 of the consolidation): recalibrated, not translated. Tells act in clusters: one occurrence proves little; three or more kinds on one screen are a finding. The em dash is normal Portuguese punctuation and only counts at high density inside a cluster.",
+  "locale": "pt-BR",
+  "observedAt": "2026-12-14",
+  "reviewBy": "2027-06-14",
+  "clusterThreshold": 3,
+  "tells": [
+    {
+      "id": "buzzword-verb",
+      "kind": "words",
+      "match": ["alavancar", "potencializar", "impulsionar", "revolucionar", "transformar a forma como", "elevar o patamar", "destravar"],
+      "why": "Verbs that promise change without saying which change.",
+      "instead": "Say what the person does differently and by how much, with a fact from the fact sheet."
+    },
+    {
+      "id": "buzzword-noun",
+      "kind": "words",
+      "match": ["solução completa", "de ponta", "inovador", "inovadora", "ecossistema", "jornada", "experiência única", "próximo nível", "sem precedentes", "robusta", "robusto"],
+      "why": "Category filler that any competitor could sign.",
+      "instead": "Name the concrete thing: the feature, the material, the number, the place."
+    },
+    {
+      "id": "aphoristic-cadence",
+      "kind": "pattern",
+      "match": "\\b(Não é|Nunca foi)\\s+[^.]{2,40}\\.\\s+(É|Foi)\\s+[^.]{2,40}\\.",
+      "why": "\"It is not X. It is Y.\" repeated as a rhythm device.",
+      "instead": "State Y directly, once."
+    },
+    {
+      "id": "triplet-rhythm",
+      "kind": "pattern",
+      "match": "\\b(\\w+),\\s+(\\w+)\\s+e\\s+(\\w+)\\.\\s*$",
+      "why": "Three single adjectives or nouns closing sentence after sentence.",
+      "instead": "Keep the one word that carries meaning; vary sentence shape."
+    },
+    {
+      "id": "empty-intensifier",
+      "kind": "words",
+      "match": ["realmente", "verdadeiramente", "extremamente", "incrivelmente", "simplesmente", "absolutamente"],
+      "why": "Intensifiers that replace evidence.",
+      "instead": "Remove the word; if the sentence weakens, add the evidence instead."
+    },
+    {
+      "id": "hype-opening",
+      "kind": "pattern",
+      "match": "^(Imagine|Já pensou|E se eu te dissesse|Chegou a hora)\\b",
+      "why": "Openings that perform excitement before saying anything.",
+      "instead": "Open with what the product does for whom."
+    },
+    {
+      "id": "fake-urgency",
+      "kind": "words",
+      "match": ["não perca", "últimas vagas", "só hoje", "corra", "oferta imperdível"],
+      "why": "Pressure without a real deadline is untrue and erodes trust.",
+      "instead": "Show the real deadline or quantity, or nothing."
+    },
+    {
+      "id": "invented-proof",
+      "kind": "words",
+      "match": ["milhares de clientes satisfeitos", "líder de mercado", "o melhor do Brasil", "aprovado por especialistas"],
+      "why": "Claims with no source in the available evidence.",
+      "instead": "Use only numbers and quotes listed in PRODUCT.md as available evidence; otherwise leave the slot empty."
+    },
+    {
+      "id": "vague-error",
+      "kind": "words",
+      "match": ["ops! algo deu errado", "ocorreu um erro inesperado", "tente novamente mais tarde"],
+      "why": "Errors that say neither what failed nor what to do.",
+      "instead": "Say what failed, why if known, and the way out (retry now, edit the field, contact)."
+    },
+    {
+      "id": "apology-loop",
+      "kind": "words",
+      "match": ["pedimos desculpas pelo transtorno", "lamentamos o inconveniente"],
+      "why": "Apology without a way out.",
+      "instead": "Replace with the next step the person can take."
+    },
+    {
+      "id": "dash-density",
+      "kind": "density",
+      "match": "—",
+      "perWords": 60,
+      "why": "The em dash is normal in Portuguese; only more than one per sixty words, inside a cluster, reads as generated rhythm.",
+      "instead": "Keep dashes for dialogue and apposition; turn the rest into commas or full stops."
+    },
+    {
+      "id": "overcorrection",
+      "kind": "judgment",
+      "match": null,
+      "why": "Removing every dash, adjective or rhythm leaves copy that reads filtered, which is also a tell.",
+      "instead": "Fix the cluster, not each word; read the screen aloud before shipping."
+    }
+  ]
+}
