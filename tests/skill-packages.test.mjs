@@ -42,7 +42,7 @@ test('dependency graph is one-way and canonical packages have no sibling depende
 });
 
 test('UI and UX guidance covers journey learning, accessibility and operational use', async () => {
-  const guide = await readFile(path.join(root, 'UI-UX-GUIDE.md'), 'utf8');
+  const guide = await readFile(path.join(root, 'README.md'), 'utf8');
   for (const term of [
     'cognitive walkthrough',
     'tree testing',
