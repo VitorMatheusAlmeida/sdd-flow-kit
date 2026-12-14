@@ -129,6 +129,8 @@ const en = {
   'scr.console': 'Console',
   'scr.network': 'Network',
   'scr.pageText': 'Page text',
+  'scr.design': 'Design findings',
+  'scr.noDesign': 'No DESIGN.md at the project root: only access, truth and function rules ran.',
 };
 
 const ptBR = {
@@ -258,6 +260,8 @@ const ptBR = {
   'scr.console': 'Console',
   'scr.network': 'Rede',
   'scr.pageText': 'Texto da página',
+  'scr.design': 'Achados de design',
+  'scr.noDesign': 'Sem DESIGN.md na raiz do projeto: só rodaram as regras de acesso, verdade e função.',
 };
 
 export const MESSAGES = { en, 'pt-BR': ptBR };

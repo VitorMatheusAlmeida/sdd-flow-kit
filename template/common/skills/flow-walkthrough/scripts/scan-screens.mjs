@@ -10,10 +10,16 @@
 // Alerts (codes): horizontal-scroll, small-target, covered, missing-accent, plural-with-1, title-case,
 // garbage (undefined/NaN), repeated-text, toast, field-without-label, no-name, wrong-money, id-in-url,
 // console-error, network-4xx/5xx, redirected(<url>), not-found (expected for a non-owner).
+// Design alerts (lib/design-rules.mjs, against DESIGN.md at the project root when present): contrast,
+// focus-invisible, focus-contrast, focus-covered, focus-thin (advisory), media-no-pause, motion-no-reduced,
+// content-hidden, small-target, input-under-16, icon-no-name, design-font, design-color, design-radius,
+// design-size, design-motion, measure, boldness-drift, cluster:<id>, no-design-contract. Each design
+// finding is listed in the spec 002 format: location | rule ID | evidence | impact | minimum fix | validation.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openBrowser } from './lib/browser.mjs';
+import { designFindings, formatDesignFinding } from './lib/design-rules.mjs';
 import { cell, loadProject, parseArgs, run, today, walkthroughDir } from './lib/context.mjs';
 import { translator } from './lib/i18n.mjs';
 import { loadScenario, replace, requireSetup, runSteps, signIn } from './lib/scenario.mjs';
@@ -69,6 +75,10 @@ async function main() {
   const probe = fs.readFileSync(path.join(here, 'screen-probe.js'), 'utf8');
   const options = JSON.stringify(probeOptions(project));
   const widths = scenario.widths ?? project.walkthrough.viewports;
+  const designFile = path.join(project.root, 'DESIGN.md');
+  const designMd = fs.existsSync(designFile) ? fs.readFileSync(designFile, 'utf8') : null;
+  const clusters = JSON.parse(fs.readFileSync(path.join(here, 'lib/design-clusters.json'), 'utf8'));
+  const designLines = [];
 
   const { vars, failures: setupFailures } = await runSteps(project, scenario, tokens, scenario.setup);
   await requireSetup(project, scenario, tokens, vars, setupFailures, args);
@@ -96,17 +106,23 @@ async function main() {
           let found = {};
           let text = '';
           let finalUrl = route;
+          const designFlags = [];
           try {
             await browser.evaluate(probe);
             found = await browser.evaluate(`window.__sddProbe(${options})`);
             text = await browser.evaluate("(document.querySelector('main') || document.body).innerText");
             finalUrl = await browser.evaluate('location.pathname + location.search');
+            const facts = await browser.evaluate('window.__sddDesignFacts()');
+            for (const d of designFindings({ ...facts, route }, designMd, clusters)) {
+              designLines.push(formatDesignFinding(d, `${route} · ${account} · ${width}px`));
+              if (!d.waived && d.code !== 'no-design-contract') designFlags.push(`${d.code}${d.blocking ? '!' : ''}`);
+            }
           } catch (error) {
             found = { probeError: error.message };
           }
           stop();
 
-          const flags = flagsOf(found, finalUrl, route, text, consoleErrors, network, project);
+          const flags = [...flagsOf(found, finalUrl, route, text, consoleErrors, network, project), ...new Set(designFlags)];
           for (const f of flags) alerts.push(`${route} · ${account} · ${width}px: ${f}`);
           if (typeof args.captures === 'string') {
             const name = `${route.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '') || 'root'}-${account}-${width}.png`;
@@ -127,6 +143,9 @@ async function main() {
   if (setupFailures.length) console.log(`${t('report.setupFailed')} ${setupFailures.join(' · ')}\n`);
   console.log(`## ${t('report.alerts')} (${alerts.length})\n`);
   console.log(alerts.length ? alerts.map((a) => `- ${a}`).join('\n') : t('report.noAlerts'));
+  console.log(`\n## ${t('scr.design')} (${designLines.length})\n`);
+  console.log(designMd === null ? `${t('scr.noDesign')}\n` : '');
+  console.log(designLines.length ? designLines.map((l) => `- ${l}`).join('\n') : t('report.noAlerts'));
   console.log(`\n## ${t('scr.screens')}\n`);
   for (const b of blocks) {
     console.log(`### ${b.route} · ${b.account} · ${b.width} px\n`);
