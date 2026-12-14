@@ -45,7 +45,8 @@ export async function openBrowser() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-browser-'));
   const proc = spawn(
     executable,
-    ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'],
+    // --allow-file-access-from-files: a static page's own stylesheets must be readable by the probe.
+    ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: 'ignore' },
   );
 
