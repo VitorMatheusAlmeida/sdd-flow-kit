@@ -311,7 +311,7 @@ test('every file adapted from a source has a provenance record, and an Apache fi
   const records = JSON.parse(await readFile(path.join(skill, 'provenance.json'), 'utf8'));
   const notices = await readFile(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8');
   const recorded = new Set(records.map((r) => r.file));
-  const KIT_AUTHORED = new Set(['reference/provenance.md', 'library/catalog.json', 'library/catalog.md']);
+  const KIT_AUTHORED = new Set(['reference/provenance.md', 'reference/page-anatomy.md', 'library/catalog.json', 'library/catalog.md']);
   for (const dir of ['reference', 'library']) {
     for (const entry of await readdir(path.join(skill, dir), { withFileTypes: true })) {
       if (!entry.isFile()) continue;

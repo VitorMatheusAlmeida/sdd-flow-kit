@@ -58,9 +58,9 @@ Each committed direction is a six-block contract. "If it sounds like a mood, it 
 
 1. **Thesis** — one sentence of what the interface argues.
 2. **Own world** — the concrete reference and what it lends (material, color, rhythm, one gesture).
-3. **Story** — the order in which the page reveals itself.
+3. **Story** — the order in which the page reveals itself: the section sequence, started from the family recipe in [library/patterns](../library/patterns/README.md) and changed where the brief asks.
 4. **First fold** — what is on screen before any scroll, as an ASCII wireframe.
-5. **Form** — palette (4–6 named colors in hex), type pair with roles, scale, spacing, radius, depth strategy, motion per role.
+5. **Form** — palette (4–6 named colors in hex), type pair with roles, scale, spacing, radius, depth strategy, motion per role, and the component anatomy of the repeated item (card, row, column) — see [page-anatomy.md](page-anatomy.md).
 6. **Finish** — the one place where boldness is spent; everything else stays quiet.
 
 Then run the **two passes**: write the compact plan, re-read it against the brief and apply the **self-similarity test** — "would a similar request from someone else land here?" Whatever lands on a pattern gets revised, saying what changed and why. Check every proposal against `library/clusters.json`; a match needs a reason tied to the brief, or a different choice.

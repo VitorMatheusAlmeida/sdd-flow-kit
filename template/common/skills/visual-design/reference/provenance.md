@@ -15,6 +15,7 @@ Where the rules of this skill came from, and how conflicting sources were resolv
 | Clusters and anti-patterns | frontend design skill, detector rules (Apache-2.0), interface and text tell lists (MIT) | turned into dated cluster data with a purpose gate (C1, C3) |
 | Writing and states | web interface guidelines, a UI/UX data skill (MIT), a clarity reference (Apache-2.0) | pt-BR text tells recalibrated (C8) |
 | Review | a critique rubric (Apache-2.0), a worst-case review skill (MIT) | critique first, detector second |
+| Page anatomy and composition patterns | kit-authored from measurements of public pages (sections, components, motion) at 1440 and 390 px | only ranges observed across several pages; no brand, text, image, color value or layout of one page; the measured pages are listed in the spec references, not shipped |
 | Learn step | a taste-learning skill and a domain-first interface skill (MIT) | corrections become class rules with their reason (C5) |
 
 ## Transversal decisions
