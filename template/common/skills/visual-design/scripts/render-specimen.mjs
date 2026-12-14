@@ -11,6 +11,7 @@ import { contrastRatio, parseColor } from './lib/color.mjs';
 import { firstFamily } from './lib/clusters.mjs';
 import { parseDesignMd, resolveRef, section } from './lib/design-md.mjs';
 
+const INTERACTIVE = /button|link|input|select|field|textarea|checkbox|radio|switch|toggle|tab|chip|menu/i;
 const STATES = ['default', 'hover', 'focus', 'active', 'disabled', 'error', 'loading'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const cssValue = (v) => String(v ?? '').replace(/[;{}<>]/g, '');
@@ -74,7 +75,10 @@ export function renderSpecimen(designFile, outFile) {
   const colors = data.colors ?? {};
   const bg = resolveRef(data, colors.background ?? colors.surface) ?? '#ffffff';
   const fg = resolveRef(data, colors.text ?? colors['on-background'] ?? colors.foreground) ?? '#111111';
-  const body = Object.values(data.typography ?? {}).find((t) => /body|text/i.test(JSON.stringify(t)) ) ?? Object.values(data.typography ?? {})[0];
+  // By token name; without a body token, the smallest size — never the display face of the first token.
+  const styles = Object.entries(data.typography ?? {});
+  const size = ([, t]) => parseFloat(resolveRef(data, t?.fontSize)) || Infinity;
+  const body = (styles.find(([name]) => /^(body|text)/i.test(name)) ?? [...styles].sort((a, b) => size(a) - size(b))[0])?.[1];
   const ring = resolveRef(data, colors.ring ?? colors.primary) ?? fg;
 
   const swatches = Object.entries(colors).map(([name, v]) => {
@@ -86,11 +90,13 @@ export function renderSpecimen(designFile, outFile) {
     return `<figure class="sw"><div style="background:${cssValue(hex)};color:${cssValue(on || fg)}">Aa</div><figcaption><b>${esc(name)}</b><code>${esc(hex)}</code>${doc.comments.get(`colors.${name}`) ? `<code>${esc(doc.comments.get(`colors.${name}`))}</code>` : ''}<small>vs background ${contrastRatio(hex, bg)}:1</small>${pair}</figcaption></figure>`;
   }).join('');
 
-  const scale = Object.entries(data.typography ?? {}).map(([name, t]) => `<div class="type"><code>${esc(name)} · ${esc(firstFamily(resolveRef(data, t?.fontFamily)))} · ${esc(resolveRef(data, t?.fontSize) ?? '')}</code><p style="${typeCss(data, t)};max-width:65ch">Each line of reading text should hold between forty-five and seventy-five characters, so the eye returns to the start without losing its place.</p></div>`).join('');
+  const scale = Object.entries(data.typography ?? {}).map(([name, t]) => `<div class="type"><code>${esc(name)} · ${esc(firstFamily(resolveRef(data, t?.fontFamily)))} · ${esc(resolveRef(data, t?.fontSize) ?? '')}</code><p style="${typeCss(data, t)};max-width:65ch">${esc(data.description ?? 'Each line of reading text should hold between forty-five and seventy-five characters.')}</p></div>`).join('');
 
   const components = Object.entries(data.components ?? {}).map(([name, c]) => {
     const css = componentCss(data, c ?? {});
-    const cells = STATES.map((s) => `<button type="button" class="c s-${s}" style="${css}" ${s === 'disabled' ? 'disabled' : ''} ${s === 'loading' ? 'aria-busy="true"' : ''} ${s === 'error' ? 'aria-invalid="true"' : ''}>${esc(s)}</button>`).join('');
+    // Only controls have states; a title or a surface is shown once.
+    const states = INTERACTIVE.test(name) ? STATES : ['default'];
+    const cells = states.map((s) => `<button type="button" class="c s-${s}" style="${css}" ${s === 'disabled' ? 'disabled' : ''} ${s === 'loading' ? 'aria-busy="true"' : ''} ${s === 'error' ? 'aria-invalid="true"' : ''}>${esc(s)}</button>`).join('');
     return `<div class="comp"><code>${esc(name)}</code><div class="states">${cells}</div></div>`;
   }).join('');
 
@@ -112,7 +118,8 @@ code{font-family:ui-monospace,monospace;font-size:.8rem;opacity:.8;display:block
 small{display:block;font-size:.75rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:1rem}
 .sw div{height:5rem;display:grid;place-items:center;font-size:1.5rem;border:1px solid rgba(127,127,127,.3)}
-.sw figcaption{padding:.5rem 0}
+.sw{margin:0}
+.sw figcaption{padding:.5rem 0;overflow-wrap:anywhere}
 .type{margin:0 0 1.5rem}
 .states{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0 1.5rem}
 .c{cursor:pointer;min-height:44px;min-width:44px}

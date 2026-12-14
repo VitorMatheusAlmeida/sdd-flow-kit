@@ -32,6 +32,7 @@ export function loadCatalog(file = DEFAULT_CATALOG) {
     const pairs = JSON.parse(fs.readFileSync(path.resolve(path.dirname(file), catalog.typePairsFile), 'utf8'));
     catalog.typePairs = pairs.pairs ?? pairs;
   }
+  catalog.dir = path.dirname(file);
   return catalog;
 }
 
@@ -75,9 +76,21 @@ function pool(catalog, brief, excluded, count) {
   return { entries, relaxed: relaxed || entries.some((e) => e.step > 0) };
 }
 
-function divergence(a, b) {
-  for (const axis of AXES) if ((a.tags?.[axis] ?? null) !== (b.tags?.[axis] ?? null)) return axis;
-  return null;
+// Prefers an axis no earlier candidate was presented on, so the alternatives read as different answers.
+function divergence(a, b, named) {
+  const differs = AXES.filter((axis) => (a.tags?.[axis] ?? null) !== (b.tags?.[axis] ?? null));
+  const axis = differs.find((x) => !named.has(x)) ?? differs[0] ?? null;
+  if (axis) named.add(axis);
+  return axis;
+}
+
+/** Archetype folders that ship the files of a family, relative to the catalog; empty when the kit has none. */
+function bundledFonts(catalogDir, family) {
+  const examples = path.join(catalogDir, 'examples');
+  const slug = String(family ?? '').toLowerCase().replace(/\s+/g, '-');
+  if (!slug || !fs.existsSync(examples)) return null;
+  const found = fs.readdirSync(examples).find((id) => fs.existsSync(path.join(examples, id, 'fonts', slug)));
+  return found ? `examples/${found}/fonts/${slug}/` : null;
 }
 
 // Classification match weighs double: a 'serif' archetype must get a serif pair before a
@@ -118,6 +131,7 @@ export function rollDirection(catalog, brief, { seed, count = 3, history = null 
     .sort((a, b) => a.step - b.step || Math.abs(a.archetype.boldness - brief.boldness) - Math.abs(b.archetype.boldness - brief.boldness))
     .map((e) => e.archetype);
   const candidates = [];
+  const namedAxes = new Set();
   const takenPairs = new Set();
   const primaries = [];
   for (let i = 0; i < count; i += 1) {
@@ -131,11 +145,11 @@ export function rollDirection(catalog, brief, { seed, count = 3, history = null 
     candidates.push({
       rank: i === 0 ? 'committed' : i === 1 ? 'strongest-alternative' : 'alternative',
       archetype: archetype.id,
-      divergenceAxis: i === 0 ? null : reused ? 'personality' : divergence(ordered[0], archetype) ?? 'personality',
+      divergenceAxis: i === 0 ? null : reused ? 'personality' : divergence(ordered[0], archetype, namedAxes) ?? 'personality',
       boldness: archetype.boldness,
       density: brief.density ?? archetype.density,
       palette: { strategy: archetype.palette?.strategy ?? 'restrained', hueBand: band, primaryCandidate: { hex: color.hex, oklch: color.oklch } },
-      typePair: typePair && { id: typePair.id, display: typePair.display, text: typePair.text },
+      typePair: typePair && { id: typePair.id, display: typePair.display, text: typePair.text, fontFiles: { display: bundledFonts(catalog.dir, typePair.display), text: bundledFonts(catalog.dir, typePair.text) } },
       typePairAlternates: pairs.slice(1, 4).map((p) => p.id),
     });
   }

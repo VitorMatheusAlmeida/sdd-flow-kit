@@ -131,6 +131,14 @@ test('three contrasting briefs commit to different type pairs and distant primar
   await assertBriefsDiverge(loadCatalog());
 });
 
+test('alternatives are presented on different axes and say which fonts the kit ships', async () => {
+  const catalog = loadCatalog();
+  const { candidates } = rollDirection(catalog, { mode: 'persuade', boldness: 3 }, { seed: 7 });
+  const axes = candidates.map((c) => c.divergenceAxis).filter(Boolean);
+  assert.equal(new Set(axes).size, axes.length, axes.join(', '));
+  for (const { typePair } of candidates) assert.ok('display' in typePair.fontFiles && 'text' in typePair.fontFiles);
+});
+
 test('the specimen is offline and refuses missing local fonts', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-specimen-'));
   try {

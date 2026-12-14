@@ -9,7 +9,7 @@ Stable catalog of what makes an interface inaccessible, untrue, broken or generi
 - **deterministic** — `yes` when the walkthrough screen scan decides it from measured facts (alert code given); `no` when the reading pass or the review decides it.
 - **cluster** — a style trait is weak alone. Clusters (`library/clusters.json`) turn co-occurring traits into one finding.
 
-Findings use the spec 002 format: `location | rule ID | evidence | impact | minimum fix | validation`.
+Findings use this format: `location | rule ID | evidence | impact | minimum fix | validation`.
 
 ## Access
 

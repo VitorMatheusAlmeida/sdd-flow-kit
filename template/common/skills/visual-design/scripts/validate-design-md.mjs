@@ -45,10 +45,10 @@ const GUIDE = {
   'unknown-key': ['consumers ignore the key', 'rename it to a known key or move it to prose'],
   types: ['consumers cannot read the value', 'use the expected type'],
   'yaml-subset': ['the kit parser cannot read the file reliably', 'rewrite with plain maps, scalars and lists'],
-  'remote-url': ['the project depends on the network at use time (FR-003)', 'vendor the asset and reference a local path'],
-  'font-license': ['the font may not be redistributable or loads from a CDN (FR-012)', 'pick a self-hostable family and list license and local files'],
-  'direction-block': ['the decision cannot be audited or reproduced, and convergence returns (FR-017)', 'fill every Direction field'],
-  'cluster-without-reason': ['the choice falls into a known generated pattern without a reason (FR-017)', 'add a purpose line tied to the brief or change the direction'],
+  'remote-url': ['the project depends on the network at use time', 'vendor the asset and reference a local path'],
+  'font-license': ['the font may not be redistributable or loads from a CDN', 'pick a self-hostable family and list license and local files'],
+  'direction-block': ['the decision cannot be audited or reproduced, and convergence returns', 'fill every Direction field'],
+  'cluster-without-reason': ['the choice falls into a known generated pattern without a reason', 'add a purpose line tied to the brief or change the direction'],
   'mode-boldness': ['boldness fights the surface mode', 'lower the level or add a purpose line for `mode-boldness`'],
 };
 

@@ -42,7 +42,7 @@ Candidate worlds come from at least three material families. The category's rut 
 node <skill>/scripts/roll-direction.mjs --mode read --boldness 2 --density regular --business place
 ```
 
-The sampler is seeded and reproducible. It filters archetypes by mode, boldness (± 1) and business type, skips the archetype and type pair of the last approved direction in `.specify/memory/design-history.json`, and returns candidates that differ on a named axis, each with a palette strategy, a hue band, a primary candidate and a self-hostable type pair, plus "the usual". The candidates are starting points: tune them to the domain exploration; never copy a library palette verbatim.
+The sampler is seeded and reproducible. It filters archetypes by mode, boldness (± 1) and business type, skips the archetype and type pair of the last approved direction in `.specify/memory/design-history.json`, and returns candidates that differ on a named axis, each with a palette strategy, a hue band, a primary candidate and a self-hostable type pair, plus "the usual". `relaxed: true` means the catalog had too few exact matches and mode, boldness or business type were loosened: say so when presenting. `typePair.fontFiles` gives the folder, inside `library/`, that ships each family; copy it (with its `OFL.txt`) into the project. `null` means the kit has no file for it: offline, use the pair of an archetype that ships one, or ask the person to add the files. The candidates are starting points: tune them to the domain exploration; never copy a library palette verbatim.
 
 ## 5. Propose
 

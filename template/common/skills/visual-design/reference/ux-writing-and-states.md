@@ -31,6 +31,8 @@ Validation timing: an error never appears before the person types and never afte
 - Write a **fact sheet** before writing: what the product does, for whom, proof that exists. An empty field stays empty.
 - One **voice card**: one register for the product, the least like the last project; voice stays, tone changes (pricing, FAQ, forms and plain errors are calmer).
 - Hero: the h1 names the category, one hard fact, a noun in every heading, the button is verb plus object, few actions with one wording.
+- **Missing essential content** (hours, prices, programme): ask. With nobody to ask, use demonstration data, say so once in a visible notice and list it in the report.
+- **Action with no backend:** the control does what it says (send by e-mail, call, copy) and its label names that; never a button that only pretends.
 - **Nothing invented:** no testimonial, number, customer, award or photo the project does not have; assumptions are marked and reported; no "(example)", brackets or lorem ipsum in shipped text; demonstration data is labelled.
 
 ## Generated-text tells

@@ -46,9 +46,11 @@ The scan then reports the finding as `waived` with that reason. A waiver never a
 | P2 | inconsistency that accumulates (scale near-duplicates, mixed icons) | fixed or listed in Known Gaps |
 | P3 | polish | optional, listed |
 
+A static page is scanned too: `scan-screens.mjs` of `flow-walkthrough` with a scenario that has `"accounts": []` and `--site file:///<folder>`.
+
 ## 5. Closing
 
-- [ ] Findings written in the spec 002 format: `location | rule ID | evidence | impact | minimum fix | validation`.
+- [ ] Findings written in this format: `location | rule ID | evidence | impact | minimum fix | validation`.
 - [ ] Corrections the team made by hand during review are offered to the learn step, so the next session does not repeat them.
 
 ---
