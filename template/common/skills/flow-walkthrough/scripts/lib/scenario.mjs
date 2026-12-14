@@ -6,11 +6,10 @@ import path from 'node:path';
 
 const DAY = 864e5;
 
-export function loadScenario(project, dir, args) {
+export function loadScenario(project, dir, args, { webOnly = false } = {}) {
   const file = typeof args.scenario === 'string' ? path.resolve(args.scenario) : path.join(dir, `scenarios-${args.flow}.json`);
   if (!fs.existsSync(file)) throw new Error(`Scenario not found: ${file}. Pass --scenario or --flow.`);
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!project.env.backendUrl) throw new Error('No backendUrl in the environment of sdd.config.json.');
   const roles = project.accounts.roles ?? {};
   const wanted = data.accounts ?? Object.keys(roles);
   const accounts = Array.isArray(wanted)
@@ -18,6 +17,9 @@ export function loadScenario(project, dir, args) {
     : wanted;
   const missing = Object.entries(accounts).filter(([, email]) => !email).map(([name]) => name);
   if (missing.length) throw new Error(`Accounts not in accounts.roles of sdd.config.json: ${missing.join(', ')}`);
+  // A screen scan of a static or front-only site has nothing to sign in to or to set up through the API.
+  const apiNeeded = !webOnly || Object.keys(accounts).length > 0 || (data.setup ?? []).length > 0;
+  if (apiNeeded && !project.env.backendUrl) throw new Error('No backendUrl in the environment of sdd.config.json.');
   return {
     ...data,
     file,

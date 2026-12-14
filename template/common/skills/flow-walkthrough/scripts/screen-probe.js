@@ -291,8 +291,19 @@
       const st = win.getComputedStyle(para);
       const size = parseFloat(st.fontSize);
       const lh = parseFloat(st.lineHeight) || size * 1.5;
-      const lines = Math.max(1, Math.round(para.getBoundingClientRect().height / lh));
-      f.type.body = { size, lineHeight: Math.round((lh / size) * 100) / 100, charsPerLine: Math.round(para.innerText.length / lines) };
+      // Measured from the rendered line boxes: characters ÷ lines would let a short last line drag the average down.
+      const range = doc.createRange();
+      range.selectNodeContents(para);
+      const rows = [];
+      for (const r of [...range.getClientRects()].filter((r) => r.width).sort((a, b) => a.top - b.top)) {
+        const row = rows[rows.length - 1];
+        if (row && r.top < row.top + lh / 2) Object.assign(row, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right) });
+        else rows.push({ top: r.top, left: r.left, right: r.right });
+      }
+      const widths = rows.map((row) => row.right - row.left);
+      const total = widths.reduce((sum, w) => sum + w, 0);
+      const charsPerLine = widths.length > 1 ? Math.round((para.innerText.length * Math.max(...widths)) / total) : para.innerText.length;
+      f.type.body = { size, lineHeight: Math.round((lh / size) * 100) / 100, charsPerLine };
     }
 
     // Style sheets: keyframes and reduced-motion rules (cross-origin sheets are skipped).

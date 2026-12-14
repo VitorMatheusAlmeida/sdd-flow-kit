@@ -270,7 +270,7 @@ export function designFindings(facts, designMd, clusters) {
   return [...out, ...style];
 }
 
-/** One line in the spec 002 finding format: location | rule ID | evidence | impact | minimum fix | validation. */
+/** One line in the kit's finding format: location | rule ID | evidence | impact | minimum fix | validation. */
 export function formatDesignFinding(f, location) {
   const impact = f.waived ? `waived: ${f.reason}` : `${f.class}${f.wcag ? ` (${f.wcag})` : ''}${f.blocking ? ', blocking' : ''}`;
   return `${location} | ${f.code} | ${f.evidence} | ${impact} | ${f.fix} | node scan-screens.mjs`;

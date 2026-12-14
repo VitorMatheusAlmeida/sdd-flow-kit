@@ -5,6 +5,9 @@
 // and to the reviewed captures; it replaces neither. It does not open screen branches (dialog, error,
 // empty state): that belongs to the reading pass.
 //
+// A static or front-only site needs no backend: a scenario with "accounts": [] and no setup, plus
+// --site <url or file:///folder> when sdd.config.json has no frontendUrl.
+//
 // Usage: node scan-screens.mjs --flow R01 [--scenario <file>] [--password <pw>] [--captures <dir>] > <dir>/scan-screens-R01.md
 //
 // Alerts (codes): horizontal-scroll, small-target, covered, missing-accent, plural-with-1, title-case,
@@ -68,7 +71,7 @@ async function main() {
   const args = parseArgs();
   const project = loadProject(args);
   const t = translator(project.locale);
-  const scenario = loadScenario(project, walkthroughDir(project, args), args);
+  const scenario = loadScenario(project, walkthroughDir(project, args), args, { webOnly: true });
   if (!scenario.web) throw new Error('No frontendUrl in the environment of sdd.config.json (or pass --site).');
   const tokens = await signIn(project, scenario, args);
   const here = path.dirname(fileURLToPath(import.meta.url));
@@ -112,6 +115,9 @@ async function main() {
             found = await browser.evaluate(`window.__sddProbe(${options})`);
             text = await browser.evaluate("(document.querySelector('main') || document.body).innerText");
             finalUrl = await browser.evaluate('location.pathname + location.search');
+            // A front served under a folder (or from file://) reports it in the path; routes are relative to it.
+            const base = new URL(scenario.web).pathname.replace(/\/$/, '');
+            if (base && finalUrl.startsWith(`${base}/`)) finalUrl = finalUrl.slice(base.length);
             const facts = await browser.evaluate('window.__sddDesignFacts()');
             for (const d of designFindings({ ...facts, route }, designMd, clusters)) {
               designLines.push(formatDesignFinding(d, `${route} · ${account} · ${width}px`));
