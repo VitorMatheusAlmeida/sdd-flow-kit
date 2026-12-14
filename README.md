@@ -51,7 +51,7 @@ walkthrough R## ──► flow-walkthrough: matrix-R##.md, scans, captures, fixe
 
 Start with the user outcome, not a screen. Define the journey in the spec, draw every action/decision/error with `/speckit-flows`, inspect learnability before implementation, then observe representative users performing realistic tasks. Accessibility, interruption, recovery, offline behavior, and high-pressure staff conditions are part of the journey rather than a final visual review.
 
-Use [`UI-UX-GUIDE.md`](UI-UX-GUIDE.md) for the step-by-step method, tools, evidence form, web/mobile checklists, common failures, and definition of done. The reusable rules are also embedded in `frontend-modules` and `mobile-modules`, so installed agents apply them while planning, implementing, and reviewing.
+Before building screens, `visual-design` turns the constitution's Visual Identity into a committed direction and a validated `DESIGN.md`, so each product gets its own palette, type and motion instead of the defaults every generated interface converges to. Use [`UI-UX-GUIDE.md`](UI-UX-GUIDE.md) for the step-by-step method, tools, evidence form, web/mobile checklists, common failures, and definition of done. The reusable rules are also embedded in `frontend-modules` and `mobile-modules`, so installed agents apply them while planning, implementing, and reviewing.
 
 ## What is in the repository
 
@@ -109,9 +109,11 @@ Run without flags, the installer asks whether you want the whole kit or only ski
 | Architecture selection | Installs | Intended repository |
 |---|---|---|
 | `backend` | `backend-modules` | NestJS + Prisma API/server |
-| `frontend` | `frontend-modules` | React + Next.js App Router web app |
-| `mobile` | `mobile-modules` | React Native + Expo mobile app |
+| `frontend` | `frontend-modules` + `visual-design` | React + Next.js App Router web app |
+| `mobile` | `mobile-modules` + `visual-design` | React Native + Expo mobile app |
 | `none` | no architecture module skill; `clean-code` remains | repositories that need only the neutral baseline and workflow skills |
+
+`visual-design` (visual direction, the `DESIGN.md` contract, an offline archetype library and design review) comes with `frontend` or `mobile` and never with `backend` alone; `walkthrough.designSkill` in `sdd.config.json` defaults to it. It works fully offline: fonts, palettes, archetypes and rules ship inside the skill, and no script reaches the network.
 
 Each architecture item shows its Purpose, Best for, Included files, and Requirements from `template/module-skills.md` while the cursor is over it. Project-module aliases `husky` and `github-templates` select their complete groups.
 
@@ -131,7 +133,7 @@ Interactive selectors use Up/Down or J/K to move. Enter or Space selects/deselec
 **Already using spec-kit?** Copy only the kit's additions and keep your installation:
 
 ```bash
-./sdd-flow-kit/install.sh --template --project your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/speckit-triage,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/backend-modules,.claude/skills/frontend-modules,.claude/skills/mobile-modules,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
+./sdd-flow-kit/install.sh --template --project your-project --only .claude/skills/speckit-flows,.claude/skills/speckit-tables,.claude/skills/speckit-triage,.claude/skills/flow-walkthrough,.claude/skills/clean-code,.claude/skills/backend-modules,.claude/skills/frontend-modules,.claude/skills/mobile-modules,.claude/skills/visual-design,.claude/skills/code-analyze,.specify/scripts/node,.specify/templates/overrides,.specify/templates/roteiro-template.md,.specify/sdd.config.schema.json,sdd.config.json
 ```
 
 Then add the hooks of `template/.specify/extensions.yml` to your `.specify/extensions.yml`.
@@ -207,11 +209,11 @@ At the project root; your editor validates and completes it through `.specify/sd
 | environments | **read from the env files** of the backend: `.env.test` → `test` (default), `.env` → `local`. The API URL is `http://localhost:<PORT><prefix>` and the frontend URL is `FRONTEND_URL`, from the chosen file only. `environments` in the config only for URLs no env file states |
 | `accounts` | `roles` (name → login of a seed account; include **two accounts of the same role** to test foreign data) and `source` (the seed). The agent reads the password in the seed and passes `--password`; `passwordEnv` or `password` exist for other setups |
 | `testEmail` / `testEmailEnv` | optional: the only real inbox e-mails may go to during tests. Without it, the addresses in the env file |
-| `walkthrough` | `outputDir`, `testDataPrefix`, `designSkill`, `domainRules` (your pricing/refund/legal documents), `decisions` (`dbIdsInUrl`, `urlLanguage`, `sentenceCase`), `text.pluralNouns`, and optional `viewports`, `minTouchTargetPx`, `notFoundText`, `selectors.toast`, `sensitiveKeys`, `personKeys`, `codeRules` |
+| `walkthrough` | `outputDir`, `testDataPrefix`, `designSkill` (default `visual-design`), `domainRules` (your pricing/refund/legal documents), `decisions` (`dbIdsInUrl`, `urlLanguage`, `sentenceCase`), `text.pluralNouns`, and optional `viewports`, `minTouchTargetPx`, `notFoundText`, `selectors.toast`, `sensitiveKeys`, `personKeys`, `codeRules` |
 
 ### 2. Constitution
 
-Run `/speckit-constitution` and write the project principles. The bundled `constitution.md` is spec-kit's blank template.
+Run `/speckit-constitution` and write the project principles. The bundled `constitution.md` is spec-kit's blank template plus a Visual Identity section: for frontend and mobile projects the command also fills audience, primary task and visual principles, and creates `PRODUCT.md`, `DESIGN.md` and the direction history with `visual-design`; backend-only projects drop the section.
 
 ### 3. Table diagrams (Prisma)
 

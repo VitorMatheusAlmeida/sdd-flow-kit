@@ -35,6 +35,7 @@ Repositories that contain a React and Next.js web application using the App Rout
 ### Includes
 
 - `frontend-modules`
+- `visual-design` — visual direction, the design contract (`DESIGN.md`), an offline reference library and design review; also installed with `mobile`.
 - Its local boundary, data, route, security, privacy, accessibility, journey-review, testing, and example references.
 
 ### Requirements
@@ -55,6 +56,7 @@ Repositories that contain a React Native and Expo mobile application.
 ### Includes
 
 - `mobile-modules`
+- `visual-design` — visual direction, the design contract (`DESIGN.md`), an offline reference library and design review; also installed with `frontend`.
 - Its local device, storage, navigation, security, privacy, accessibility, journey-review, testing, and release references.
 
 ### Requirements

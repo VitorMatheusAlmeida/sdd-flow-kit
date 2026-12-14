@@ -421,6 +421,7 @@ include_full_install_skill() {
     backend-modules) case " $MODULE_SKILLS " in *' backend '*) return 0;; *) return 1;; esac;;
     frontend-modules) case " $MODULE_SKILLS " in *' frontend '*) return 0;; *) return 1;; esac;;
     mobile-modules) case " $MODULE_SKILLS " in *' mobile '*) return 0;; *) return 1;; esac;;
+    visual-design) case " $MODULE_SKILLS " in *' frontend '*|*' mobile '*) return 0;; *) return 1;; esac;;
     *) return 0;;
   esac
 }
@@ -638,6 +639,7 @@ if [ $NEED_ASK -eq 1 ]; then
     resolve_architecture_skills "$ONLY_SKILLS_INTERACTIVE"
     SKILLS="$BASELINE_SKILLS"
     for s in $MODULE_SKILLS; do case "$s" in backend) SKILLS="$SKILLS backend-modules";; frontend) SKILLS="$SKILLS frontend-modules";; mobile) SKILLS="$SKILLS mobile-modules";; esac; done
+  case " $MODULE_SKILLS " in *' frontend '*|*' mobile '*) SKILLS="$SKILLS visual-design";; esac
   fi
 fi
 
@@ -646,6 +648,7 @@ if [ -z "$SKILLS" ]; then
   resolve_architecture_skills 0
   SKILLS="$BASELINE_SKILLS"
   for s in $MODULE_SKILLS; do case "$s" in backend) SKILLS="$SKILLS backend-modules";; frontend) SKILLS="$SKILLS frontend-modules";; mobile) SKILLS="$SKILLS mobile-modules";; esac; done
+  case " $MODULE_SKILLS " in *' frontend '*|*' mobile '*) SKILLS="$SKILLS visual-design";; esac
 fi
 read -r -a SKILL_VALUES <<< "$SKILLS"
 # Resolve legacy names to the one canonical package.
@@ -657,7 +660,7 @@ SKILLS="${SKILL_VALUES[*]}"
 case " $SKILLS " in
   *" clean-code "*) ;;
   *) for s in "${SKILL_VALUES[@]}"; do
-       case "$s" in backend-modules|frontend-modules|mobile-modules|code-analyze)
+       case "$s" in backend-modules|frontend-modules|mobile-modules|visual-design|code-analyze)
          SKILLS="clean-code $SKILLS"; echo "Adding clean-code: $s links to it." >&2; break;;
        esac
      done;;

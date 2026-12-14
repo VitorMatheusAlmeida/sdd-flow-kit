@@ -142,7 +142,19 @@ A useful task names:
 
 Do not create a task such as "improve UX". Split it into observable work, such as preserving filters on return, announcing an async result, or rearming a scanner after a valid read.
 
-### 9. Implement with the architecture skill
+### 9. Decide the visual identity before building screens
+
+The journey decides what the screen must do; the visual identity decides how it looks and sounds, once for the whole product. Use the `visual-design` skill (installed with `frontend` and `mobile`), in this order:
+
+1. **Constitution** — `/speckit-constitution` records the audience, the primary task and the visual principles in its Visual Identity section.
+2. **Direction** — the skill rolls three directions from the archetype catalog, each diverging on a named axis, and commits one with its seed and the defaults it rejects.
+3. **`DESIGN.md`** — the tokens, components and Direction of the committed choice, validated by `validate-design-md.mjs`; `PRODUCT.md` keeps positioning, tone and the evidence the product may show.
+4. **Build** — screens use only the tokens; a new value is a decision in `DESIGN.md`, not in a component.
+5. **Walkthrough design scan** — `scan-screens` compares every screen with `DESIGN.md` and with the recurring generated-interface clusters (step 11).
+
+The rules live in the skill; this guide only places the step in the flow.
+
+### 10. Implement with the architecture skill
 
 For web:
 
@@ -159,9 +171,9 @@ For mobile:
 - use development/release builds for native evidence;
 - design offline behavior explicitly; never persist private server state by accident.
 
-### 10. Walk through, fix, and repeat
+### 11. Walk through, fix, and repeat
 
-Use the `flow-walkthrough` skill for every R##. It checks function, access, visual behavior, absence cases, API, security, accounts, and device states.
+Use the `flow-walkthrough` skill for every R##. It checks function, access, visual behavior, absence cases, API, security, accounts, and device states. Its screen scan also measures contrast, focus, moving media and drift from `DESIGN.md`; only WCAG AA criteria and the explicit kit floor block, style findings are fixed or waived with a reason in `DESIGN.md`.
 
 The first pass is not approval. Fix every finding or record an explicit product decision, add a regression test when mechanical, and run a second pass until no new finding appears.
 

@@ -75,7 +75,7 @@ Long lists paginate in the backend. `memo`, `useMemo` and `useCallback` come in 
 
 ## 5. Cross-links
 
-- Visual intent (hierarchy, typography, rhythm): skill `frontend-design:frontend-design`.
+- Visual intent (hierarchy, typography, rhythm): the skill configured in `walkthrough.designSkill` of `sdd.config.json`.
 - One-thing functions, names: `../../clean-code/`.
 - [Nielsen Norman Group: cognitive walkthroughs](https://www.nngroup.com/articles/cognitive-walkthroughs/).
 - [Nielsen Norman Group: tree testing](https://www.nngroup.com/articles/tree-testing/).

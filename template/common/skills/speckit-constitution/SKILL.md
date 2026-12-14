@@ -110,6 +110,21 @@ Follow this execution flow:
      - PATCH: Clarifications, wording, typo fixes, non-semantic refinements.
    - If version bump type ambiguous, propose reasoning before finalizing.
 
+2a. Visual identity (kit step). Read `walkthrough.designSkill` from `sdd.config.json`. When that skill is
+   installed in this project's agent skill folder and the template has a `Visual Identity` section:
+   - If `DESIGN.md` exists, keep its tokens: fill the section from it and treat any token change as an
+     amendment (version bump with the reason). If the project has UI code but no `DESIGN.md`, run the
+     design skill's legacy extraction first and confirm the draft with the user.
+   - Otherwise run the design skill's direction step with the user: brief, at least two directions plus
+     "the usual", approval of one.
+   - Fill `[VISUAL_AUDIENCE]`, `[VISUAL_PRIMARY_TASK]`, `[VISUAL_PRINCIPLES]` (each principle with its reason)
+     and `[VISUAL_IDENTITY_VERSION]`; never copy token values into the constitution.
+   - Create or update `PRODUCT.md` and `DESIGN.md` at the repository root and append the decision to
+     `.specify/memory/design-history.json`, following the design skill. These three files are part of this
+     command's own work; the Scope Guard and the "write only" rule below do not forbid them.
+   - The step closes only when the design skill's `DESIGN.md` validator exits 0.
+   - When no design skill is installed (backend-only project), delete the `Visual Identity` section.
+
 3. Draft the updated constitution content using the resolved template as the required structure:
    - Replace every placeholder with concrete text (no bracketed tokens left except intentionally retained template slots that the project has chosen not to define yet—explicitly justify any left).
    - Preserve heading hierarchy and comments can be removed once replaced unless they still add clarifying guidance.
@@ -148,7 +163,7 @@ If the user supplies partial updates (e.g., only one principle revision), still 
 
 If critical info missing (e.g., ratification date truly unknown), insert `TODO(<FIELD_NAME>): explanation` and include in the Sync Impact Report under deferred items.
 
-Write only `.specify/memory/constitution.md`; do not create or modify template source files.
+Write only `.specify/memory/constitution.md` (plus `PRODUCT.md`, `DESIGN.md` and `.specify/memory/design-history.json` in step 2a); do not create or modify template source files.
 
 ## Post-Execution Checks
 

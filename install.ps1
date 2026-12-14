@@ -507,6 +507,12 @@ function Confirm-NodeForFullInstall([bool]$MayPrompt) {
 
 $ArchitectureSkillNames = @('backend', 'frontend', 'mobile')
 $ArchitectureSkillMap = @{ backend = 'backend-modules'; frontend = 'frontend-modules'; mobile = 'mobile-modules' }
+# visual-design is installed whenever frontend or mobile is selected; it has no selection of its own.
+function Get-ArchitectureSkillDirs([string[]]$Names) {
+    $dirs = @($Names | ForEach-Object { $ArchitectureSkillMap[$_] })
+    if ($Names -contains 'frontend' -or $Names -contains 'mobile') { $dirs += 'visual-design' }
+    return $dirs
+}
 $ModuleSkillsExplicit = $PSBoundParameters.ContainsKey('ModuleSkills')
 
 function Write-ArchitectureSkillBrief([string]$Name) {
@@ -628,10 +634,10 @@ function Install-Template([string]$Target) {
     $Target=(Resolve-Path -LiteralPath $Target).Path.TrimEnd('\'); if($Target -eq $Kit.TrimEnd('\')){Stop-Kit 'The target is the kit itself. Pass your repository.'}
     $ops=New-Object 'System.Collections.Generic.List[object]'
     Copy-TreePlan (Join-Path $Kit 'template/common/project') $Target '' $ops
-    $selectedArchitectureDirs = @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
+    $selectedArchitectureDirs = @(Get-ArchitectureSkillDirs @($ModuleSkills))
     foreach ($integration in $integrations) {
         foreach ($skillDir in Get-ChildItem -LiteralPath $Source -Directory) {
-            if ($ArchitectureSkillMap.Values -contains $skillDir.Name -and $selectedArchitectureDirs -notcontains $skillDir.Name) { continue }
+            if (($ArchitectureSkillMap.Values -contains $skillDir.Name -or $skillDir.Name -eq 'visual-design') -and $selectedArchitectureDirs -notcontains $skillDir.Name) { continue }
             Copy-TreePlan $skillDir.FullName $Target "$($integration.projectSkillsDir)/$($skillDir.Name)" $ops
         }
         $overlay = Join-Path $Kit "template/integrations/$($integration.id)"
@@ -766,18 +772,18 @@ if ($needAsk) {
     if ($Skills.Count -eq 0) {
         Confirm-NodeForFullInstall $onlySkillsInteractive
         Resolve-ArchitectureSkills $onlySkillsInteractive
-        $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
+        $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @(Get-ArchitectureSkillDirs @($ModuleSkills))
     }
 }
 
 if ($Agent.Count -eq 0) { $Agent = @('claude') }
 if ($Skills.Count -eq 0) {
     Resolve-ArchitectureSkills $false
-    $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @($ModuleSkills | ForEach-Object { $ArchitectureSkillMap[$_] })
+    $Skills = @('clean-code', 'code-analyze', 'flow-walkthrough') + @(Get-ArchitectureSkillDirs @($ModuleSkills))
 }
 $Skills = @($Skills | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() } | ForEach-Object { if ($_.Trim() -eq 'modulos-backend') { 'backend-modules' } else { $_.Trim() } })
 # Module skills and code-analyze use clean-code as their only skill baseline.
-$linksToCleanCode = @($Skills | Where-Object { @('backend-modules', 'frontend-modules', 'mobile-modules', 'code-analyze') -contains $_ })
+$linksToCleanCode = @($Skills | Where-Object { @('backend-modules', 'frontend-modules', 'mobile-modules', 'visual-design', 'code-analyze') -contains $_ })
 if ($linksToCleanCode.Count -gt 0 -and $Skills -notcontains 'clean-code') {
     $Skills = @('clean-code') + $Skills
     Write-Host "Adding clean-code: $($linksToCleanCode[0]) links to it."
