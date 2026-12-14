@@ -103,6 +103,20 @@ _Example of marking unclear requirements:_
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
+## Design Scope _(include only if the feature creates or changes screens or their look)_
+
+<!--
+  Kit section. Filled by /speckit-specify when the feature creates or changes a screen, layout,
+  visual style, component look, motion or interface copy. Delete it for logic-only features.
+  Its presence makes plan, tasks and implement use the design skill named in `sdd.config.json` (`walkthrough.designSkill`).
+  Never decide visual values here: they live in DESIGN.md.
+-->
+
+- **Change**: [new-screen | screen-change | identity-change]
+- **Screens**: [screens or routes created or changed]
+- **Page family**: [events | institutional | erp | finance | kanban | other: describe]
+- **Intent**: [what must read or feel different, in the requester's words]
+
 ## Success Criteria _(mandatory)_
 
 <!--

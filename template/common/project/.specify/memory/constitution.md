@@ -82,6 +82,8 @@ here; exact values live in DESIGN.md; tone, positioning and evidence live in PRO
 
 **Contract**: [DESIGN.md](../../DESIGN.md) holds the normative tokens and the Direction; [PRODUCT.md](../../PRODUCT.md) holds positioning, tone, concrete reference, brand commitments, available evidence and the physical scene. A change to a token of a published DESIGN.md is an amendment of this constitution: bump the version and write the reason.
 
+**When it applies**: a feature whose spec has a `Design Scope` section is planned, broken into tasks and built with the design skill configured in `sdd.config.json` (`walkthrough.designSkill`); a feature without it never loads that skill. A Design Scope of kind `identity-change` is an amendment of this section.
+
 **Visual identity version**: [VISUAL_IDENTITY_VERSION]
 
 ## Governance

@@ -332,3 +332,23 @@ test('every file adapted from a source has a provenance record, and an Apache fi
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a spec with Design Scope makes plan, tasks and implement use the configured design skill; without it nothing changes', async () => {
+  const common = path.join(root, 'template/common');
+  const spec = await readFile(path.join(common, 'project/.specify/templates/spec-template.md'), 'utf8');
+  const scope = spec.split('## Design Scope')[1]?.split(/\n## /)[0];
+  assert.ok(scope, 'spec template has an optional Design Scope section');
+  assert.match(scope, /new-screen \| screen-change \| identity-change/);
+  assert.match(scope, /Page family/);
+  assert.ok(spec.indexOf('## Design Scope') < spec.indexOf('## Success Criteria'));
+  for (const command of ['speckit-specify', 'speckit-plan', 'speckit-tasks', 'speckit-implement']) {
+    const text = await readFile(path.join(common, 'skills', command, 'SKILL.md'), 'utf8');
+    assert.match(text, /`?Design Scope`? section/, `${command} reacts to the Design Scope section`);
+    assert.match(text, /walkthrough\.designSkill/, `${command} names the design skill through sdd.config.json`);
+    assert.doesNotMatch(text, /visual-design/, `${command} does not hard-code the design skill`);
+  }
+  for (const file of ['project/.specify/memory/constitution.md', 'project/.specify/templates/constitution-template.md']) {
+    const visual = (await readFile(path.join(common, file), 'utf8')).split('## Visual Identity')[1]?.split(/\n## /)[0];
+    assert.match(visual, /\*\*When it applies\*\*: .*Design Scope.*never loads/s, `${file} says when the design skill applies`);
+  }
+});

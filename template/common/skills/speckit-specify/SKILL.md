@@ -144,7 +144,13 @@ Given that feature description, do this:
       Include both quantitative metrics (time, performance, volume) and qualitative measures (user satisfaction, task completion)
       Each criterion must be verifiable without implementation details
    7. Identify Key Entities (if data involved)
-   8. Return: SUCCESS (spec ready for planning)
+   8. Design scope (kit step): when the feature creates or changes a screen, layout, visual style, component look,
+      motion or interface copy, and the design skill named in `sdd.config.json` (`walkthrough.designSkill`) is installed, fill the `Design Scope` section:
+      change kind, screens, page family (one of the design skill's composition patterns, or `other`) and intent.
+      A request to change colors, type, boldness or the overall look is `identity-change`: an amendment of the
+      constitution's Visual Identity that needs the owner's approval. Never decide visual values in the spec.
+      Logic-only features: delete the section.
+   9. Return: SUCCESS (spec ready for planning)
 
 7. Write the specification to SPEC_FILE using the template structure, replacing placeholders with concrete details derived from the feature description (arguments) while preserving section order and headings.
 

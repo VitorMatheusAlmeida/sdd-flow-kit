@@ -77,6 +77,7 @@ You **MUST** consider the user input before proceeding (if not empty).
    - If contracts/ exists: Map interface contracts to user stories
    - If research.md exists: Extract decisions for setup tasks
    - If `roteiros/` exists: Extract the screen inventory, entry/back/cancel/success navigation, `(a confirmar)` choices, cognitive-walkthrough findings and tree-test requirements. For each story that creates or changes screens, add the minimum UX decision task **before** implementation: cognitive walkthrough of the proposed task/screen split; add a tree-test task only when global navigation, destination names or role-specific entry points change. The task records evidence and the owner's decision in the feature folder. Do not add generic UX ceremony to a flow with no screen/navigation change.
+   - If spec.md has a `Design Scope` section: for each story that creates or changes screens, add before its implementation tasks one task to apply the page decision of plan.md with the design skill named in `sdd.config.json` (`walkthrough.designSkill`), building only from `DESIGN.md` tokens; add one design review task in the Polish phase (the skill's review checklist plus the screen scan). `identity-change` adds one Foundational task for the contract (`DESIGN.md`, `PRODUCT.md`, constitution amendment, design history). No section: no design tasks.
    - Generate tasks organized by user story (see Task Generation Rules below)
    - Generate dependency graph showing user story completion order
    - Create parallel execution examples per user story
