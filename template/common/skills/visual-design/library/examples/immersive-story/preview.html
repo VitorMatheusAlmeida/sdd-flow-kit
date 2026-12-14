@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O ano em que o rio subiu — arquétipo immersive-story</title>
+<style>
+@font-face{font-family:"Newsreader";src:url("fonts/newsreader/newsreader-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Newsreader";src:url("fonts/newsreader/newsreader-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url("fonts/hanken-grotesk/hanken-grotesk-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+:root{--primary:#8fd3cf;--bg:#0e1a1f;--text:#e6f0ef;--muted:#a9bcc0;--water:#2f6f7a;--rule:#24363d;--serif:"Newsreader",Georgia,serif;--sans:"Hanken Grotesk",system-ui,sans-serif;--level:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 20px/1.5 var(--serif)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.title{min-height:100svh;display:flex;flex-direction:column;justify-content:center;max-width:1200px;margin:0 auto;padding:0 48px}
+.title p.date{font:600 15px/1.3 var(--sans);color:var(--primary);margin:0 0 24px}
+h1{font:500 clamp(52px,8vw,88px)/.95 var(--serif);letter-spacing:-.02em;margin:0 0 24px;max-width:14ch}
+.title p{max-width:44ch;color:var(--muted);margin:0}
+.story{display:grid;grid-template-columns:3fr 2fr;gap:48px;max-width:1200px;margin:0 auto;padding:0 48px}
+.steps{list-style:none;margin:0;padding:0}
+.step{min-height:80vh;display:flex;flex-direction:column;justify-content:center;opacity:.45;transition:opacity 150ms ease-out}
+.step.is-current{opacity:1}
+.step .d{font:600 15px/1.3 var(--sans);color:var(--primary);margin:0 0 12px}
+.step p{font-size:22px;line-height:1.5;margin:0;max-width:34em}
+.step small{display:block;margin-top:12px;font:400 15px/1.4 var(--sans);color:var(--muted)}
+.figure{position:sticky;top:10vh;height:80vh;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.figure svg{width:100%;height:auto;max-height:60vh}
+#water{transition:transform 900ms var(--level)}
+.readout{font:600 64px/1 var(--sans);color:var(--primary);font-variant-numeric:tabular-nums}
+.readout span{font-size:20px;color:var(--muted);margin-left:8px}
+.ripple{animation:ripple 6000ms linear infinite}
+.paused .ripple{animation-play-state:paused}
+@keyframes ripple{to{transform:translateX(-80px)}}
+.ctrl{align-self:flex-start;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--primary);color:var(--bg);font:600 15px/1 var(--sans);cursor:pointer}
+.sources{max-width:1200px;margin:0 auto;padding:96px 48px;border-top:1px solid var(--rule);color:var(--muted);font:400 16px/1.5 var(--sans)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:900px){.story{display:block;padding:0 20px}.figure{top:0;height:auto;padding:12px 0;background:var(--bg);z-index:1}.figure svg{max-height:28vh}.readout{font-size:40px}.step{min-height:70vh}.step p{font-size:20px;background:var(--bg);border-radius:8px;padding:16px}}
+@media (prefers-reduced-motion:reduce){#water,.step{transition:none}}
+</style>
+</head>
+<body>
+<header class="title">
+  <p class="date">Março de 2026 a fevereiro de 2027</p>
+  <h1>O ano em que o rio subiu</h1>
+  <p>Doze meses de Porto Claro contados pela régua mais antiga da cidade: os degraus da igreja matriz, que o rio alcançou um por um.</p>
+</header>
+<main class="story">
+  <ol class="steps">
+    <li class="step" data-level="1"><p class="d">Março</p><p>O rio estava onde sempre esteve no fim do verão — três degraus abaixo da calçada da matriz.</p><small>Fonte: régua da Defesa Civil, leitura de 15/03.</small></li>
+    <li class="step" data-level="4"><p class="d">Novembro</p><p>Com as primeiras chuvas fortes, a água cobriu o primeiro degrau. Dona Olga mudou os sacos de arroz para a prateleira de cima.</p><small>Fonte: régua da Defesa Civil, 22/11.</small></li>
+    <li class="step" data-level="7"><p class="d">Janeiro</p><p>Na madrugada do dia 9, o rio passou da calçada. A missa de domingo foi rezada no salão da escola.</p><small>Fonte: boletim municipal nº 14.</small></li>
+    <li class="step" data-level="5"><p class="d">Fevereiro</p><p>A água voltou dois degraus. Ficou uma linha marrom na parede, que a paróquia decidiu não pintar.</p><small>Fonte: régua da Defesa Civil, 27/02.</small></li>
+  </ol>
+  <div class="figure" id="figure">
+    <svg viewBox="0 0 400 300" role="img" aria-labelledby="fig-t">
+      <title id="fig-t">Nível do rio em relação aos sete degraus da igreja matriz</title>
+      <g fill="#24363d"><rect x="60" y="250" width="280" height="20"/><rect x="80" y="230" width="240" height="20"/><rect x="100" y="210" width="200" height="20"/><rect x="120" y="190" width="160" height="20"/><rect x="140" y="170" width="120" height="20"/><rect x="160" y="150" width="80" height="20"/><rect x="180" y="130" width="40" height="20"/></g>
+      <g id="water" style="transform:translateY(250px)"><rect x="0" y="0" width="400" height="300" fill="#2f6f7a" opacity=".85"/><path class="ripple" d="M0 2 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#8fd3cf" stroke-width="2" fill="none"/></g>
+    </svg>
+    <p class="readout" id="readout">1<span>de 7 degraus</span></p>
+    <p class="sr" aria-live="polite" id="live"></p>
+    <button class="ctrl" id="ctrl" aria-pressed="false">Pausar ondulação</button>
+  </div>
+</main>
+<footer class="sources">Fontes e método: leituras públicas da régua da Defesa Civil e boletins municipais. Cidade, pessoas e números são fictícios — exemplo do kit.</footer>
+<script>
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fig=document.getElementById('figure'),water=document.getElementById('water'),readout=document.getElementById('readout'),live=document.getElementById('live'),ctrl=document.getElementById('ctrl');
+const steps=[...document.querySelectorAll('.step')];
+function setLevel(n){const top=270-n*20;water.style.transform='translateY('+top+'px)';readout.firstChild.nodeValue=String(n);live.textContent='O rio alcançou '+n+' de 7 degraus.'}
+let paused=reduce,offscreen=false;
+function apply(){fig.classList.toggle('paused',paused||offscreen)}
+function setPaused(p){paused=p;ctrl.setAttribute('aria-pressed',String(p));ctrl.textContent=p?'Continuar ondulação':'Pausar ondulação';apply()}
+ctrl.addEventListener('click',()=>setPaused(!paused));
+setPaused(paused);
+const stepObserver=new IntersectionObserver((entries)=>{for(const e of entries){if(!e.isIntersecting)continue;steps.forEach((s)=>s.classList.toggle('is-current',s===e.target));setLevel(Number(e.target.dataset.level))}},{rootMargin:'-45% 0px -45% 0px'});
+steps.forEach((s)=>stepObserver.observe(s));
+new IntersectionObserver(([e])=>{offscreen=!e.isIntersecting;apply()}).observe(fig);
+</script>
+</body>
+</html>

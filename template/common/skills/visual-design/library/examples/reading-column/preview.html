@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caderno de Campo — arquétipo reading-column</title>
+<style>
+@font-face{font-family:"Literata";src:url("fonts/literata/literata-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Literata";src:url("fonts/literata/literata-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Figtree";src:url("fonts/figtree/figtree-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+:root{--primary:#7a2e2e;--bg:#fff;--text:#1c1f24;--muted:#545b66;--rule:#e3e5e8;--serif:"Literata",Georgia,serif;--sans:"Figtree",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 20px/1.65 var(--serif)}
+a{color:var(--primary);text-decoration-color:currentColor;text-underline-offset:3px;transition:text-decoration-color 120ms ease-out}
+a:hover{text-decoration-color:var(--text)}
+a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;max-width:66ch;margin:0 auto;padding:24px;font:600 15px/1.4 var(--sans)}
+header a{color:var(--text);text-decoration:none;padding:12px 0}
+article{max-width:66ch;margin:0 auto;padding:40px 24px 96px}
+h1{font:600 40px/1.15 var(--serif);margin:0 0 16px;text-wrap:balance}
+.byline{font:600 15px/1.4 var(--sans);color:var(--muted);margin:0 0 40px}
+p{margin:0 0 24px;hanging-punctuation:first}
+.lead{font-size:22px}
+h2{font:600 26px/1.25 var(--serif);margin:64px 0 16px}
+figure{margin:40px calc(50% - min(420px,50vw - 24px));}
+.plate{aspect-ratio:16/7;border-radius:4px;background:#e3e5e8}
+figcaption{font-size:16px;color:var(--muted);margin-top:8px;max-width:66ch;margin-inline:auto;padding:0 24px}
+sup{vertical-align:baseline}
+sup a{display:inline-block;min-width:24px;min-height:24px;padding:4px 4px 0;font:600 13px/16px var(--sans);text-align:center;text-decoration:none;vertical-align:super}
+.notes{border-top:1px solid var(--rule);margin-top:64px;padding-top:24px;font-size:16px;line-height:1.5;color:var(--muted)}
+.notes ol{padding-left:24px}.notes li{margin-bottom:12px}
+@media (max-width:600px){body{font-size:18px}h1{font-size:32px}.lead{font-size:19px}figure{margin:32px 0}figcaption{padding:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="#">Caderno de Campo</a><nav aria-label="Principal"><a href="#">Ensaios</a></nav></header>
+<main>
+<article>
+  <h1>O que as margens do Rio Pardo contam depois da cheia</h1>
+  <p class="byline">Grupo de Ecologia Fluvial · 14 de dezembro de 2026 · 18 min de leitura</p>
+  <p class="lead">Voltamos aos mesmos doze pontos de coleta seis semanas depois da cheia de outubro. Em nove deles, a vegetação ripária tinha recuado mais de dois metros.</p>
+  <p>A medição seguiu o protocolo do ano anterior: transectos de 20 metros perpendiculares ao leito, contagem de mudas por metro quadrado e fotografia de referência no mesmo azimute.<sup><a id="r1" href="#n1" aria-label="Nota 1">1</a></sup> A diferença apareceu antes mesmo da contagem — o barranco tinha outra forma.</p>
+  <figure><div class="plate" role="img" aria-label="Diagrama do transecto 4 antes e depois da cheia"></div><figcaption>Transecto 4, margem esquerda: a linha de mudas recuou 2,6 m entre setembro e novembro.</figcaption></figure>
+  <h2>Onde a margem resistiu</h2>
+  <p>Os três pontos que mantiveram a linha de vegetação têm algo em comum: raízes de ingazeiro com mais de quinze anos segurando o barranco.<sup><a id="r2" href="#n2" aria-label="Nota 2">2</a></sup> Nos outros nove, a cobertura era de capim recente, plantado depois da obra da ponte.</p>
+  <p>Isso não prova que o ingazeiro sozinho protege a margem. Prova que, neste trecho, a idade da vegetação pesou mais que a declividade — que era parecida nos doze pontos.</p>
+  <section class="notes" aria-labelledby="notas"><h2 id="notas" style="font-size:18px;margin:0 0 8px">Notas</h2>
+    <ol>
+      <li id="n1">Protocolo descrito no relatório de campo de 2025, seção 2.3. <a href="#r1" aria-label="Voltar ao texto da nota 1">↩</a></li>
+      <li id="n2">Idade estimada pelo diâmetro à altura do peito, com a tabela regional do herbário. <a href="#r2" aria-label="Voltar ao texto da nota 2">↩</a></li>
+    </ol>
+  </section>
+</article>
+</main>
+</body>
+</html>
